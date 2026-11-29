@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MARKET_SEED } from '../../db/seed/markets';
 import { MarketConfig } from '@/modules/markets/domain/schema';
 import { resolveMarket } from '@/modules/markets/domain/resolve';
+import { languageForMarket } from '@/modules/markets/domain/language';
 import { ALL_TEST_MARKETS, TEST_MARKETS } from '../fixtures/markets';
 
 const markets = MARKET_SEED.map((m) => MarketConfig.parse(m));
@@ -82,5 +83,23 @@ describe('resolveMarket', () => {
   it('never resolves a paused market', () => {
     const paused = markets.map((m) => (m.slug === 'ng' ? { ...m, status: 'paused' as const } : m));
     expect(resolveMarket(paused, { cookie: 'ng', geoCountry: 'NG' })).toBeNull();
+  });
+});
+
+describe('languageForMarket', () => {
+  const ng = { uiLanguages: ['en'] };
+  const sn = { uiLanguages: ['fr', 'en'] }; // French-speaking: French default, English optional
+  it('keeps a language the market offers (the visitor’s choice)', () => {
+    expect(languageForMarket(sn, 'fr')).toBe('fr');
+    expect(languageForMarket(sn, 'en')).toBe('en');
+    expect(languageForMarket(ng, 'en')).toBe('en');
+  });
+  it('falls back to the market’s default for a language it does not offer', () => {
+    expect(languageForMarket(ng, 'fr')).toBe('en');
+    expect(languageForMarket(sn, 'de')).toBe('fr');
+  });
+  it('leaves layout-QA pseudo-locales alone', () => expect(languageForMarket(ng, 'en-XA', ['en-XA', 'ar-XB'])).toBe('en-XA'));
+  it('Nigeria and St Vincent are English-only; French is for French-speaking markets', () => {
+    for (const code of ['NG', 'VC']) expect(markets.find((m) => m.code === code)?.uiLanguages).toEqual(['en']);
   });
 });

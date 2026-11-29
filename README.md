@@ -48,7 +48,10 @@ one in `src/providers`. Tests run every per-market check against all markets, in
 ### Languages
 
 UI text lives in `messages/<language>.json` (English and French today). A market offers the
-languages listed in its `uiLanguages` in `db/seed/markets.ts`, and must then have its market text
+languages listed in its `uiLanguages` in `db/seed/markets.ts`, default first. French is for
+French-speaking markets: they list `['fr', 'en']`, so French is the default and visitors can switch
+to English. Other markets (Nigeria, St Vincent) list `['en']`; a French link to them opens in English.
+A market must have its market text
 (name, launch region, ID requirement, area names) in each of them. With more than one language a
 switcher appears in the header and footer. Money, numbers and dates follow the reader's language with
 the market's region (`fr` in Nigeria → `fr-NG`: « 2 500,50 ₦ »), including amounts people type.

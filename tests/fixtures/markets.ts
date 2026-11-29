@@ -6,7 +6,7 @@ import type { MarketConfig } from '@/modules/markets/domain/schema';
  * assume there are exactly two markets. Deliberately different from both launch markets:
  *  - spans two countries (phone numbers and geo from Senegal AND Côte d'Ivoire)
  *  - a zero-decimal currency (XOF)
- *  - market text in two languages, with a French format locale
+ *  - French-speaking: French is the default UI language and English is optional (uiLanguages ['fr', 'en'])
  * `XW` is an ISO 3166 user-assigned code, so it can never collide with a real market.
  * Never part of MARKET_SEED: it must not reach a real deploy.
  */
@@ -22,7 +22,7 @@ export const TEST_MARKETS: MarketConfig[] = [
     timezone: 'Africa/Dakar',
     phoneRegions: ['SN', 'CI'],
     formatLocale: 'fr-SN',
-    uiLanguages: ['en'],
+    uiLanguages: ['fr', 'en'],
     dataRegion: 'eu-west-2',
     providers: { payment: 'test', payout: 'test', kyc: 'sumsub', sms: 'twilio', maps: 'google' },
     geoCountries: ['SN', 'CI'],
