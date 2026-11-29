@@ -28,6 +28,7 @@ export default async function Inbox({ params }: { params: Promise<{ locale: stri
     <Container className="max-w-[44rem] py-12">
       <h1 className="text-h1">{t('chat.inbox')}</h1>
       {unreadTotal ? <p className="mt-1 text-small text-ink-2">{t('chat.unreadSummary', { count: unreadTotal })}</p> : null}
+      <p className="mt-2 text-small text-ink-3">{t('support.inboxPrompt')} <Link href={`/${locale}/${slug}/support`} className="underline">{t('support.inboxLink')}</Link></p>
       {rows.length === 0 ? (
         <div className="mt-8 flex flex-col gap-2">
           <p className="text-body text-ink-2">{t('chat.empty')}</p>
@@ -39,7 +40,7 @@ export default async function Inbox({ params }: { params: Promise<{ locale: stri
             const iAmCustomer = r.customerId === account.id;
             const other = iAmCustomer ? r.runnerId : r.customerId;
             const preview = r.last
-              ? `${r.last.senderId === account.id ? `${t('chat.you')}: ` : ''}${r.last.body || (r.last.hasPhoto ? t('chat.photo') : '')}`
+              ? `${r.last.senderId === account.id ? `${t('chat.you')}: ` : ''}${r.last.body || (r.last.media === 'audio' ? t('chat.voiceNote') : r.last.media ? t('chat.photo') : '')}`
               : t('chat.noMessages');
             return (
               <li key={r.id} className="border-t border-line">

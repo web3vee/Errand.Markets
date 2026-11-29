@@ -5,9 +5,10 @@ import { asSystem, asUser, type Db, type JwtClaims } from '../../../db/client';
 import { errands, media, runnerProfiles, users } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import type { ObjectStore } from '@/providers/types';
+import { acceptDuration, AUDIO_POLICY, audioExtension, sniffAudio } from './domain/audio';
 
 export const MEDIA_POLICY = { maxInputBytes: 8 * 1024 * 1024, maxEdge: 1600, quality: 72, maxPixels: 50_000_000 } as const;
-export type MediaKind = 'errand_reference' | 'message_photo' | 'proof' | 'receipt' | 'avatar';
+export type MediaKind = 'errand_reference' | 'message_photo' | 'proof' | 'receipt' | 'avatar' | 'message_audio';
 export class MediaError extends Error {
   constructor(public readonly code: 'too_large' | 'unsupported' | 'not_found') { super(code); }
 }
@@ -46,6 +47,25 @@ export async function storeImage(db: Db, store: ObjectStore, input: {
     bytes: img.bytes.byteLength, width: img.width, height: img.height, sha256: img.sha256, conversationId: input.conversationId ?? null,
   }));
   return { id, width: img.width, height: img.height, bytes: img.bytes.byteLength };
+}
+
+/**
+ * Store a voice note as recorded (no transcoding: the container was verified by its magic bytes).
+ * MediaRecorder output carries no location or device metadata.
+ */
+export async function storeAudio(db: Db, store: ObjectStore, input: { ownerId: string; marketId: string; marketCode: string; bytes: Uint8Array; durationMs: number }) {
+  if (input.bytes.byteLength > AUDIO_POLICY.maxBytes) throw new MediaError('too_large');
+  const type = sniffAudio(input.bytes);
+  const durationMs = acceptDuration(input.durationMs);
+  if (!type || durationMs === null) throw new MediaError('unsupported');
+  const id = uuidv7();
+  const storageKey = `${input.marketCode.toLowerCase()}/message_audio/${id}.${audioExtension(type)}`;
+  await store.put(storageKey, input.bytes, type);
+  await asSystem(db, 'media.storeAudio (owner verified by caller)', (tx) => tx.insert(media).values({
+    id, marketId: input.marketId, ownerId: input.ownerId, kind: 'message_audio', storageKey, contentType: type,
+    bytes: input.bytes.byteLength, width: 0, height: 0, durationMs, sha256: createHash('sha256').update(input.bytes).digest('hex'),
+  }));
+  return { id, durationMs, bytes: input.bytes.byteLength };
 }
 
 /**

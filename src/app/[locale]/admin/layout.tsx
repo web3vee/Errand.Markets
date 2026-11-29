@@ -21,7 +21,7 @@ export default async function AdminLayout({ children, params }: { children: Reac
   const t = await getTranslations();
   const messages = (await getMessages()) as Record<string, unknown>;
   return (
-    <NextIntlClientProvider locale={locale} messages={{ admin: messages.admin, common: messages.common }}>
+    <NextIntlClientProvider locale={locale} messages={{ admin: messages.admin, common: messages.common, chat: messages.chat, support: messages.support }}>
       <AppHeader locale={locale} marketSlug={own?.slug ?? ''} marketName={t('admin.title')} account={account} sandbox={authMode() === 'local'} />
       <main id="main" className="pb-24">{children}</main>
     </NextIntlClientProvider>

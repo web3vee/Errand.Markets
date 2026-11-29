@@ -11,7 +11,7 @@ import { Notice, Select, Textarea } from '@/ui/forms/fields';
 import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
 import { blockAction, reportAction, sendMessageAction } from '../actions';
-import { Thread } from './thread';
+import { Thread } from '@/ui/chat/thread';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -49,8 +49,8 @@ export default async function ThreadPage({ params, searchParams }: { params: Pro
       {(await searchParams).reported ? <div className="mt-4"><Notice tone="success">{t('chat.reported')}</Notice></div> : null}
       {iBlocked ? <div className="mt-4"><Notice>{t('chat.blocked')}</Notice></div> : null}
       <Thread
-        conversationId={id} me={account.id} readOnly={c.status !== 'open' || !isParticipant} locale={locale} timeZone={market.timezone}
-        initial={thread.messages.map((m) => ({ id: m.id, senderId: m.senderId, body: m.body, mediaId: m.mediaId, createdAt: m.createdAt.toISOString() }))}
+        pollUrl={`/api/conversations/${id}/messages`} me={account.id} otherName={names.get(otherId) ?? ''} initialOtherTyping={thread.otherTyping} readOnly={c.status !== 'open' || !isParticipant} locale={locale} timeZone={market.timezone}
+        initial={thread.messages.map((m) => ({ id: m.id, senderId: m.senderId, body: m.body, mediaId: m.mediaId, mediaKind: m.mediaKind, durationMs: m.durationMs, createdAt: m.createdAt.toISOString() }))}
         initialHasOlder={thread.hasOlder} initialOtherReadAt={thread.otherReadAt?.toISOString() ?? null}
         action={sendMessageAction.bind(null, locale, slug, id)} names={Object.fromEntries(names)} role={role} phase={phase}
       />

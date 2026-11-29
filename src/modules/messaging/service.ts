@@ -9,6 +9,12 @@ export class MessagingError extends Error {
   constructor(public readonly code: 'not_found' | 'not_allowed' | 'read_only' | 'blocked' | 'empty' | 'too_long' | 'not_verified') { super(code); }
 }
 export { MESSAGE_MAX };
+export const CHAT_MEDIA_KINDS = ['message_photo', 'message_audio'] as const;
+export type ChatMediaKind = 'photo' | 'audio';
+/** How long a typing heartbeat counts as "typing…" (the client sends one with each poll while typing). */
+export const TYPING_TTL_MS = 6_000;
+export const isTyping = (at: Date | null | undefined, now = Date.now()) => !!at && now - at.getTime() < TYPING_TTL_MS;
+export const mediaKindOf = (k: string | null): ChatMediaKind | null => (k === 'message_audio' ? 'audio' : k ? 'photo' : null);
 
 /** A verified Runner asks about an OPEN errand (Q10). Idempotent: returns the existing thread. */
 export async function startQuestionThread(db: Db, runnerId: string, errandId: string) {
@@ -39,19 +45,23 @@ export async function sendMessage(db: Db, senderId: string, conversationId: stri
     if (c.status !== 'open') throw new MessagingError('read_only');
     const recipientId = c.customerId === senderId ? c.runnerId : c.customerId;
     if (await isBlockedEitherWay(tx, senderId, recipientId)) throw new MessagingError('blocked');
+    let attached: { kind: ChatMediaKind; durationMs: number | null } | null = null;
     if (mediaId) {
-      const att = await tx.update(media).set({ conversationId }).where(and(eq(media.id, mediaId), eq(media.ownerId, senderId), eq(media.kind, 'message_photo'), isNull(media.conversationId))).returning({ id: media.id });
+      const att = await tx.update(media).set({ conversationId })
+        .where(and(eq(media.id, mediaId), eq(media.ownerId, senderId), inArray(media.kind, CHAT_MEDIA_KINDS), isNull(media.conversationId), isNull(media.supportThreadId)))
+        .returning({ kind: media.kind, durationMs: media.durationMs });
       if (!att.length) throw new MessagingError('not_allowed');
+      attached = { kind: att[0]!.kind === 'message_audio' ? 'audio' : 'photo', durationMs: att[0]!.durationMs };
     }
     const id = uuidv7();
     const now = new Date();
     await tx.insert(messages).values({ id, conversationId, senderId, body: text, mediaId, createdAt: now });
     await tx.update(conversations).set({ lastMessageAt: now }).where(eq(conversations.id, conversationId));
-    await tx.insert(conversationReads).values({ conversationId, userId: senderId, lastReadAt: now })
-      .onConflictDoUpdate({ target: [conversationReads.conversationId, conversationReads.userId], set: { lastReadAt: now } });
+    await tx.insert(conversationReads).values({ conversationId, userId: senderId, lastReadAt: now, typingAt: null })
+      .onConflictDoUpdate({ target: [conversationReads.conversationId, conversationReads.userId], set: { lastReadAt: now, typingAt: null } });
     return {
       messageId: id, recipientId, marketId: c.marketId, errandId: c.errandId,
-      message: { id, senderId, body: text, mediaId, createdAt: now },
+      message: { id, senderId, body: text, mediaId, mediaKind: attached?.kind ?? null, durationMs: attached?.durationMs ?? null, createdAt: now },
     };
   });
 }
@@ -59,7 +69,7 @@ export async function sendMessage(db: Db, senderId: string, conversationId: stri
 export type InboxRow = {
   id: string; errandId: string; errandTitle: string; customerId: string; runnerId: string;
   status: 'open' | 'read_only'; lastMessageAt: Date | null; unread: boolean;
-  last: { senderId: string; body: string; hasPhoto: boolean } | null;
+  last: { senderId: string; body: string; media: ChatMediaKind | null } | null;
 };
 
 /** Inbox for the signed-in user (RLS), newest first, with the latest message as a preview. */
@@ -76,8 +86,9 @@ export async function listConversations(db: Db, claims: JwtClaims): Promise<Inbo
     const reads = await tx.select().from(conversationReads).where(and(eq(conversationReads.userId, claims.sub), inArray(conversationReads.conversationId, ids)));
     // Latest message per thread (ids are UUIDv7, so the max id is the newest).
     const lastRows = await tx.selectDistinctOn([messages.conversationId], {
-      conversationId: messages.conversationId, senderId: messages.senderId, body: messages.body, mediaId: messages.mediaId,
-    }).from(messages).where(inArray(messages.conversationId, ids)).orderBy(messages.conversationId, desc(messages.id));
+      conversationId: messages.conversationId, senderId: messages.senderId, body: messages.body, mediaKind: media.kind,
+    }).from(messages).leftJoin(media, eq(media.id, messages.mediaId))
+      .where(inArray(messages.conversationId, ids)).orderBy(messages.conversationId, desc(messages.id));
     const lastBy = new Map(lastRows.map((m) => [m.conversationId, m]));
     return rows.map((r) => {
       const readAt = reads.find((x) => x.conversationId === r.id)?.lastReadAt;
@@ -85,7 +96,7 @@ export async function listConversations(db: Db, claims: JwtClaims): Promise<Inbo
       return {
         ...r,
         unread: !!r.lastMessageAt && (!readAt || readAt < r.lastMessageAt) && m?.senderId !== claims.sub,
-        last: m ? { senderId: m.senderId, body: previewText(m.body), hasPhoto: !!m.mediaId } : null,
+        last: m ? { senderId: m.senderId, body: previewText(m.body), media: mediaKindOf(m.mediaKind) } : null,
       };
     });
   });
@@ -113,7 +124,7 @@ export function previewText(body: string, max = 90) {
  * Marks the thread read for a participant and returns when the other participant last read it,
  * so the sender can see "Seen".
  */
-export async function getThread(db: Db, claims: JwtClaims, conversationId: string, opts: { afterId?: string | null; beforeId?: string | null; limit?: number } = {}) {
+export async function getThread(db: Db, claims: JwtClaims, conversationId: string, opts: { afterId?: string | null; beforeId?: string | null; limit?: number; typing?: boolean } = {}) {
   const limit = Math.min(opts.limit ?? 50, 100);
   const thread = await asUser(db, claims, async (tx) => {
     const [c] = await tx.select().from(conversations).where(eq(conversations.id, conversationId));
@@ -122,26 +133,32 @@ export async function getThread(db: Db, claims: JwtClaims, conversationId: strin
     if (opts.afterId) conds.push(gt(messages.id, opts.afterId));
     if (opts.beforeId) conds.push(lt(messages.id, opts.beforeId));
     // Fetch one extra row to know whether older history exists.
-    const rows = opts.afterId
-      ? await tx.select().from(messages).where(and(...conds)).orderBy(asc(messages.id)).limit(limit)
-      : (await tx.select().from(messages).where(and(...conds)).orderBy(desc(messages.id)).limit(limit + 1)).reverse();
+    const cols = { id: messages.id, senderId: messages.senderId, body: messages.body, mediaId: messages.mediaId, createdAt: messages.createdAt, mediaKind: media.kind, durationMs: media.durationMs };
+    const q = () => tx.select(cols).from(messages).leftJoin(media, eq(media.id, messages.mediaId)).where(and(...conds));
+    const raw = opts.afterId
+      ? await q().orderBy(asc(messages.id)).limit(limit)
+      : (await q().orderBy(desc(messages.id)).limit(limit + 1)).reverse();
+    const rows = raw.map((m) => ({ ...m, mediaKind: mediaKindOf(m.mediaKind) }));
     const hasOlder = !opts.afterId && rows.length > limit;
     return { conversation: c, messages: hasOlder ? rows.slice(1) : rows, hasOlder };
   });
   if (!thread) return null;
   const c = thread.conversation;
-  let otherReadAt: Date | null = null;
+  let other: { readAt: Date | null; typing: boolean } = { readAt: null, typing: false };
   if (c.customerId === claims.sub || c.runnerId === claims.sub) {
     const otherId = c.customerId === claims.sub ? c.runnerId : c.customerId;
-    otherReadAt = await asSystem(db, 'messaging.markRead + read receipt (participant)', async (tx) => {
-      await tx.insert(conversationReads).values({ conversationId, userId: claims.sub, lastReadAt: new Date() })
-        .onConflictDoUpdate({ target: [conversationReads.conversationId, conversationReads.userId], set: { lastReadAt: new Date() } });
-      const [r] = await tx.select({ at: conversationReads.lastReadAt }).from(conversationReads)
+    const now = new Date();
+    // `typing`: the caller is composing (heartbeat sent with the poll); the other side shows "typing…".
+    const mine = opts.typing === undefined ? { lastReadAt: now } : { lastReadAt: now, typingAt: opts.typing ? now : null };
+    other = await asSystem(db, 'messaging.markRead + receipts/typing (participant)', async (tx) => {
+      await tx.insert(conversationReads).values({ conversationId, userId: claims.sub, ...mine })
+        .onConflictDoUpdate({ target: [conversationReads.conversationId, conversationReads.userId], set: mine });
+      const [r] = await tx.select({ at: conversationReads.lastReadAt, typingAt: conversationReads.typingAt }).from(conversationReads)
         .where(and(eq(conversationReads.conversationId, conversationId), eq(conversationReads.userId, otherId)));
-      return r?.at ?? null;
+      return { readAt: r?.at ?? null, typing: isTyping(r?.typingAt) };
     });
   }
-  return { ...thread, otherReadAt };
+  return { ...thread, otherReadAt: other.readAt, otherTyping: other.typing };
 }
 
 export async function participantNames(db: Db, ids: string[]) {

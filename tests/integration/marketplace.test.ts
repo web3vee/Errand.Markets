@@ -231,7 +231,7 @@ describe('messaging & trust', () => {
     expect(await unreadConversationCount(db(), r.claims)).toBe(0);
     expect(await unreadConversationCount(db(), c.claims)).toBe(1);
     const [row] = (await listConversations(db(), c.claims)).filter((x) => x.id === conv);
-    expect(row).toMatchObject({ unread: true, last: { senderId: r.id, body: 'Is the box heavy?', hasPhoto: false } });
+    expect(row).toMatchObject({ unread: true, last: { senderId: r.id, body: 'Is the box heavy?', media: null } });
 
     // Not seen until the customer opens the thread.
     expect((await getThread(db(), r.claims, conv))?.otherReadAt).toBeNull();

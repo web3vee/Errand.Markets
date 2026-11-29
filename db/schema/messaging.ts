@@ -1,5 +1,5 @@
-import { index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { conversationStatus, deliveryChannel, deliveryStatus, reportStatus } from './enums';
+import { boolean, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { conversationStatus, deliveryChannel, deliveryStatus, reportStatus, supportStatus, supportTopic } from './enums';
 import { users } from './identity';
 import { errands } from './marketplace';
 import { markets } from './markets';
@@ -41,8 +41,50 @@ export const conversationReads = pgTable(
     conversationId: uuid('conversation_id').notNull().references(() => conversations.id),
     userId: uuid('user_id').notNull().references(() => users.id),
     lastReadAt: timestamp('last_read_at', { withTimezone: true }).notNull(),
+    /** Heartbeat while this participant is typing (shown to the other side for a few seconds). */
+    typingAt: timestamp('typing_at', { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.conversationId, t.userId] })],
+);
+
+/**
+ * Help-desk conversations between one user (customer or Runner) and the support team of their market.
+ * Any admin with the `support` permission for the market can read and reply; `assignedTo` is who's on it.
+ */
+export const supportThreads = pgTable(
+  'support_threads',
+  {
+    id: uuid('id').primaryKey(),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    userId: uuid('user_id').notNull().references(() => users.id),
+    topic: supportTopic('topic').notNull(),
+    errandId: uuid('errand_id').references(() => errands.id),
+    status: supportStatus('status').notNull().default('open'),
+    assignedTo: uuid('assigned_to').references(() => users.id),
+    lastMessageAt: timestamp('last_message_at', { withTimezone: true }),
+    lastMessageFromStaff: boolean('last_message_from_staff').notNull().default(false),
+    userReadAt: timestamp('user_read_at', { withTimezone: true }),
+    staffReadAt: timestamp('staff_read_at', { withTimezone: true }),
+    userTypingAt: timestamp('user_typing_at', { withTimezone: true }),
+    staffTypingAt: timestamp('staff_typing_at', { withTimezone: true }),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    createdAt,
+  },
+  (t) => [index('support_threads_user').on(t.userId), index('support_threads_queue').on(t.marketId, t.status, t.lastMessageAt)],
+);
+
+export const supportMessages = pgTable(
+  'support_messages',
+  {
+    id: uuid('id').primaryKey(),
+    threadId: uuid('thread_id').notNull().references(() => supportThreads.id),
+    senderId: uuid('sender_id').notNull().references(() => users.id),
+    fromStaff: boolean('from_staff').notNull(),
+    body: text('body').notNull(),
+    mediaId: uuid('media_id'),
+    createdAt,
+  },
+  (t) => [index('support_messages_thread').on(t.threadId, t.id)],
 );
 
 export const notifications = pgTable(

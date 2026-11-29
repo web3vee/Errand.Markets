@@ -9,8 +9,7 @@ import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireAccount } from '@/server/context';
 import { onMessage } from '@/server/workflows';
 
-export type ChatMessage = { id: string; senderId: string; body: string; mediaId: string | null; createdAt: string };
-export type SendState = { error?: string; sentAt?: number; message?: ChatMessage } | null;
+import type { SendState } from '@/ui/chat/types';
 
 export async function sendMessageAction(locale: string, marketSlug: string, conversationId: string, _prev: SendState, form: FormData): Promise<SendState> {
   const { account } = await requireAccount(locale, marketSlug, `/${locale}/${marketSlug}/messages/${conversationId}`);
@@ -28,7 +27,7 @@ export async function sendMessageAction(locale: string, marketSlug: string, conv
     throw e;
   }
   // The message is saved: a failed notification must not make the sender think it wasn't.
-  await onMessage({ recipientId: r.recipientId, marketId: r.marketId, conversationId, senderName: account.displayName ?? '', preview: previewText(body) || t('chat.photo') })
+  await onMessage({ recipientId: r.recipientId, marketId: r.marketId, conversationId, senderName: account.displayName ?? '', preview: previewText(body) || (r.message.mediaKind === 'audio' ? t('chat.voiceNote') : t('chat.photo')) })
     .catch((e) => console.error(JSON.stringify({ level: 'error', msg: 'chat.notify_failed', conversationId, err: String(e) })));
   return { sentAt: Date.now(), message: { ...r.message, createdAt: r.message.createdAt.toISOString() } };
 }

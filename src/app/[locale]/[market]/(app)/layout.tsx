@@ -3,6 +3,7 @@ import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { unreadConversationCount } from '@/modules/messaging/service';
+import { unreadSupportCount } from '@/modules/messaging/support';
 import { unreadCount } from '@/modules/notifications/service';
 import { currentAccount, defaultDb, getMarket, getSession } from '@/server/context';
 import { authMode } from '@/server/auth';
@@ -25,17 +26,17 @@ export default async function AppLayout({ children, params }: { children: ReactN
   const t = await getTranslations();
   const account = await currentAccount();
   const session = await getSession();
-  const [unread, unreadChats] = account && session
-    ? await Promise.all([unreadCount(defaultDb(), session.claims), unreadConversationCount(defaultDb(), session.claims)])
-    : [0, 0];
+  const [unread, unreadChats, unreadSupport] = account && session
+    ? await Promise.all([unreadCount(defaultDb(), session.claims), unreadConversationCount(defaultDb(), session.claims), unreadSupportCount(defaultDb(), session.claims)])
+    : [0, 0, 0];
   const messages = await getMessages();
   const sandbox = authMode() === 'local' || providerMode(market.code) === 'sandbox';
   // Client components here only need form-related namespaces.
-  const pick = ['auth', 'common', 'runnerOnboarding', 'onboarding', 'sandbox', 'post', 'chat', 'notificationsPage', 'runnerMarket', 'errands', 'pricing', 'fulfil', 'earnings'] as const;
+  const pick = ['auth', 'common', 'runnerOnboarding', 'onboarding', 'sandbox', 'post', 'chat', 'notificationsPage', 'runnerMarket', 'errands', 'pricing', 'fulfil', 'earnings', 'support'] as const;
   const clientMessages = Object.fromEntries(pick.map((k) => [k, (messages as Record<string, unknown>)[k]]));
   return (
     <NextIntlClientProvider locale={locale} messages={clientMessages}>
-      <AppHeader locale={locale} marketSlug={slug} marketName={t(market.nameKey)} account={account} sandbox={sandbox} unread={unread} unreadChats={unreadChats} />
+      <AppHeader locale={locale} marketSlug={slug} marketName={t(market.nameKey)} account={account} sandbox={sandbox} unread={unread} unreadChats={unreadChats} unreadSupport={unreadSupport} />
       <main id="main" className="pb-24">{children}</main>
     </NextIntlClientProvider>
   );

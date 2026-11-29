@@ -26,7 +26,9 @@
     "notifications": "Notifications",
     "notificationsCount": "Notifications ({count, plural, one {# unread} other {# unread}})",
     "messagesCount": "Messages ({count, plural, one {# unread} other {# unread}})",
-    "menuUnread": "Menu ({count, plural, one {# unread} other {# unread}})"
+    "menuUnread": "Menu ({count, plural, one {# unread} other {# unread}})",
+    "help": "Help",
+    "helpCount": "Help ({count, plural, one {# unread reply} other {# unread replies}})"
   },
   "market": {
     "label": "Market",
@@ -560,6 +562,18 @@
     "topup_paid": {
       "title": "Top-up paid",
       "body": "The customer added {amount} for items on “{title}”. You can buy them now."
+    },
+    "support_reply": {
+      "title": "Support replied",
+      "body": "{preview}"
+    },
+    "support_new": {
+      "title": "New support request",
+      "body": "{sender}: {preview}"
+    },
+    "support_message": {
+      "title": "Support: new message",
+      "body": "{sender}: {preview}"
     }
   },
   "errandStatus": {
@@ -829,7 +843,20 @@
       "whereAreYou": "How far away are you?",
       "ready": "I'm ready when you are.",
       "leaveAtDoor": "Please leave it at the door."
-    }
+    },
+    "voiceNote": "Voice note",
+    "voiceNoteLength": "Voice note, {length}",
+    "recordVoice": "Record voice note",
+    "recording": "Recording a voice note",
+    "stopRecording": "Stop",
+    "cancel": "Cancel",
+    "secondsLeft": "{count, plural, one {# second left} other {# seconds left}}",
+    "captionOptional": "Add a message (optional)",
+    "micDenied": "We can't use your microphone. Allow it in your browser settings and try again.",
+    "voiceFailed": "That voice note couldn't be sent. Try again.",
+    "voiceTooShort": "That was too short. Hold on a little longer.",
+    "typing": "{name} is typing…",
+    "staffName": "Support · {name}"
   },
   "notificationsPage": {
     "title": "Notifications",
@@ -1152,5 +1179,75 @@
       "amount_mismatch": "Amount differs from the provider",
       "payment_missing_at_provider": "We recorded a payment the provider doesn't list"
     }
+  },
+  "support": {
+    "title": "Help",
+    "intro": "Talk to the Errand.markets team about an errand, a payment, your account or your safety. We reply here, and we'll notify you.",
+    "team": "Errand.markets support",
+    "yourConversations": "Your conversations",
+    "newTitle": "Start a conversation",
+    "newHint": "Tell us what happened. You can add photos or a voice note once the conversation starts.",
+    "topicLabel": "What is it about?",
+    "errandLabel": "Which errand? (optional)",
+    "errandHint": "Choosing the errand helps us help you faster.",
+    "noErrand": "Not about a specific errand",
+    "messageLabel": "Your message",
+    "messagePlaceholder": "Describe the problem",
+    "start": "Send to support",
+    "waiting": "We've got your message. Someone from the team will reply soon.",
+    "resolvedHint": "We marked this as resolved. Write again if you still need help, and it will reopen.",
+    "errandPrompt": "Problem with this errand?",
+    "errandLink": "Contact support",
+    "inboxPrompt": "Need help from our team?",
+    "inboxLink": "Contact support",
+    "topics": {
+      "errand": "An errand",
+      "payment": "A payment or refund",
+      "payout": "Runner earnings or payout",
+      "account": "My account",
+      "safety": "Safety",
+      "other": "Something else"
+    },
+    "statuses": {
+      "open": "Open",
+      "resolved": "Resolved"
+    },
+    "errors": {
+      "not_found": "Conversation not found.",
+      "not_allowed": "You can't send that here.",
+      "empty": "Write a message first.",
+      "too_long": "Messages can be up to 2,000 characters.",
+      "bad_errand": "Choose one of your own errands.",
+      "rate_limited": "You've started several conversations already. Please continue in one of them."
+    }
+  },
+  "adminSupport": {
+    "nav": "Support",
+    "title": "Support inbox",
+    "waiting": "{count, plural, one {# conversation needs a reply} other {# conversations need a reply}}",
+    "status": "Status",
+    "show": "Show",
+    "everyone": "Everyone's",
+    "assignedToMe": "Assigned to me",
+    "statuses": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "all": "All"
+    },
+    "empty": "Nothing here.",
+    "needsReply": "Needs reply",
+    "unassigned": "Unassigned",
+    "you": "You",
+    "topic": "Topic",
+    "market": "Market",
+    "phone": "Phone",
+    "role": "Role",
+    "runnerKyc": "Runner (KYC: {status})",
+    "errand": "Errand",
+    "assigned": "Assigned to",
+    "assignMe": "Assign to me",
+    "unassign": "Unassign",
+    "resolve": "Mark resolved",
+    "reopen": "Reopen"
   }
 }

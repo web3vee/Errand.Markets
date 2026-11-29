@@ -15,6 +15,10 @@ export const NOTIFICATION_TYPES = {
   errand_review_cleared: { push: true, sms: false },
   errand_review_rejected: { push: true, sms: true },
   new_message: { push: true, sms: false },
+  // Support chat
+  support_reply: { push: true, sms: false },
+  support_new: { push: true, sms: false },
+  support_message: { push: true, sms: false },
   kyc_approved: { push: true, sms: true },
   kyc_rejected: { push: true, sms: true },
   kyc_resubmission: { push: true, sms: true },

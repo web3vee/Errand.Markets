@@ -41,12 +41,14 @@ export const pinSource = pgEnum('pin_source', ['area_center', 'device', 'map']);
 export const offerKind = pgEnum('offer_kind', ['accept_price', 'counter_offer']);
 export const offerStatus = pgEnum('offer_status', ['pending', 'accepted', 'withdrawn', 'declined', 'expired', 'superseded']);
 export const actorType = pgEnum('actor_type', ['customer', 'runner', 'admin', 'system', 'provider']);
-export const mediaKind = pgEnum('media_kind', ['errand_reference', 'message_photo', 'proof', 'receipt', 'avatar']);
+export const mediaKind = pgEnum('media_kind', ['errand_reference', 'message_photo', 'proof', 'receipt', 'avatar', 'message_audio']);
 export const prohibitedAction = pgEnum('prohibited_action', ['block', 'review']);
 export const conversationStatus = pgEnum('conversation_status', ['open', 'read_only']);
 export const deliveryChannel = pgEnum('delivery_channel', ['push', 'sms']);
 export const deliveryStatus = pgEnum('delivery_status', ['queued', 'sent', 'failed', 'skipped']);
 export const reportStatus = pgEnum('report_status', ['open', 'actioned', 'dismissed']);
+export const supportStatus = pgEnum('support_status', ['open', 'resolved']);
+export const supportTopic = pgEnum('support_topic', ['errand', 'payment', 'payout', 'account', 'safety', 'other']);
 
 // ── Stage 5: fulfilment ──────────────────────────────────────────────────────
 export const disputeStatus = pgEnum('dispute_status', ['open', 'resolved']);
