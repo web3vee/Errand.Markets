@@ -45,6 +45,18 @@ them all in `phoneRegions` and `geoCountries`. A market whose SMS or ID-check pr
 one in `src/providers`. Tests run every per-market check against all markets, including the fixture in
 `tests/fixtures/markets.ts`.
 
+### Languages
+
+UI text lives in `messages/<language>.json` (English and French today). A market offers the
+languages listed in its `uiLanguages` in `db/seed/markets.ts`, and must then have its market text
+(name, launch region, ID requirement, area names) in each of them. With more than one language a
+switcher appears in the header and footer. Money, numbers and dates follow the reader's language with
+the market's region (`fr` in Nigeria → `fr-NG`: « 2 500,50 ₦ »), including amounts people type.
+
+Adding a language: copy `messages/en.json` to `messages/<lang>.json`, translate it, add it to
+`CATALOGS` in `src/server/render-notification.ts` (SMS/push), and list it in a market's `uiLanguages`.
+`pnpm test` checks every catalog has the same keys, placeholders, plurals and tags as English.
+
 ### Useful URLs
 
 `/en` (detected market or picker), `/en/ng`, `/en/vc`, `/en/ng/sign-in`, `/en/ng/account`, `/en/ng/runner/verify`, `/en/admin/runners`, `/en/design`.

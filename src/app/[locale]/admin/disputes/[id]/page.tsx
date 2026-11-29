@@ -12,6 +12,7 @@ import { Notice, Radio, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { Badge } from '@/ui/primitives/badge';
 import { Container } from '@/ui/primitives/container';
+import { formatLocaleFor } from '@/lib/i18n-direction';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -46,7 +47,8 @@ export default async function DisputeDetail({ params, searchParams }: { params: 
   const data = await getErrandForParticipant(db, session.claims, d.errandId);
   if (!data) notFound();
   const { errand: e, events } = data;
-  const m = (await getMarketById(e.marketId))!;
+  const own = (await getMarketById(e.marketId))!;
+  const m = { ...own, formatLocale: formatLocaleFor(locale, own.formatLocale) };
   const t = await getTranslations();
   const format = await getFormatter();
   const sp = await searchParams;

@@ -23,7 +23,7 @@ async function markAllAction() {
 export default async function NotificationsPage({ params }: { params: Promise<{ locale: string; market: string }> }) {
   const { locale, market: slug } = await params;
   setRequestLocale(locale);
-  const { account, session, market } = await requireAccount(locale, slug, `/${locale}/${slug}/notifications`);
+  const { session, market } = await requireAccount(locale, slug, `/${locale}/${slug}/notifications`);
   const t = await getTranslations();
   const format = await getFormatter();
   const rows = await listNotifications(defaultDb(), session.claims);
@@ -40,7 +40,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
       {rows.length === 0 ? <p className="mt-8 text-body text-ink-2">{t('notificationsPage.empty')}</p> : (
         <ul className="mt-8 border-b border-line" data-testid="notifications">
           {rows.map((n) => {
-            const text = renderNotification(account.locale, n.type, n.payload as Record<string, unknown>);
+            const text = renderNotification(locale, n.type, n.payload as Record<string, unknown>);
             const url = String((n.payload as { url?: string }).url ?? '#');
             return (
               <li key={n.id} className="border-t border-line">

@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     description: t('meta.description', { region: localized(market.launchRegion, locale) }),
     alternates: {
       canonical: `/${locale}/${slug}`,
-      languages: Object.fromEntries(markets.map((m) => [`en-${m.code}`, `/${locale}/${m.slug}`])),
+      languages: Object.fromEntries(markets.flatMap((m) => m.uiLanguages.map((lang) => [`${lang}-${m.code}`, `/${lang}/${m.slug}`]))),
     },
   };
 }

@@ -110,8 +110,9 @@ export async function sweep(now = new Date()) {
   const reminders = await confirmRemindersDue(db, now);
   for (const f of reminders) {
     const m = await getMarketById(f.marketId);
-    const when = f.autoReleaseAt && m ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: m.timezone }).format(f.autoReleaseAt) : '';
-    await send([f.customerId], f.marketId, 'confirm_reminder', { title: f.title, errandId: f.errandId, when, url: await errandUrl(f) });
+    // Formatted in the customer's own language when the notification is rendered.
+    const when = f.autoReleaseAt && m ? { whenAt: f.autoReleaseAt.toISOString(), timeZone: m.timezone, formatLocale: m.formatLocale } : { when: '' };
+    await send([f.customerId], f.marketId, 'confirm_reminder', { title: f.title, errandId: f.errandId, ...when, url: await errandUrl(f) });
   }
   const refundsRetried = await retryRefunds();
   return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, refundsRetried };

@@ -6,7 +6,7 @@ import { MARKET_SEED } from '../../../db/seed/markets';
  * in the seed file. Stage 7 replaces this with a cached config endpoint.
  */
 export function activeMarketRouting() {
-  return MARKET_SEED.filter((m) => m.status === 'active').map(({ slug, status, geoCountries }) => ({ slug, status, geoCountries }));
+  return MARKET_SEED.filter((m) => m.status === 'active').map(({ slug, status, geoCountries, uiLanguages }) => ({ slug, status, geoCountries, uiLanguages }));
 }
 
 export function uiLanguages(): string[] {

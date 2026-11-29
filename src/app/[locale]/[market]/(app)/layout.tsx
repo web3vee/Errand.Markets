@@ -32,7 +32,7 @@ export default async function AppLayout({ children, params }: { children: ReactN
   const clientMessages = Object.fromEntries(pick.map((k) => [k, (messages as Record<string, unknown>)[k]]));
   return (
     <NextIntlClientProvider locale={locale} messages={clientMessages}>
-      <AppHeader locale={locale} marketSlug={slug} marketName={localized(market.name, locale)} account={account} sandbox={sandbox} unread={unread} />
+      <AppHeader locale={locale} marketSlug={slug} marketName={localized(market.name, locale)} account={account} sandbox={sandbox} unread={unread} languages={market.uiLanguages} />
       <main id="main" className="pb-24">{children}</main>
     </NextIntlClientProvider>
   );

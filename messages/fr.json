@@ -1,0 +1,944 @@
+{
+  "meta": {
+    "title": "Errand.markets — La place de marché pour faire avancer les choses",
+    "description": "Publiez une mission à votre prix, un Runner vérifié l’accepte, et vous ne payez qu’une fois le travail fait. Disponible à {region}."
+  },
+  "brand": {
+    "name": "Errand.markets",
+    "tagline": "La place de marché pour faire avancer les choses."
+  },
+  "nav": {
+    "label": "Principal",
+    "howItWorks": "Comment ça marche",
+    "runners": "Runners",
+    "business": "Entreprises",
+    "menu": "Menu",
+    "skipToContent": "Aller au contenu",
+    "signIn": "Se connecter",
+    "account": "Compte",
+    "runner": "Runner",
+    "admin": "Admin",
+    "signOut": "Se déconnecter",
+    "myErrands": "Mes missions",
+    "findErrands": "Trouver des missions",
+    "myJobs": "Mes travaux",
+    "messages": "Messages",
+    "notifications": "Notifications",
+    "notificationsCount": "Notifications ({count, plural, one {# non lue} other {# non lues}})",
+    "language": "Langue"
+  },
+  "market": {
+    "label": "Marché",
+    "switch": "Changer de marché",
+    "current": "{market} · {currency}",
+    "pricesIn": "Prix en {symbol} ({code})",
+    "nowIn": "Disponible à {region}",
+    "areasLabel": "Zones desservies",
+    "pickerTitle": "Où avez-vous besoin d’aide ?",
+    "pickerLead": "Choisissez votre marché pour voir les prix et les zones desservies. Vous pouvez en changer à tout moment.",
+    "pickerMore": "D’autres pays arrivent bientôt.",
+    "choose": "Choisir {market}",
+    "nowInAreas": "<strong>Disponible à {region} :</strong> {areas}"
+  },
+  "hero": {
+    "eyebrow": "La place de marché pour faire avancer les choses",
+    "title": "Quelque chose à faire ? Confiez-le à quelqu’un.",
+    "lead": "Publiez une mission à votre prix. Un Runner vérifié près de chez vous l’accepte, et votre paiement reste bloqué jusqu’à ce que vous confirmiez que c’est fait.",
+    "ctaPost": "Publier une mission",
+    "ctaRunner": "Devenir Runner",
+    "ledger": {
+      "title": "Exemple de mission",
+      "errand": "Récupérer des documents",
+      "where": "{area}",
+      "held": "Votre paiement reste bloqué jusqu’à votre confirmation.",
+      "steps": {
+        "posted": "Publiée",
+        "chosen": "Acceptée par un Runner",
+        "held": "Paiement bloqué",
+        "proof": "Preuve en photo",
+        "released": "Confirmée et versée"
+      },
+      "done": "Fait",
+      "now": "En cours",
+      "next": "Ensuite"
+    }
+  },
+  "how": {
+    "eyebrow": "Comment ça marche",
+    "title": "De la liste de choses à faire au travail fait, en cinq étapes.",
+    "steps": {
+      "post": {
+        "title": "Publiez votre mission",
+        "body": "Dites ce qu’il vous faut, où et quand, et fixez le prix que vous êtes prêt à payer. Placez un repère et ajoutez un point de repère pour que votre Runner vous trouve."
+      },
+      "offers": {
+        "title": "Un Runner accepte",
+        "body": "Le premier Runner vérifié à proximité qui accepte votre prix prend la mission. Pas de réponse ? Augmentez votre prix à tout moment avant qu’un Runner accepte."
+      },
+      "pay": {
+        "title": "Payez à l’avance",
+        "body": "Votre argent est bloqué, pas versé, jusqu’à ce que le travail soit fait."
+      },
+      "track": {
+        "title": "Suivez et discutez",
+        "body": "Écrivez à votre Runner, suivez l’avancement et recevez une preuve en photo une fois la mission terminée."
+      },
+      "confirm": {
+        "title": "Confirmez",
+        "body": "Confirmez et votre Runner est payé. En cas de problème, signalez-le et notre équipe intervient."
+      }
+    }
+  },
+  "categories": {
+    "eyebrow": "Ce que vous pouvez publier",
+    "title": "Des missions, petites et grandes.",
+    "shopping": {
+      "name": "Achats",
+      "description": "Courses, articles ménagers et passages au marché. Votre Runner vous transmet le reçu."
+    },
+    "pickup": {
+      "name": "Retraits",
+      "description": "Récupérer des commandes, des colis et des objets auprès de commerces ou de particuliers."
+    },
+    "documents": {
+      "name": "Documents",
+      "description": "Déposer ou récupérer des documents dans des bureaux et administrations."
+    },
+    "delivery": {
+      "name": "Livraisons",
+      "description": "Envoyer quelque chose à l’autre bout de la ville, de porte à porte."
+    },
+    "business": {
+      "name": "Tâches pour entreprises",
+      "description": "Courses de bureau, fournitures et missions pour votre entreprise."
+    }
+  },
+  "runner": {
+    "eyebrow": "Devenir Runner",
+    "title": "Gagnez de l’argent en rendant service près de chez vous.",
+    "lead": "Acceptez les missions qui vous intéressent au prix affiché, et soyez payé sur votre compte bancaire dès que le client confirme. Vous achetez des articles ? Vous êtes remboursé du montant du reçu.",
+    "needsTitle": "Ce qu’il vous faut",
+    "needs": {
+      "age": "Avoir 18 ans ou plus",
+      "phone": "Un smartphone avec des données mobiles",
+      "id": "{idRequirement}",
+      "area": "Être basé à {region}"
+    },
+    "cta": "Devenir Runner"
+  },
+  "trust": {
+    "eyebrow": "Confiance et sécurité",
+    "title": "Conçu pour que chacun puisse faire confiance à l’autre.",
+    "items": {
+      "escrow": {
+        "title": "Paiement bloqué jusqu’à la fin",
+        "body": "Vous payez à l’avance. Le Runner n’est payé qu’après votre confirmation, ou automatiquement si vous ne répondez pas à temps."
+      },
+      "verified": {
+        "title": "Runners vérifiés",
+        "body": "Chaque Runner passe une vérification d’identité avec selfie avant sa première mission."
+      },
+      "proof": {
+        "title": "Preuve de réalisation",
+        "body": "Les Runners ajoutent une photo une fois le travail fait, et les reçus de tout ce qu’ils achètent."
+      },
+      "ratings": {
+        "title": "Évaluations dans les deux sens",
+        "body": "Clients et Runners s’évaluent mutuellement après chaque mission."
+      },
+      "disputes": {
+        "title": "Litiges pris en charge",
+        "body": "En cas de problème, le paiement est gelé jusqu’à ce que notre équipe tranche."
+      },
+      "report": {
+        "title": "Signaler et bloquer",
+        "body": "Signalez toute personne qui enfreint les règles, et bloquez celles avec qui vous ne voulez pas travailler."
+      }
+    }
+  },
+  "business": {
+    "eyebrow": "Pour les entreprises",
+    "title": "Un coup de main, quand vous en avez besoin.",
+    "lead": "Envoyez des documents, réapprovisionnez vos fournitures et gérez vos courses en ville sans embaucher.",
+    "soon": "Les comptes entreprise avec accès d’équipe et facturation mensuelle arrivent bientôt.",
+    "cta": "Publier une mission pour une entreprise"
+  },
+  "rides": {
+    "badge": "Bientôt",
+    "title": "Trajets",
+    "body": "Allez où vous voulez avec le même compte et les mêmes personnes de confiance."
+  },
+  "footer": {
+    "rights": "© {year} Errand.markets",
+    "market": "Vous consultez : {market}."
+  },
+  "getStarted": {
+    "title": "Presque prêt",
+    "post": "La publication de missions ouvre bientôt à {region}.",
+    "runner": "L’inscription des Runners ouvre bientôt à {region}.",
+    "back": "Retour à l’accueil"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "back": "Retour à l’accueil"
+  },
+  "sandbox": {
+    "banner": "Bac à sable — aucun vrai SMS, aucune vraie vérification d’identité ni aucun vrai paiement.",
+    "codeTitle": "Code du bac à sable",
+    "codeBody": "Aucun SMS n’a été envoyé. Utilisez ce code : {code}",
+    "kycTitle": "Vérification d’identité (bac à sable)",
+    "kycLead": "Aucune vraie vérification n’a lieu ici. Choisissez le résultat que le prestataire enverrait, puis validez. Cela envoie un webhook signé par le circuit normal.",
+    "outcome": "Résultat",
+    "outcomes": {
+      "approved": "Approuvé",
+      "rejected": "Refusé",
+      "needs_resubmission": "À soumettre à nouveau"
+    },
+    "docType": "Document",
+    "docTypes": {
+      "nin": "NIN",
+      "passport": "Passeport",
+      "drivers_licence": "Permis de conduire",
+      "national_id": "Carte nationale d’identité"
+    },
+    "idNumber": "Numéro du document",
+    "name": "Nom sur le document",
+    "dob": "Date de naissance",
+    "liveness": "Selfie de détection du vivant réussi",
+    "submit": "Envoyer le résultat"
+  },
+  "auth": {
+    "signInTitle": "Se connecter ou créer un compte",
+    "signInLead": "Saisissez votre numéro de mobile ({market}). Nous vous enverrons un code à 6 chiffres par SMS.",
+    "phoneLabel": "Numéro de mobile",
+    "phoneHint": "Par exemple {example}",
+    "sendCode": "Envoyer le code",
+    "verifyTitle": "Saisissez votre code",
+    "verifyLead": "Nous avons envoyé un code à 6 chiffres au <phone>{number}</phone>. Il expire dans 5 minutes.",
+    "codeLabel": "Code à 6 chiffres",
+    "verify": "Continuer",
+    "resend": "Envoyer un nouveau code",
+    "changeNumber": "Utiliser un autre numéro",
+    "errors": {
+      "invalid_phone": "Ce numéro de mobile ne semble pas valide.",
+      "wrong_country": "Ce numéro n’est pas un numéro de ce marché ({market}). Changez de marché ou utilisez un numéro de ce pays.",
+      "rate_limited": "Trop de tentatives. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
+      "resend_cooldown": "Veuillez patienter une minute avant de demander un autre code.",
+      "send_failed": "Nous n’avons pas pu envoyer le code. Veuillez réessayer.",
+      "invalid_code": "Ce code est incorrect. Vérifiez-le et réessayez.",
+      "expired": "Ce code a expiré. Demandez-en un nouveau.",
+      "too_many_attempts": "Trop de codes erronés. Demandez-en un nouveau.",
+      "session_expired": "Votre session de connexion a expiré. Saisissez à nouveau votre numéro.",
+      "phone_taken": "Ce numéro est déjà associé à un compte. Déconnectez-vous, puis connectez-vous avec ce numéro."
+    },
+    "or": "ou utilisez votre numéro de mobile",
+    "google": {
+      "continue": "Continuer avec Google",
+      "note": "Explorez tout de suite. Nous vous demanderons votre numéro de mobile avant que vous publiiez une mission ou commenciez comme Runner.",
+      "failed": "La connexion avec Google n’a pas abouti. Réessayez, ou utilisez votre numéro de mobile.",
+      "sandboxTitle": "Connexion Google (bac à sable)",
+      "sandboxLead": "Aucun compte Google n’est utilisé ici. Saisissez n’importe quelle adresse e-mail pour vous connecter comme si Google l’avait confirmée.",
+      "sandboxEmail": "E-mail",
+      "sandboxName": "Nom (facultatif)",
+      "sandboxSubmit": "Continuer",
+      "sandboxInvalidEmail": "Saisissez une adresse e-mail valide."
+    }
+  },
+  "onboarding": {
+    "title": "Comment devons-nous vous appeler ?",
+    "lead": "Les Runners et les clients voient ce nom.",
+    "nameLabel": "Votre nom",
+    "continue": "Continuer",
+    "errors": {
+      "name": "Saisissez un nom de 2 à 60 caractères."
+    }
+  },
+  "account": {
+    "title": "Votre compte",
+    "name": "Nom",
+    "phone": "Numéro de mobile",
+    "market": "Marché",
+    "roles": "Rôles",
+    "edit": "Modifier",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "roleNames": {
+      "customer": "Client",
+      "runner": "Runner",
+      "admin": "Admin"
+    },
+    "runnerCtaTitle": "Envie de gagner de l’argent comme Runner ?",
+    "runnerCtaBody": "Vérifiez votre identité une fois, puis acceptez des missions près de chez vous.",
+    "runnerCta": "Devenir Runner",
+    "runnerStatusTitle": "Statut de Runner",
+    "manageRunner": "Profil de Runner",
+    "postSoon": "Besoin d’un coup de main ?",
+    "suspendedTitle": "Compte indisponible",
+    "suspendedBody": "Votre compte n’est pas actif. Contactez l’assistance pour obtenir de l’aide.",
+    "postCta": "Publier une mission",
+    "email": "E-mail",
+    "phoneMissing": "Pas encore ajouté",
+    "addPhone": "Ajouter un numéro de mobile",
+    "runnerNeedsPhone": "Les Runners ont besoin d’un numéro de mobile vérifié pour que les clients puissent les joindre."
+  },
+  "runnerOnboarding": {
+    "profileTitle": "Votre profil de Runner",
+    "profileLead": "Les clients voient votre nom et votre note. Le reste nous aide à vous proposer des missions.",
+    "bio": "À propos de vous (facultatif)",
+    "bioHint": "Une ou deux phrases, par ex. depuis combien de temps vous habitez le quartier.",
+    "vehicle": "Comment vous déplacez-vous ?",
+    "vehicles": {
+      "none": "À pied / transports en commun",
+      "bicycle": "Vélo",
+      "motorbike": "Moto",
+      "car": "Voiture"
+    },
+    "areas": "Où pouvez-vous faire des missions ?",
+    "areasHint": "Choisissez au moins une zone.",
+    "emergencyTitle": "Contact d’urgence (facultatif)",
+    "emergencyName": "Nom",
+    "emergencyPhone": "Numéro de mobile",
+    "save": "Enregistrer et continuer",
+    "errors": {
+      "already_approved": "Vous êtes déjà vérifié.",
+      "in_review": "Votre vérification est déjà en cours d’examen.",
+      "not_a_runner": "Créez d’abord votre profil de Runner."
+    },
+    "verifyTitle": "Vérifiez votre identité",
+    "verifyLead": "Avant votre première mission, nous vérifions votre pièce d’identité et prenons un selfie rapide. Cela prend environ 3 minutes.",
+    "needs": "Il vous faut : {requirement}",
+    "start": "Commencer la vérification",
+    "retry": "Réessayer",
+    "continueProfile": "Modifier le profil de Runner",
+    "status": {
+      "not_started": {
+        "title": "Pas encore vérifié",
+        "body": "Vérifiez votre identité pour commencer à accepter des missions."
+      },
+      "pending": {
+        "title": "Vérification en cours",
+        "body": "Terminez les étapes avec notre partenaire de vérification. Si vous l’avez fermé, recommencez."
+      },
+      "in_review": {
+        "title": "En cours d’examen",
+        "body": "Vos documents ont passé les contrôles automatiques. Notre équipe va les examiner sous peu."
+      },
+      "resubmission_required": {
+        "title": "Veuillez réessayer",
+        "body": "Nous n’avons pas pu confirmer votre identité lors de cette tentative. Vérifiez que votre document est bien lisible et réessayez."
+      },
+      "approved": {
+        "title": "Vous êtes vérifié",
+        "body": "Vous pourrez accepter des missions dans vos zones dès leur ouverture."
+      },
+      "rejected": {
+        "title": "Vérification non aboutie",
+        "body": "Nous n’avons pas pu approuver votre compte de Runner. Contactez l’assistance si vous pensez qu’il s’agit d’une erreur."
+      }
+    },
+    "launchUnavailable": "La vérification d’identité est indisponible pour le moment. Veuillez réessayer plus tard."
+  },
+  "admin": {
+    "title": "Admin",
+    "runnersTitle": "Vérification des Runners",
+    "scopeAll": "Tous les marchés",
+    "scope": "Marchés : {markets}",
+    "filters": {
+      "market": "Marché",
+      "status": "Statut",
+      "all": "Tous",
+      "apply": "Appliquer"
+    },
+    "columns": {
+      "runner": "Runner",
+      "market": "Marché",
+      "submitted": "Soumis (heure du marché)",
+      "status": "Statut",
+      "flags": "Alertes"
+    },
+    "empty": "Rien à examiner.",
+    "detailTitle": "Examiner le Runner",
+    "provider": "Prestataire",
+    "checks": "Contrôles",
+    "document": "Document",
+    "nameOnDocument": "Nom sur le document",
+    "age": "Âge",
+    "flagsTitle": "Alertes",
+    "none": "Aucune",
+    "passed": "Réussi",
+    "failed": "Échoué",
+    "checkNames": {
+      "id_document": "Pièce d’identité",
+      "id_number": "Vérification du numéro d’identité",
+      "liveness": "Détection du vivant (selfie)",
+      "face_match": "Correspondance du visage"
+    },
+    "flagNames": {
+      "underage": "En dessous de l’âge minimum",
+      "duplicate_identity": "Pièce d’identité déjà utilisée par un autre compte",
+      "name_mismatch": "Nom différent de celui du profil",
+      "failed_checks": "Un contrôle a échoué",
+      "missing_date_of_birth": "Aucune date de naissance renvoyée"
+    },
+    "decision": "Décision",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "requestResubmission": "Demander une nouvelle soumission",
+    "reason": "Motif",
+    "note": "Note (interne)",
+    "submit": "Enregistrer la décision",
+    "reasons": {
+      "document_unclear": "Document illisible",
+      "name_mismatch": "Nom différent",
+      "underage": "En dessous de l’âge minimum",
+      "duplicate_account": "Compte en double",
+      "failed_liveness": "Détection du vivant échouée",
+      "other": "Autre"
+    },
+    "decided": "Décision enregistrée.",
+    "notAllowed": "Cette décision n’est pas possible dans l’état actuel de cette vérification.",
+    "reasonRequired": "Choisissez un motif.",
+    "reviewed": "Examiné le {when} · {reason}",
+    "back": "Retour à la liste"
+  },
+  "statuses": {
+    "not_started": "Non commencé",
+    "pending": "Chez le prestataire",
+    "in_review": "À examiner",
+    "resubmission_required": "À soumettre à nouveau",
+    "approved": "Approuvé",
+    "rejected": "Refusé"
+  },
+  "sms": {
+    "otp": "Votre code Errand.markets est {code}. Il expire dans 5 minutes. Ne le partagez jamais."
+  },
+  "common": {
+    "back": "Retour",
+    "optional": "facultatif",
+    "error": "Une erreur s’est produite. Veuillez réessayer."
+  },
+  "kycDocTypes": {
+    "nin": "NIN (numéro d’identification national)",
+    "passport": "Passeport",
+    "drivers_licence": "Permis de conduire",
+    "national_id": "Carte nationale d’identité",
+    "other": "Autre document"
+  },
+  "verificationStatuses": {
+    "created": "Commencée",
+    "submitted": "Envoyée au prestataire",
+    "provider_approved": "Contrôles du prestataire réussis",
+    "provider_rejected": "Contrôles du prestataire échoués",
+    "needs_resubmission": "Nouvelle soumission demandée",
+    "admin_approved": "Approuvée",
+    "admin_rejected": "Refusée",
+    "cancelled": "Annulée"
+  },
+  "notify": {
+    "errand_nearby": {
+      "title": "Nouvelle mission près de chez vous",
+      "body": "{title} · {price}"
+    },
+    "errand_accepted": {
+      "title": "Un Runner a accepté votre mission",
+      "body": "{runner} a accepté « {title} »."
+    },
+    "errand_taken": {
+      "title": "Mission prise",
+      "body": "« {title} » a été acceptée par un autre Runner."
+    },
+    "errand_expired": {
+      "title": "Mission expirée",
+      "body": "Personne n’a accepté « {title} » à temps. Vous pouvez la republier à un prix plus élevé."
+    },
+    "errand_review_cleared": {
+      "title": "Votre mission est en ligne",
+      "body": "« {title} » a été validée et est maintenant visible par les Runners."
+    },
+    "errand_review_rejected": {
+      "title": "Mission non autorisée",
+      "body": "« {title} » ne peut pas être publiée car elle comprend des articles que nous n’autorisons pas."
+    },
+    "new_message": {
+      "title": "Nouveau message",
+      "body": "{sender} : {preview}"
+    },
+    "kyc_approved": {
+      "title": "Vous êtes vérifié",
+      "body": "Vous pouvez maintenant accepter des missions sur Errand.markets."
+    },
+    "kyc_rejected": {
+      "title": "Vérification non aboutie",
+      "body": "Nous n’avons pas pu approuver votre compte de Runner. Contactez l’assistance pour obtenir de l’aide."
+    },
+    "kyc_resubmission": {
+      "title": "Veuillez refaire la vérification",
+      "body": "Nous avons besoin que vous refassiez votre vérification d’identité."
+    },
+    "sms": "Errand.markets : {title}. {body}",
+    "errand_paid": {
+      "title": "Payé — vous pouvez commencer",
+      "body": "Le client a payé « {title} ». L’adresse exacte et le contact sont maintenant sur la mission."
+    },
+    "errand_started": {
+      "title": "Votre Runner s’en occupe",
+      "body": "{runner} a commencé « {title} »."
+    },
+    "errand_completed": {
+      "title": "Mission terminée — merci de confirmer",
+      "body": "{runner} a terminé « {title} ». Vérifiez les photos et confirmez."
+    },
+    "confirm_reminder": {
+      "title": "Merci de confirmer votre mission",
+      "body": "« {title} » est marquée comme terminée. Elle sera confirmée automatiquement le {when}, sauf si vous signalez un problème."
+    },
+    "errand_confirmed": {
+      "title": "Mission confirmée",
+      "body": "Le client a confirmé « {title} ». Merci !"
+    },
+    "errand_auto_confirmed": {
+      "title": "Mission confirmée",
+      "body": "« {title} » a été confirmée automatiquement."
+    },
+    "errand_cancelled": {
+      "title": "Mission annulée",
+      "body": "Le client a annulé « {title} »."
+    },
+    "runner_withdrew": {
+      "title": "Votre Runner s’est désisté",
+      "body": "Le Runner ne peut pas faire « {title} ». Elle est de nouveau ouverte aux autres Runners."
+    },
+    "errand_disputed": {
+      "title": "Un problème a été signalé",
+      "body": "Un problème a été signalé sur « {title} ». Notre équipe va l’examiner et vous contacter."
+    },
+    "dispute_resolved": {
+      "title": "Problème résolu",
+      "body": "Notre équipe a pris une décision concernant « {title} ». Ouvrez la mission pour la consulter."
+    },
+    "rating_received": {
+      "title": "Vous avez été évalué",
+      "body": "Évaluez aussi « {title} », et vous verrez chacun la note de l’autre."
+    }
+  },
+  "errandStatus": {
+    "draft": "Brouillon",
+    "open": "Ouverte",
+    "offer_accepted": "Acceptée par un Runner",
+    "funded": "Payée",
+    "in_progress": "En cours",
+    "completed_pending_confirmation": "En attente de votre confirmation",
+    "confirmed": "Confirmée",
+    "paid_out": "Terminée",
+    "cancelled": "Annulée",
+    "disputed": "En litige",
+    "refunded": "Remboursée",
+    "expired": "Expirée",
+    "pending_review": "En cours d’examen"
+  },
+  "stopKinds": {
+    "pickup": "Récupérer chez",
+    "purchase": "Acheter chez",
+    "collect": "Retirer chez",
+    "dropoff": "Livrer à"
+  },
+  "post": {
+    "title": "Publier une mission",
+    "lead": "Dites ce qu’il vous faut. Fixez le prix que vous êtes prêt à payer — le premier Runner vérifié qui l’accepte prend la mission.",
+    "category": "Quel type de mission ?",
+    "titleLabel": "Titre court",
+    "titleHint": "Par exemple « Récupérer mon passeport à l’ambassade ».",
+    "description": "Détails",
+    "descriptionHint": "Que doit faire le Runner exactement ? Y a-t-il quelque chose à savoir ?",
+    "buying": "Le Runner doit acheter des articles pour moi",
+    "items": "Quoi acheter",
+    "itemName": "Article",
+    "itemQty": "Qté",
+    "itemPrice": "Prix unitaire estimé",
+    "addItem": "Ajouter un article",
+    "removeItem": "Supprimer",
+    "itemsHint": "Le Runner paie en magasin avec son propre argent et est remboursé du montant du reçu quand vous confirmez.",
+    "itemTotal": "Total estimé des articles : {amount}",
+    "pickupTitle": "Où le Runner doit-il aller d’abord ? (facultatif)",
+    "pickupKind": "Que se passe-t-il là-bas ?",
+    "noPickup": "Nulle part avant",
+    "dropoffTitle": "Où cela doit-il arriver ?",
+    "area": "Zone",
+    "areaHint": "Nous intervenons actuellement dans ces zones.",
+    "useLocation": "Utiliser ma position actuelle",
+    "locating": "Localisation…",
+    "locationSet": "Repère placé à partir de votre position.",
+    "locationOutside": "Votre position est en dehors de nos zones desservies. Choisissez plutôt une zone.",
+    "locationDenied": "Position indisponible. Choisissez plutôt une zone.",
+    "landmark": "Point de repère / indications",
+    "landmarkHint": "Par exemple « Portail bleu en face de Shoprite Jabi, 2e étage ».",
+    "contactName": "Nom du contact (facultatif)",
+    "contactPhone": "Téléphone du contact (facultatif)",
+    "instructions": "Instructions pour cet arrêt (facultatif)",
+    "price": "Votre prix",
+    "priceHint": "Ce que vous payerez au Runner pour la mission ({code}). Des frais de service de {rate} s’ajoutent. Vous pourrez augmenter le prix plus tard si personne n’accepte.",
+    "priceMin": "Minimum : {amount}",
+    "when": "Quand ?",
+    "asap": "Dès que possible",
+    "byTime": "Avant une heure précise",
+    "byTimeLabel": "À faire avant ({tz})",
+    "photos": "Photos (facultatif)",
+    "photosHint": "Jusqu’à 3. Les photos sont compressées et les données de localisation supprimées.",
+    "addPhoto": "Ajouter une photo",
+    "uploading": "Envoi…",
+    "removePhoto": "Supprimer la photo",
+    "submit": "Publier la mission",
+    "saveDraft": "Enregistrer en brouillon",
+    "errors": {
+      "invalid_category": "Choisissez une catégorie.",
+      "purchase_not_allowed": "Cette catégorie ne permet pas d’acheter des articles.",
+      "price_required": "Saisissez un prix.",
+      "price_below_minimum": "Le prix minimum est de {amount}.",
+      "items_required": "Ajoutez au moins un article à acheter.",
+      "items_over_cap": "Le total des articles ne peut pas dépasser {amount}.",
+      "dropoff_required": "Indiquez où cela doit arriver.",
+      "invalid_window": "Choisissez une heure entre 15 minutes et 30 jours à partir de maintenant.",
+      "invalid_area": "Choisissez une zone.",
+      "pin_outside_area": "Ce repère est en dehors de la zone choisie.",
+      "invalid_pin": "Cette position n’est pas valide.",
+      "prohibited": "Nous ne pouvons pas accepter de missions concernant : {labels}.",
+      "account_not_allowed": "Votre compte ne peut pas publier de missions pour le moment.",
+      "title": "Ajoutez un titre court (3 à 80 caractères).",
+      "description": "Ajoutez des détails (2 000 caractères maximum).",
+      "landmark": "Ajoutez un point de repère ou des indications (3 à 200 caractères).",
+      "phone": "Saisissez un numéro de téléphone valide ou laissez le champ vide.",
+      "amount": "Saisissez un montant valide.",
+      "upload": "Cette photo n’a pas pu être envoyée. Utilisez un JPG, PNG ou WebP de moins de 8 Mo."
+    },
+    "heldForReview": "Merci — votre mission est en cours d’examen avant sa mise en ligne. Nous vous préviendrons.",
+    "posted": "Votre mission est en ligne. Nous vous préviendrons quand un Runner l’acceptera.",
+    "pickupKindPickup": "Récupérer quelque chose",
+    "pickupKindPurchase": "Acheter les articles ici",
+    "pickupKindCollect": "Retirer des documents",
+    "pickupToggle": "Le Runner doit d’abord aller quelque part"
+  },
+  "errands": {
+    "title": "Mes missions",
+    "empty": "Vous n’avez encore publié aucune mission.",
+    "new": "Publier une mission",
+    "drafts": "Brouillons",
+    "active": "En cours",
+    "past": "Passées",
+    "detailTitle": "Mission",
+    "price": "Prix",
+    "items": "Articles à acheter",
+    "itemsTotal": "Total estimé {amount}",
+    "stops": "Itinéraire",
+    "photos": "Photos",
+    "timeline": "Activité",
+    "when": "Quand",
+    "asap": "Dès que possible",
+    "by": "Avant le {time}",
+    "expires": "Ouverte jusqu’au {time}",
+    "editPrice": "Modifier le prix",
+    "savePrice": "Enregistrer le prix",
+    "priceSaved": "Prix mis à jour.",
+    "priceLocked": "Le prix ne peut plus changer une fois qu’un Runner a accepté.",
+    "stale": "La mission a changé pendant votre modification. Rechargez la page et réessayez.",
+    "publish": "Publier maintenant",
+    "questions": "Questions des Runners",
+    "noQuestions": "Pas encore de questions.",
+    "runner": "Votre Runner",
+    "chat": "Message",
+    "awaitingPayment": "{runner} a accepté. Payez pour commencer — votre Runner verra l’adresse exacte une fois le paiement effectué.",
+    "reviewPending": "En cours d’examen : cette mission mentionne un élément de notre liste restreinte ({note}). Un administrateur va la vérifier sous peu.",
+    "reviewRejected": "Cette mission n’a pas été autorisée.",
+    "events": {
+      "created": "Créée",
+      "published": "Publiée",
+      "held_for_review": "Mise en attente pour examen",
+      "review_cleared": "Validée après examen",
+      "review_rejected": "Refusée après examen",
+      "price_changed": "Prix modifié",
+      "runner_accepted": "Acceptée par un Runner",
+      "expired": "Expirée",
+      "payment_confirmed": "Payée",
+      "started": "Commencée",
+      "completed": "Marquée comme terminée",
+      "confirmed": "Confirmée",
+      "auto_released": "Confirmée automatiquement",
+      "confirm_reminder": "Rappel envoyé",
+      "cancelled": "Annulée",
+      "runner_withdrew": "Le Runner s’est désisté",
+      "dispute_raised": "Problème signalé",
+      "dispute_resolved": "Problème résolu",
+      "payment_refunded_unused": "Paiement remboursé (la mission avait évolué)",
+      "refund_settled": "Remboursement effectué"
+    },
+    "contact": "Contact"
+  },
+  "market2": {
+    "approxAreas": "Les zones sont approximatives le temps que nous finalisions leurs limites."
+  },
+  "runnerMarket": {
+    "title": "Trouver des missions",
+    "lead": "Missions ouvertes dans vos zones. Acceptez-en une au prix affiché — le premier qui accepte l’obtient.",
+    "notVerified": "Vérifiez votre identité pour voir et accepter des missions.",
+    "verifyCta": "Vérifier maintenant",
+    "filters": {
+      "areas": "Zones",
+      "mine": "Mes zones",
+      "all": "Toutes les zones",
+      "category": "Catégorie",
+      "any": "Toutes",
+      "apply": "Appliquer"
+    },
+    "empty": "Aucune mission ouverte pour le moment. Nous vous préviendrons dès qu’il y en aura une.",
+    "noAreas": "Ajoutez des zones à votre profil de Runner pour voir les missions.",
+    "posted": "Publiée {when}",
+    "itemsEstimate": "+ articles ≈ {amount} (remboursés)",
+    "accept": "Accepter pour {amount}",
+    "ask": "Poser une question",
+    "acceptHelp": "En acceptant, vous vous engagez à faire cette mission. L’adresse exacte et les coordonnées du contact seront visibles une fois que le client aura payé.",
+    "accepted": "Vous avez accepté cette mission. Nous avons prévenu le client.",
+    "more": "Missions plus anciennes",
+    "errors": {
+      "not_open": "Désolé — cette mission n’est plus disponible.",
+      "own_errand": "Vous ne pouvez pas accepter votre propre mission.",
+      "not_verified": "Vérifiez d’abord votre identité.",
+      "wrong_market": "Cette mission appartient à un autre marché.",
+      "blocked": "Vous ne pouvez pas accepter cette mission.",
+      "too_many_active": "Vous avez déjà {max} missions en cours. Terminez-en une d’abord.",
+      "under_review": "Cette mission est en cours d’examen.",
+      "price_changed": "Le client vient de modifier le prix : {amount}. Vérifiez et acceptez à nouveau.",
+      "not_found": "Mission introuvable."
+    },
+    "jobsTitle": "Mes travaux",
+    "jobsEmpty": "Vous n’avez encore accepté aucune mission.",
+    "waitingPayment": "En attente du paiement du client. L’adresse exacte et les coordonnées du contact seront visibles après le paiement.",
+    "areaOnly": "Zone : {areas}"
+  },
+  "chat": {
+    "inbox": "Messages",
+    "empty": "Aucune conversation pour le moment.",
+    "about": "Au sujet de : {title}",
+    "with": "avec {name}",
+    "you": "Vous",
+    "placeholder": "Écrire un message",
+    "send": "Envoyer",
+    "attach": "Joindre une photo",
+    "readOnly": "Cette conversation est fermée.",
+    "new": "Nouveau",
+    "report": "Signaler",
+    "block": "Bloquer",
+    "unblock": "Débloquer",
+    "blocked": "Vous avez bloqué cette personne. Elle ne peut plus vous écrire ni prendre vos missions.",
+    "reportTitle": "Signaler cette personne",
+    "reportReason": "Motif",
+    "reportDetails": "Que s’est-il passé ? (facultatif)",
+    "reportSubmit": "Envoyer le signalement",
+    "reported": "Merci — notre équipe va s’en occuper.",
+    "reasons": {
+      "harassment": "Harcèlement ou insultes",
+      "scam": "Arnaque ou fraude",
+      "prohibited_item": "Article interdit",
+      "unsafe": "Problème de sécurité",
+      "no_show": "Ne s’est pas présenté",
+      "other": "Autre"
+    },
+    "errors": {
+      "not_found": "Conversation introuvable.",
+      "not_allowed": "Vous ne pouvez pas écrire ici.",
+      "read_only": "Cette conversation est fermée.",
+      "blocked": "Vous ne pouvez pas écrire à cette personne.",
+      "empty": "Écrivez d’abord un message.",
+      "too_long": "Les messages sont limités à 2 000 caractères.",
+      "not_verified": "Vérifiez d’abord votre identité.",
+      "rate_limited": "Vous envoyez des messages trop rapidement."
+    },
+    "photo": "Photo"
+  },
+  "notificationsPage": {
+    "title": "Notifications",
+    "empty": "Vous êtes à jour.",
+    "markAll": "Tout marquer comme lu",
+    "pushTitle": "Notifications sur cet appareil",
+    "pushOn": "Activer",
+    "pushOff": "Désactiver",
+    "pushEnabled": "Activées sur cet appareil.",
+    "pushUnsupported": "Ce navigateur ne prend pas en charge les notifications. Installez l’application sur votre écran d’accueil pour les recevoir.",
+    "pushNotConfigured": "Les notifications push ne sont pas configurées dans cet environnement (bac à sable).",
+    "pushDenied": "Les notifications sont bloquées dans les réglages de votre navigateur."
+  },
+  "adminErrands": {
+    "title": "Missions en attente d’examen",
+    "empty": "Aucune mission en attente d’examen.",
+    "matched": "Correspondance : {note}",
+    "clear": "Autoriser et publier",
+    "reject": "Refuser",
+    "note": "Note (interne)",
+    "done": "Enregistré.",
+    "nav": "Missions en attente"
+  },
+  "offline": {
+    "title": "Vous êtes hors ligne",
+    "body": "Vérifiez votre connexion et réessayez. Les pages ouvertes récemment peuvent encore fonctionner."
+  },
+  "pricing": {
+    "title": "Ce que vous payerez",
+    "errandFee": "Prix de la mission",
+    "serviceFee": "Frais de service ({rate})",
+    "items": "Articles (estimation, réservée pour le Runner)",
+    "total": "Total",
+    "whenPaid": "Vous payez après qu’un Runner a accepté. L’argent des articles est réservé puis ajusté selon le reçu — toute différence est remboursée ou complétée.",
+    "youEarn": "Vous gagnez",
+    "itemsReimbursed": "+ articles remboursés sur présentation du reçu ({amount})"
+  },
+  "fulfil": {
+    "cancel": "Annuler la mission",
+    "cancelHelp": "Gratuit tant que vous n’avez pas payé.",
+    "cancelConfirm": "Oui, annuler",
+    "cancelled": "Mission annulée.",
+    "withdraw": "Je ne peux pas faire cette mission",
+    "withdrawHelp": "Elle retourne aux autres Runners. Gratuit avant le paiement.",
+    "withdrawn": "Vous vous êtes désisté. La mission est de nouveau ouverte aux autres Runners.",
+    "runnerPaid": "Payé. L’adresse exacte et le contact sont affichés ci-dessus. Commencez quand vous êtes en route.",
+    "start": "Commencer la mission",
+    "inProgressRunner": "Une fois terminé, ajoutez une photo comme preuve et marquez la mission comme terminée.",
+    "inProgressCustomer": "{runner} s’en occupe.",
+    "paidCustomer": "Payé. {runner} va bientôt commencer.",
+    "completeTitle": "Marquer comme terminée",
+    "proof": "Photo de preuve",
+    "proofHelp": "Une photo de l’article livré, de la tâche terminée ou du lieu de dépôt.",
+    "receipt": "Photo du reçu",
+    "receiptHelp": "Une photo nette du reçu des articles que vous avez achetés.",
+    "spent": "Montant dépensé en articles",
+    "spentHelp": "D’après le reçu. L’estimation était de {amount}.",
+    "addPhoto": "Ajouter une photo",
+    "uploading": "Envoi…",
+    "removePhoto": "Supprimer la photo",
+    "complete": "Marquer comme terminée",
+    "awaitingConfirmRunner": "En attente de la confirmation du client. Elle sera confirmée automatiquement le {time}.",
+    "awaitingConfirmCustomer": "{runner} a marqué la mission comme terminée. Vérifiez les photos, puis confirmez. Elle sera confirmée automatiquement le {time}, sauf si vous signalez un problème.",
+    "confirm": "Confirmer que c’est fait",
+    "confirmedCustomer": "Confirmé. Merci d’utiliser Errand.markets.",
+    "confirmedRunner": "Confirmé. Bravo !",
+    "proofTitle": "Preuve de votre Runner",
+    "proofTitleRunner": "Votre preuve",
+    "receiptTitle": "Reçu",
+    "itemsSpent": "Dépensé en articles : {actual} (estimation {estimate})",
+    "itemsDiffMore": "{amount} de plus que l’estimation. La différence est réglée lors du paiement.",
+    "itemsDiffLess": "{amount} de moins que l’estimation. La différence est remboursée lors du paiement.",
+    "disputeTitle": "Signaler un problème",
+    "disputeLead": "Cela met la mission en pause et la transmet à notre équipe. À utiliser quand quelque chose s’est mal passé et que vous ne pouvez pas le régler par message.",
+    "disputeReason": "Qu’est-ce qui n’a pas fonctionné ?",
+    "disputeDetails": "Détails",
+    "disputeSubmit": "Signaler le problème",
+    "disputeOpen": "Un problème a été signalé. Notre équipe l’examine et vous contactera tous les deux.",
+    "disputeResolvedRelease": "Notre équipe a tranché en faveur du Runner. La mission est confirmée.",
+    "disputeResolvedRefund": "Notre équipe a tranché en remboursant le client.",
+    "reasons": {
+      "not_done": "La mission n’a pas été faite",
+      "wrong_items": "Mauvais articles",
+      "damaged": "Quelque chose a été abîmé",
+      "receipt_mismatch": "Le reçu ne correspond pas",
+      "unreachable": "Impossible de joindre l’autre personne",
+      "wrong_location": "Lieu incorrect ou dangereux",
+      "safety": "Problème de sécurité",
+      "other": "Autre chose"
+    },
+    "rateTitle": "Évaluer {name}",
+    "rateLead": "Les notes restent masquées jusqu’à ce que vous vous soyez évalués tous les deux, ou jusqu’au {time}.",
+    "stars": "{count, plural, one {# étoile} other {# étoiles}}",
+    "comment": "Commentaire",
+    "rateSubmit": "Envoyer la note",
+    "yourRating": "Votre note",
+    "theirRating": "La note que {name} vous a donnée",
+    "ratingHidden": "{name} vous a évalué. Évaluez-le pour la voir.",
+    "rated": "Merci pour votre évaluation.",
+    "rateClosed": "La période d’évaluation est terminée.",
+    "ratingSummary": "★ {avg} ({count})",
+    "noRatings": "Pas encore de note",
+    "errors": {
+      "wrong_status": "Ce n’est pas possible à cette étape. Rechargez la page.",
+      "not_found": "Mission introuvable.",
+      "proof_required": "Ajoutez au moins une photo de preuve.",
+      "receipt_required": "Ajoutez une photo du reçu.",
+      "amount_required": "Indiquez combien vous avez dépensé en articles.",
+      "payments_unavailable": "Le paiement par carte n’est pas encore disponible sur ce marché.",
+      "cancel_after_payment": "Les missions payées ne peuvent pas encore être annulées ici. Signalez plutôt un problème.",
+      "invalid_reason": "Choisissez ce qui n’a pas fonctionné.",
+      "invalid_stars": "Choisissez de 1 à 5 étoiles.",
+      "already_rated": "Vous avez déjà évalué cette mission.",
+      "rating_closed": "La période d’évaluation est terminée.",
+      "upload_failed": "La photo n’a pas été envoyée. Réessayez.",
+      "already_paid": "Cette mission est déjà payée.",
+      "checkout_failed": "Nous n’avons pas pu ouvrir la page de paiement. Veuillez réessayer.",
+      "payment_pending": "Nous n’avons pas encore reçu votre paiement. Si vous avez payé, il apparaîtra ici sous peu.",
+      "payment_failed": "Le paiement n’a pas abouti. Vous pouvez réessayer."
+    },
+    "panelLabel": "Prochaines étapes",
+    "pay": "Payer {amount}",
+    "payNote": "Votre argent est conservé en sécurité et n’est versé au Runner que lorsque vous confirmez que la mission est faite.",
+    "paySandboxNote": "Bac à sable : pas d’argent réel. Vous verrez une page de paiement de test.",
+    "cancelPaidFee": "Vous avez payé. Si vous annulez maintenant, {fee} revient à votre Runner pour son temps et le reste vous est remboursé.",
+    "cancelPaidFree": "Vous avez payé. Si vous annulez maintenant, vous êtes intégralement remboursé.",
+    "refundsTitle": "Remboursements",
+    "refundStatus": {
+      "requested": "En cours d’envoi",
+      "pending": "En route",
+      "succeeded": "Remboursé",
+      "failed": "Retardé — notre équipe s’en occupe",
+      "manual_required": "En cours de traitement par notre équipe"
+    }
+  },
+  "adminDisputes": {
+    "nav": "Litiges",
+    "title": "Litiges",
+    "empty": "Aucun litige.",
+    "status": "Statut",
+    "statuses": {
+      "open": "Ouvert",
+      "resolved": "Résolu",
+      "all": "Tous"
+    },
+    "raisedBy": "Signalé par : {role}",
+    "roles": {
+      "customer": "client",
+      "runner": "Runner"
+    },
+    "reason": "Motif",
+    "details": "Détails",
+    "errand": "Mission",
+    "stageWhenRaised": "Étape au moment du signalement",
+    "outcome": "Décision",
+    "release": "Verser au Runner (mission confirmée)",
+    "refund": "Rembourser le client",
+    "moneyNote": "Les paiements arrivent à l’étape 6. D’ici là, cela enregistre la décision et fait avancer la mission ; aucun argent ne circule.",
+    "note": "Note (interne)",
+    "submit": "Enregistrer la décision",
+    "done": "Décision enregistrée.",
+    "resolved": "Résolu le {when} : {outcome}",
+    "outcomes": {
+      "release_runner": "versé au Runner",
+      "refund_customer": "remboursé au client"
+    },
+    "openErrand": "Ouvrir la mission",
+    "back": "Retour aux litiges",
+    "errors": {
+      "already_resolved": "Ce litige a déjà été résolu.",
+      "out_of_scope": "Ce litige ne fait pas partie de vos marchés.",
+      "wrong_status": "La mission n’est plus en litige."
+    }
+  },
+  "payPage": {
+    "title": "Paiement de test",
+    "sandboxLead": "Bac à sable : aucun argent réel ne circule. Choisissez ce que le prestataire de paiement indiquerait.",
+    "amount": "Montant",
+    "for": "Pour",
+    "pay": "Payer {amount}",
+    "decline": "Refuser le paiement",
+    "returning": "Vérification de votre paiement…",
+    "notFound": "Paiement introuvable.",
+    "back": "Retour à la mission"
+  },
+  "phoneLink": {
+    "title": "Ajoutez votre numéro de mobile",
+    "lead": "Il vous faut un numéro de mobile vérifié ({market}) pour publier des missions ou travailler comme Runner, afin que l’autre personne puisse vous joindre. Nous vous enverrons un code à 6 chiffres par SMS."
+  }
+}

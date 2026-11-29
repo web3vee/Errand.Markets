@@ -24,7 +24,8 @@
     "myJobs": "My jobs",
     "messages": "Messages",
     "notifications": "Notifications",
-    "notificationsCount": "Notifications ({count, plural, one {# unread} other {# unread}})"
+    "notificationsCount": "Notifications ({count, plural, one {# unread} other {# unread}})",
+    "language": "Language"
   },
   "market": {
     "label": "Market",

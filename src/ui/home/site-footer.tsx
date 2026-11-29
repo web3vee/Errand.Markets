@@ -4,6 +4,7 @@ import type { MarketView } from '@/modules/markets/view';
 import { Logo } from '@/ui/brand/logo';
 import { Container } from '@/ui/primitives/container';
 import { localized } from '@/lib/localized-text';
+import { LanguageSwitcher } from '@/ui/i18n/language-switcher';
 
 export async function SiteFooter({ locale, market, markets }: { locale: string; market: MarketView; markets: MarketView[] }) {
   const t = await getTranslations();
@@ -25,6 +26,7 @@ export async function SiteFooter({ locale, market, markets }: { locale: string; 
               </li>
             ))}
           </ul>
+          <LanguageSwitcher languages={market.uiLanguages} current={locale} label={t('nav.language')} className="mt-2 -ms-2" />
         </div>
       </Container>
       <Container>

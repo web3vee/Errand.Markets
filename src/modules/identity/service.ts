@@ -84,6 +84,11 @@ export async function linkVerifiedPhone(db: Db, userId: string, phoneE164: strin
   });
 }
 
+/** The UI language notifications (SMS, push) are sent in: the one the user last used. Runs as the user. */
+export async function updateLocale(db: Db, claims: JwtClaims, locale: string) {
+  await asUser(db, claims, (tx) => tx.update(users).set({ locale }).where(eq(users.id, claims.sub)));
+}
+
 /** Self-service profile edit — runs as the user; column grants + RLS limit what can change. */
 export async function updateDisplayName(db: Db, claims: JwtClaims, displayName: string) {
   await asUser(db, claims, (tx) => tx.update(users).set({ displayName }).where(eq(users.id, claims.sub)));

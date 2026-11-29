@@ -13,6 +13,7 @@ import { askAction } from '../actions';
 import { acceptAction } from '../actions';
 import { AcceptForm } from '../accept-form';
 import { localized } from '@/lib/localized-text';
+import { formatLocaleFor } from '@/lib/i18n-direction';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -56,7 +57,7 @@ export default async function OpenErrand({ params, searchParams }: { params: Pro
         </div>
         <div className="border-t border-line py-4">
           <dt className="text-small text-ink-3">{t('errands.when')}</dt>
-          <dd>{e.windowKind === 'by_time' && e.windowEnd ? t('errands.by', { time: new Intl.DateTimeFormat(market.formatLocale, { dateStyle: 'medium', timeStyle: 'short', timeZone: market.timezone }).format(e.windowEnd) }) : t('errands.asap')}</dd>
+          <dd>{e.windowKind === 'by_time' && e.windowEnd ? t('errands.by', { time: new Intl.DateTimeFormat(formatLocaleFor(locale, market.formatLocale), { dateStyle: 'medium', timeStyle: 'short', timeZone: market.timezone }).format(e.windowEnd) }) : t('errands.asap')}</dd>
         </div>
         {e.items.length ? (
           <div className="border-t border-line py-4">

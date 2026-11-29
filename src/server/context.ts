@@ -6,7 +6,9 @@ import { cache } from 'react';
 import { asSystem, defaultDb } from '../../db/client';
 import { sandboxOutbox } from '../../db/schema';
 import { adminScope, type AdminPermission } from '@/modules/identity/domain/policy';
-import { ensureUser, getAccount, type Account } from '@/modules/identity/service';
+import { ensureUser, getAccount, updateLocale, type Account } from '@/modules/identity/service';
+import { PSEUDO_LOCALES } from '@/i18n/routing';
+import { formatLocaleFor } from '@/lib/i18n-direction';
 import { marketSource, type MarketRecord } from '@/modules/markets/source';
 import { kycFor, paymentFor, providerContext, smsFor } from '@/providers/registry';
 import { auth } from './auth';
@@ -71,10 +73,18 @@ export async function requireAccount(locale: string, marketSlug: string, path: s
     if (!account) redirect(`/${locale}/${marketSlug}/sign-in`);
   }
   if (account.status !== 'active') redirect(`/${locale}/${marketSlug}/account/suspended`);
+  // Notifications follow the language the user is browsing in (never a QA pseudo-locale).
+  if (account.locale !== locale && !(PSEUDO_LOCALES as readonly string[]).includes(locale)) {
+    await updateLocale(defaultDb(), session.claims, locale);
+    account = { ...account, locale };
+  }
   const own = await getMarketById(account.marketId);
   if (own && own.slug !== marketSlug) redirect(path.replace(`/${locale}/${marketSlug}/`, `/${locale}/${own.slug}/`));
   if (!account.displayName && !opts.allowNoName) redirect(`/${locale}/${marketSlug}/onboarding?next=${encodeURIComponent(path)}`);
-  const market = await requireMarket(marketSlug);
+  const base = await requireMarket(marketSlug);
+  // For this request, numbers, money and dates are read and shown in the UI language with the
+  // market's region (en + en-NG → en-NG; fr + en-NG → fr-NG, so "1 500,50" parses as 1500.50).
+  const market = { ...base, formatLocale: formatLocaleFor(locale, base.formatLocale) };
   return { session, account, market };
 }
 

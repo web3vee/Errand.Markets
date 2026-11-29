@@ -1,7 +1,7 @@
 import createMiddleware from 'next-intl/middleware';
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { routing } from './i18n/routing';
+import { PSEUDO_LOCALES, routing } from './i18n/routing';
 import { resolveMarket } from './modules/markets/domain/resolve';
 import { activeMarketRouting } from './modules/markets/static-routing';
 
@@ -33,6 +33,14 @@ export default async function middleware(req: NextRequest) {
     });
     const target = `/${root[1]}/${market ?? 'markets'}${search}`;
     return NextResponse.rewrite(new URL(target, req.url));
+  }
+
+  // A market only shows the languages it offers: /fr/ng when Nigeria has no French → /en/ng
+  // (also when no market offers that language at all, instead of a 404).
+  const lm = pathname.match(/^\/([a-z]{2,3}(?:-[A-Za-z]{2,4})?)\/([a-z]{2})(\/.*)?$/);
+  const lmMarket = lm ? markets.find((m) => m.slug === lm[2]) : undefined;
+  if (lm && lmMarket && !(PSEUDO_LOCALES as readonly string[]).includes(lm[1]!) && !lmMarket.uiLanguages.includes(lm[1]!)) {
+    return NextResponse.redirect(new URL(`/${lmMarket.uiLanguages[0]}/${lm[2]}${lm[3] ?? ''}${search}`, req.url));
   }
 
   const res = intl(req);
