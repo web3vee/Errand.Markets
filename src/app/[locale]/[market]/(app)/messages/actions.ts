@@ -4,12 +4,12 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { eq } from 'drizzle-orm';
 import { conversations } from '../../../../../../db/schema';
-import { blockUser, MessagingError, REPORT_REASONS, reportUser, sendMessage, unblockUser } from '@/modules/messaging/service';
+import { blockUser, MessagingError, previewText, REPORT_REASONS, reportUser, sendMessage, unblockUser } from '@/modules/messaging/service';
 import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireAccount } from '@/server/context';
 import { onMessage } from '@/server/workflows';
 
-export type SendState = { error?: string; sentAt?: number } | null;
+import type { SendState } from '@/ui/chat/types';
 
 export async function sendMessageAction(locale: string, marketSlug: string, conversationId: string, _prev: SendState, form: FormData): Promise<SendState> {
   const { account } = await requireAccount(locale, marketSlug, `/${locale}/${marketSlug}/messages/${conversationId}`);
@@ -19,14 +19,17 @@ export async function sendMessageAction(locale: string, marketSlug: string, conv
   const body = String(form.get('body') ?? '');
   const mediaId = String(form.get('mediaId') ?? '') || null;
   if (mediaId && !/^[0-9a-f-]{36}$/.test(mediaId)) return { error: t('common.error') };
+  let r: Awaited<ReturnType<typeof sendMessage>>;
   try {
-    const r = await sendMessage(defaultDb(), account.id, conversationId, body, mediaId);
-    await onMessage({ recipientId: r.recipientId, marketId: r.marketId, conversationId, senderName: account.displayName ?? '', preview: body.trim() || t('chat.photo') });
+    r = await sendMessage(defaultDb(), account.id, conversationId, body, mediaId);
   } catch (e) {
     if (e instanceof MessagingError) return { error: t(`chat.errors.${e.code}`) };
     throw e;
   }
-  return { sentAt: Date.now() };
+  // The message is saved: a failed notification must not make the sender think it wasn't.
+  await onMessage({ recipientId: r.recipientId, marketId: r.marketId, conversationId, senderName: account.displayName ?? '', preview: previewText(body) || (r.message.mediaKind === 'audio' ? t('chat.voiceNote') : t('chat.photo')) })
+    .catch((e) => console.error(JSON.stringify({ level: 'error', msg: 'chat.notify_failed', conversationId, err: String(e) })));
+  return { sentAt: Date.now(), message: { ...r.message, createdAt: r.message.createdAt.toISOString() } };
 }
 
 async function otherParty(conversationId: string, me: string) {

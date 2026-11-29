@@ -99,6 +99,20 @@
       "when": 1795957875471,
       "tag": "0013_milestone3_security",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795991421611,
+      "tag": "0014_messaging_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795991432522,
+      "tag": "0015_messaging_v2_security",
+      "breakpoints": true
     }
   ]
 }

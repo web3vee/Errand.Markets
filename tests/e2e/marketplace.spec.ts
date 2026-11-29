@@ -48,15 +48,31 @@ for (const market of ['ng', 'vc'] as const) {
     await runner.getByRole('button', { name: 'Ask a question' }).click();
     await runner.getByLabel('Write a message').fill('Is it heavy?');
     await runner.getByRole('button', { name: 'Send' }).click();
-    await expect(runner.getByTestId('messages')).toContainText('Is it heavy?');
+    // Shown at once (from the action's result, not the next poll) and the composer clears.
+    await expect(runner.getByTestId('messages')).toContainText('Is it heavy?', { timeout: 2_000 });
+    await expect(runner.getByLabel('Write a message')).toHaveValue('');
+    await expect(runner.getByTestId('receipt')).toHaveText('Sent');
 
-    // ── Customer gets a notification, replies; Runner sees it live (polling)
+    // ── Customer gets a notification + an unread chat badge, sees the preview in the inbox
     await customer.goto(errandUrl);
     await expect(customer.getByTestId('unread-count').first()).toHaveText('1');
-    await customer.getByRole('link', { name: 'Rita Runner' }).click();
+    await expect(customer.getByTestId('unread-chats').first()).toHaveText('1');
+    await customer.goto(`/en/${market}/messages`);
+    await expect(customer.getByTestId('inbox')).toContainText('Rita Runner');
+    await expect(customer.getByTestId('preview').first()).toHaveText('Is it heavy?');
+    await customer.getByRole('link', { name: /Rita Runner/ }).click();
+    // Runner sees "Seen" once the customer opened it.
+    await expect(runner.getByTestId('receipt')).toHaveText('Seen', { timeout: 10_000 });
+    // Customer replies; Runner sees it live (polling). Then a one-tap quick reply.
     await customer.getByLabel('Write a message').fill('No, very light.');
     await customer.getByRole('button', { name: 'Send' }).click();
     await expect(runner.getByTestId('messages')).toContainText('No, very light.', { timeout: 10_000 });
+    await customer.getByRole('group', { name: 'Quick replies' }).getByRole('button', { name: 'Thank you!' }).click();
+    await expect(runner.getByTestId('messages')).toContainText('Thank you!', { timeout: 10_000 });
+    // The asking Runner's inbox lists the question thread (with the errand title).
+    await runner.goto(`/en/${market}/messages`);
+    await expect(runner.getByTestId('inbox')).toContainText(title);
+    await expect(runner.getByTestId('preview').first()).toHaveText('Thank you!');
 
     // ── Customer raises the price; Runner's stale page is refused, then accepts the new price
     await runner.goto(`/en/${market}/runner/errands`);

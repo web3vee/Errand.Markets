@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { ComponentProps, ComponentPropsWithoutRef, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 /** Form field with label, hint and error wired up for screen readers (aria-describedby / aria-invalid). */
@@ -21,7 +21,7 @@ const control = 'min-h-11 w-full rounded-md border border-line-strong bg-surface
 export function Input({ className, ...p }: ComponentPropsWithoutRef<'input'>) {
   return <input className={cn(control, className)} {...p} />;
 }
-export function Textarea({ className, ...p }: ComponentPropsWithoutRef<'textarea'>) {
+export function Textarea({ className, ...p }: ComponentProps<'textarea'>) {
   return <textarea className={cn(control, 'min-h-24 py-2.5', className)} {...p} />;
 }
 export function Select({ className, ...p }: ComponentPropsWithoutRef<'select'>) {

@@ -12,5 +12,9 @@ export default defineConfig({
   timeout: 60_000,
   reporter: [['list']],
   use: { baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3100', trace: 'off' },
-  projects: [{ name: 'mobile', use: { ...devices['Pixel 7'] } }],
+  projects: [{
+    name: 'mobile',
+    // Fake microphone so voice notes can be recorded headlessly.
+    use: { ...devices['Pixel 7'], launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } },
+  }],
 });

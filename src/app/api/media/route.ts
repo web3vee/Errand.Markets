@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { MediaError, MEDIA_POLICY, storeImage } from '@/modules/media/service';
+import { MediaError, MEDIA_POLICY, storeAudio, storeImage } from '@/modules/media/service';
 import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { objectStore } from '@/providers/registry';
 import { currentAccount, defaultDb, getMarketById } from '@/server/context';
@@ -8,10 +8,13 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Proof and receipt photos (Stage 5) are attached only by the assigned Runner when completing an errand. */
-const UPLOAD_KINDS = ['errand_reference', 'message_photo', 'proof', 'receipt'] as const;
-type UploadKind = (typeof UPLOAD_KINDS)[number];
+const UPLOAD_KINDS = ['errand_reference', 'message_photo', 'proof', 'receipt', 'message_audio'] as const;
+type ImageKind = Exclude<(typeof UPLOAD_KINDS)[number], 'message_audio'>;
 
-/** Upload one image (multipart field "file", "kind"). Returns the media id to attach to an errand or message. */
+/**
+ * Upload one image or voice note (multipart "file", "kind"; voice notes also send "durationMs").
+ * Returns the media id to attach to an errand or message.
+ */
 export async function POST(req: Request) {
   const account = await currentAccount();
   if (!account || account.status !== 'active') return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -26,9 +29,11 @@ export async function POST(req: Request) {
   const market = await getMarketById(account.marketId);
   if (!market?.id) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
   try {
-    const r = await storeImage(defaultDb(), objectStore(), {
-      ownerId: account.id, marketId: market.id, marketCode: market.code, kind: kind as UploadKind, bytes: new Uint8Array(await file.arrayBuffer()),
-    });
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const base = { ownerId: account.id, marketId: market.id, marketCode: market.code, bytes };
+    const r = kind === 'message_audio'
+      ? await storeAudio(defaultDb(), objectStore(), { ...base, durationMs: Number(form?.get('durationMs') ?? NaN) })
+      : await storeImage(defaultDb(), objectStore(), { ...base, kind: kind as ImageKind });
     return NextResponse.json(r, { status: 201 });
   } catch (e) {
     if (e instanceof MediaError) return NextResponse.json({ error: e.code }, { status: e.code === 'too_large' ? 413 : 415 });
