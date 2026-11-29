@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { bigint, bigserial, char, index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { ledgerAccountType, ledgerSide, paymentPurpose, paymentStatus, refundStatus } from './enums';
+import { bigint, bigserial, boolean, char, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { ledgerAccountType, ledgerSide, payoutAccountStatus, payoutBatchStatus, payoutStatus, paymentPurpose, paymentStatus, refundStatus } from './enums';
 import { users } from './identity';
 import { markets } from './markets';
 import { errands } from './marketplace';
@@ -90,6 +90,7 @@ export const ledgerTransactions = pgTable(
     errandId: uuid('errand_id').references(() => errands.id),
     paymentIntentId: uuid('payment_intent_id').references(() => paymentIntents.id),
     refundId: uuid('refund_id').references(() => refunds.id),
+    payoutId: uuid('payout_id'),
     reversesId: uuid('reverses_id'),
     createdBy: uuid('created_by').references(() => users.id),
     memo: jsonb('memo').notNull().default({}),
@@ -109,4 +110,88 @@ export const ledgerEntries = pgTable(
     currency: char('currency', { length: 3 }).notNull(),
   },
   (t) => [index('ledger_entries_transaction').on(t.transactionId), index('ledger_entries_account').on(t.accountId)],
+);
+
+// ── Payouts (Stage 6, milestone 2) ───────────────────────────────────────────
+/** Where a Runner is paid. The account number is encrypted (lib/field-crypto); only the last 4 digits are readable. */
+export const payoutAccounts = pgTable(
+  'payout_accounts',
+  {
+    id: uuid('id').primaryKey(),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    userId: uuid('user_id').notNull().references(() => users.id),
+    bankCode: text('bank_code'),
+    bankName: text('bank_name').notNull(),
+    branchCode: text('branch_code'),
+    accountName: text('account_name').notNull(),
+    accountNumberEnc: text('account_number_enc').notNull(),
+    accountNumberLast4: text('account_number_last4').notNull(),
+    nameVerified: boolean('name_verified').notNull().default(false),
+    recipientRef: text('recipient_ref'),
+    status: payoutAccountStatus('status').notNull().default('active'),
+    createdAt,
+  },
+  (t) => [uniqueIndex('payout_accounts_one_active').on(t.userId).where(sql`status = 'active'`)],
+);
+
+/** Saint Vincent: twice-weekly bank file, approved by two different finance admins (Q9). */
+export const payoutBatches = pgTable(
+  'payout_batches',
+  {
+    id: uuid('id').primaryKey(),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    currency: char('currency', { length: 3 }).notNull(),
+    status: payoutBatchStatus('status').notNull().default('draft'),
+    exportFormat: text('export_format').notNull(),
+    exportPath: text('export_path'),
+    exportSha256: char('export_sha256', { length: 64 }),
+    totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    itemCount: integer('item_count').notNull().default(0),
+    createdBy: uuid('created_by').references(() => users.id),
+    approvedBy: uuid('approved_by').references(() => users.id),
+    secondApprovedBy: uuid('second_approved_by').references(() => users.id),
+    approvedAt: timestamp('approved_at', { withTimezone: true }),
+    exportedAt: timestamp('exported_at', { withTimezone: true }),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    settledAt: timestamp('settled_at', { withTimezone: true }),
+    createdAt,
+  },
+  (t) => [index('payout_batches_market').on(t.marketId, t.createdAt)],
+);
+
+export const payouts = pgTable(
+  'payouts',
+  {
+    id: uuid('id').primaryKey(),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    runnerId: uuid('runner_id').notNull().references(() => users.id),
+    payoutAccountId: uuid('payout_account_id').notNull().references(() => payoutAccounts.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    provider: text('provider').notNull(),
+    providerRef: text('provider_ref'),
+    batchId: uuid('batch_id').references(() => payoutBatches.id),
+    status: payoutStatus('status').notNull().default('pending'),
+    failureReason: text('failure_reason'),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    createdAt,
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('payouts_runner').on(t.runnerId, t.createdAt),
+    index('payouts_batch').on(t.batchId),
+    // One payout in flight per Runner: the next one waits until this one settles or fails.
+    uniqueIndex('payouts_one_in_flight').on(t.runnerId).where(sql`status in ('pending', 'in_batch', 'processing')`),
+  ],
+);
+
+/** Which errands (or cancellation fees) a payout covers. */
+export const payoutItems = pgTable(
+  'payout_items',
+  {
+    payoutId: uuid('payout_id').notNull().references(() => payouts.id),
+    errandId: uuid('errand_id').notNull().references(() => errands.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.payoutId, t.errandId] }), index('payout_items_errand').on(t.errandId)],
 );

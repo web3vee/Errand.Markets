@@ -30,6 +30,9 @@ export const NOTIFICATION_TYPES = {
   errand_disputed: { push: true, sms: true },
   dispute_resolved: { push: true, sms: true },
   rating_received: { push: true, sms: false },
+  // Stage 6: payouts
+  payout_paid: { push: true, sms: true },
+  payout_failed: { push: true, sms: true },
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

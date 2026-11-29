@@ -52,6 +52,11 @@ async function afterApply(results: ApplyResult[]) {
       await onFulfilment('paid', r.funded, { customer: n.get(r.funded.customerId) ?? '', runner: r.funded.runnerId ? n.get(r.funded.runnerId) ?? '' : '' });
     }
     await sendRefunds(r.refundIds);
+    if (r.payout && r.payout.outcome !== 'reversed') {
+      const { notifyPayout } = await import('./payouts');
+      const market = await getMarketById(r.payout.marketId);
+      if (market) await notifyPayout(r.payout.id, r.payout.runnerId, market, r.payout.outcome);
+    }
   }
 }
 

@@ -32,8 +32,8 @@ export function clearRateLimits() {
   execFileSync('psql', [DB, '-qc', 'delete from rate_limits']);
 }
 
-export function grantAdmin(e164: string, market: string) {
-  execFileSync('pnpm', ['-s', 'admin:grant', '--phone', e164, '--market', market, '--perms', 'ops'], { stdio: 'pipe' });
+export function grantAdmin(e164: string, market: string, perms = 'ops') {
+  execFileSync('pnpm', ['-s', 'admin:grant', '--phone', e164, '--market', market, '--perms', perms], { stdio: 'pipe' });
 }
 
 /** Test shortcut (the full KYC journey is covered in auth-kyc.spec.ts): mark a Runner approved in the LOCAL db. */

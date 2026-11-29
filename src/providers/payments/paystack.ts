@@ -95,6 +95,11 @@ export class PaystackPayments implements PaymentProvider {
       id = `${ev}:${String(d.id ?? d.refund_reference ?? paymentRef)}`;
       event = { type: ev === 'refund.processed' ? 'refund.succeeded' : 'refund.failed', refundId: null, paymentRef,
         providerRef: String(d.id ?? d.refund_reference ?? ''), amount: money(d.amount, d.currency), reason: d.status ? String(d.status) : undefined };
+    } else if (ev === 'transfer.success' || ev === 'transfer.failed' || ev === 'transfer.reversed') {
+      // Transfers (Runner payouts) share this webhook; our payout id is the transfer reference.
+      id = `${ev}:${String(d.id ?? d.transfer_code ?? d.reference)}`;
+      event = { type: ev === 'transfer.success' ? 'payout.paid' : ev === 'transfer.failed' ? 'payout.failed' : 'payout.reversed',
+        payoutId: String(d.reference), providerRef: String(d.transfer_code ?? d.id ?? ''), reason: d.reason ? String(d.reason) : undefined };
     } else {
       id = `${ev}:${String(d.id ?? d.reference ?? 'none')}`;
       event = { type: 'ignored', raw: ev };

@@ -526,6 +526,14 @@
     "rating_received": {
       "title": "You've been rated",
       "body": "Rate “{title}” too, and you'll both see each other's rating."
+    },
+    "payout_paid": {
+      "title": "You've been paid",
+      "body": "{amount} is on its way to your bank account ending {last4}."
+    },
+    "payout_failed": {
+      "title": "Payout didn't go through",
+      "body": "We couldn't pay {amount} to your bank account. Check your bank details in Earnings."
     }
   },
   "errandStatus": {
@@ -675,7 +683,8 @@
       "dispute_raised": "Problem reported",
       "dispute_resolved": "Problem resolved",
       "payment_refunded_unused": "Payment refunded (errand had moved on)",
-      "refund_settled": "Refund completed"
+      "refund_settled": "Refund completed",
+      "paid_out": "Runner paid"
     },
     "contact": "Contact"
   },
@@ -943,5 +952,92 @@
     "returning": "Checking your payment…",
     "notFound": "Payment not found.",
     "back": "Back to errand"
+  },
+  "earnings": {
+    "title": "Earnings",
+    "available": "Ready to pay out",
+    "inTransit": "On its way",
+    "history": "Payouts",
+    "empty": "No payouts yet.",
+    "howNG": "You're paid automatically to your bank account as soon as a customer confirms an errand.",
+    "howVC": "Payouts go to your bank account twice a week (Monday and Thursday) after our finance team approves them.",
+    "accountTitle": "Bank account",
+    "noAccount": "Add a bank account to get paid.",
+    "accountLine": "{bank} · {name} · ending {last4}",
+    "verified": "Name checked with the bank",
+    "change": "Change bank account",
+    "bank": "Bank",
+    "chooseBank": "Choose your bank",
+    "bankName": "Bank name",
+    "branch": "Branch / transit number (optional)",
+    "accountNumber": "Account number",
+    "accountName": "Name on the account",
+    "save": "Save bank account",
+    "saved": "Bank account saved.",
+    "nameHint": "We check the name with your bank and show it before saving.",
+    "lookup": "Check account",
+    "confirmName": "The bank says this account belongs to {name}. Is that you?",
+    "confirmSave": "Yes, save it",
+    "statuses": {
+      "pending": "Starting",
+      "in_batch": "In this week's batch",
+      "processing": "On its way",
+      "paid": "Paid",
+      "failed": "Failed",
+      "reversed": "Returned by the bank"
+    },
+    "errors": {
+      "invalid_account_number": "Enter a valid account number (digits only).",
+      "invalid_account": "Fill in the bank and the name on the account.",
+      "account_not_found": "We couldn't find that account. Check the number and bank.",
+      "bank_required": "Choose your bank.",
+      "unavailable": "Payouts aren't available in this market yet."
+    },
+    "nav": "Earnings"
+  },
+  "adminPayouts": {
+    "nav": "Payouts",
+    "title": "Payouts",
+    "batches": "Bank payout batches",
+    "noBatches": "No batches yet.",
+    "createNow": "Create batch now",
+    "created": "Batch created.",
+    "nothingOwed": "Nobody is owed money right now.",
+    "attention": "Transfers needing attention",
+    "noAttention": "Nothing needs attention.",
+    "batchTitle": "Payout batch",
+    "status": "Status",
+    "total": "Total",
+    "lines": "{count, plural, one {# payment} other {# payments}}",
+    "statuses": {
+      "draft": "Draft",
+      "approved": "Approved",
+      "exported": "File ready",
+      "submitted": "Uploaded to bank",
+      "settled": "Settled",
+      "partially_settled": "Partly settled",
+      "cancelled": "Cancelled"
+    },
+    "fourEyes": "Two different finance admins must approve before the bank file can be made. Creating a batch by hand counts as your approval.",
+    "approvals": "Approvals: {count}/2",
+    "approve": "Approve",
+    "approvedByYou": "You approved this. A second finance admin must approve too.",
+    "export": "Make bank file",
+    "download": "Download bank file",
+    "sha": "SHA-256: {sha}",
+    "submitted": "I've uploaded it to the bank",
+    "markPaid": "Paid",
+    "markFailed": "Failed",
+    "reason": "Reason",
+    "cancel": "Cancel batch",
+    "back": "Back to payouts",
+    "placeholderFormat": "File format is a placeholder until Scotiabank's bulk payment spec arrives.",
+    "done": "Saved.",
+    "errors": {
+      "wrong_status": "That isn't possible at this stage.",
+      "same_approver": "You already approved. A different finance admin must give the second approval.",
+      "out_of_scope": "This batch is outside your markets.",
+      "not_found": "Not found."
+    }
   }
 }

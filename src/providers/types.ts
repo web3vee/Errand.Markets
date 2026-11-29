@@ -98,6 +98,8 @@ export type PaymentEvent =
   | { type: 'payment.succeeded'; intentId: string; providerRef: string; amount: Money; fee?: Money }
   | { type: 'payment.failed'; intentId: string; providerRef: string; reason?: string }
   | { type: 'refund.succeeded' | 'refund.failed'; refundId: string | null; paymentRef: string; providerRef: string; amount: Money; reason?: string }
+  /** Automated payouts report back on the same webhook (Paystack Transfers). */
+  | { type: 'payout.paid' | 'payout.failed' | 'payout.reversed'; payoutId: string; providerRef: string; reason?: string }
   | { type: 'ignored'; raw: string };
 
 export interface PaymentProvider {
@@ -112,4 +114,22 @@ export interface PaymentProvider {
   refund(ctx: ProviderContext, input: { paymentRef: string; refundId: string; amount: Money; reason: string }):
     Promise<{ status: 'pending' | 'succeeded' | 'manual_required'; providerRef: string | null }>;
   verifyWebhook(req: WebhookRequest): Promise<WebhookResult<PaymentEvent>>;
+}
+
+// ── Payouts (Stage 6, milestone 2) ───────────────────────────────────────────
+export type BatchItem = { payoutId: string; beneficiaryName: string; bankName: string; bankCode: string | null; branchCode: string | null; accountNumber: string; amount: Money };
+
+export interface PayoutProvider {
+  readonly key: string;
+  readonly sandbox: boolean;
+  /** automated: we send each transfer by API (NG). batch_file: an admin uploads a bank file (VC). */
+  readonly mode: 'automated' | 'batch_file';
+  /** Banks to pick from; [] means the Runner types the bank name. */
+  listBanks(ctx: ProviderContext): Promise<{ code: string; name: string }[]>;
+  /** Account-name enquiry (NG). Absent when the rail has none. */
+  resolveAccount?(ctx: ProviderContext, a: { bankCode: string; accountNumber: string }): Promise<{ accountName: string }>;
+  registerRecipient?(ctx: ProviderContext, a: { name: string; bankCode: string; accountNumber: string }): Promise<{ recipientRef: string }>;
+  initiate?(ctx: ProviderContext, p: { payoutId: string; recipientRef: string; amount: Money; narration: string }):
+    Promise<{ providerRef: string | null; status: 'processing' | 'paid' | 'failed'; reason?: string }>;
+  buildBatchFile?(ctx: ProviderContext, b: { batchId: string; items: BatchItem[] }): Promise<{ filename: string; contentType: string; bytes: Uint8Array }>;
 }

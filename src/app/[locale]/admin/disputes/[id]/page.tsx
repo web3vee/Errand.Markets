@@ -7,6 +7,7 @@ import { participantNames } from '@/modules/messaging/service';
 import { defaultDb, getMarketById, requireAdmin } from '@/server/context';
 import { money } from '@/server/format';
 import { sendRefunds } from '@/server/payments';
+import { payRunnerIfAutomated } from '@/server/payouts';
 import { onDisputeResolved } from '@/server/workflows';
 import { Notice, Radio, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
@@ -28,6 +29,7 @@ async function resolve(locale: string, disputeId: string, form: FormData) {
     const r = await resolveDispute(defaultDb(), { adminId: account.id, adminScope: scope, disputeId, outcome, note: String(form.get('note') ?? '') });
     await sendRefunds(r.refundIds);
     await onDisputeResolved(r);
+    if (r.outcome === 'release_runner') await payRunnerIfAutomated(r.runnerId, r.marketId);
   } catch (e) {
     if (!(e instanceof ErrandError)) throw e;
     q = `error=${encodeURIComponent(e.code)}`;

@@ -89,6 +89,18 @@ export async function requireAdmin(perm: AdminPermission) {
   return { session, account, scope };
 }
 
+/** The admin area itself: any admin permission. Each page then checks its own permission with requireAdmin. */
+export async function requireAnyAdmin() {
+  const session = await getSession();
+  if (!session) notFound();
+  const account = await currentAccount();
+  if (!account) notFound();
+  const perms: AdminPermission[] = ['ops', 'support', 'finance', 'config'];
+  const allowed = perms.filter((p) => { const s = adminScope(account.roles, account.adminGrants, p); return s === 'all' || s.length > 0; });
+  if (!allowed.length) notFound();
+  return { session, account, perms: allowed };
+}
+
 export async function clientIp(): Promise<string> {
   const h = await headers();
   return h.get('x-real-ip') ?? h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';

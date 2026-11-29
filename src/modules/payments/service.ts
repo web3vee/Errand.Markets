@@ -16,6 +16,7 @@ import { quote, type RoundingMode } from '../pricing/domain/quote';
 import { recordEvent } from '../errands/service';
 import { cancellationSettled, escrowFunded, escrowReleased, freezeQuote, fullRefundInitiated, providerFee, refundSettled, thawQuote } from './domain/postings';
 import { balanceOf, post } from './ledger';
+import { applyPayoutOutcome } from './payouts';
 
 export class PaymentError extends Error {
   constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
@@ -66,7 +67,7 @@ export async function abandonIntent(db: Db, intentId: string, reason: string) {
 
 // ── Applying provider truth ──────────────────────────────────────────────────
 export type Funded = { errandId: string; marketId: string; customerId: string; runnerId: string | null; title: string };
-export type ApplyResult = { funded: Funded | null; refundIds: string[] };
+export type ApplyResult = { funded: Funded | null; refundIds: string[]; payout?: { id: string; runnerId: string; marketId: string; outcome: 'paid' | 'failed' | 'reversed' } };
 
 /**
  * A payment succeeded (verified). Posts escrow_funded and moves the errand to `funded`. If the errand
@@ -133,6 +134,12 @@ export async function ingestPaymentWebhook(db: Db, input: {
       if (ev.type === 'payment.succeeded') { results.push(await applyPaymentSucceeded(tx, ev, now)); applied = true; }
       else if (ev.type === 'payment.failed') { await applyPaymentFailed(tx, ev); applied = true; }
       else if (ev.type === 'refund.succeeded' || ev.type === 'refund.failed') { await applyRefundOutcome(tx, ev, now); applied = true; }
+      else if (ev.type === 'payout.paid' || ev.type === 'payout.failed' || ev.type === 'payout.reversed') {
+        const outcome = ev.type === 'payout.paid' ? 'paid' as const : ev.type === 'payout.failed' ? 'failed' as const : 'reversed' as const;
+        const r = await applyPayoutOutcome(tx, { payoutId: ev.payoutId, outcome, providerRef: ev.providerRef, reason: ev.reason }, now);
+        if (r.changed) results.push({ funded: null, refundIds: [], payout: { id: r.payout.id, runnerId: r.payout.runnerId, marketId: r.payout.marketId, outcome } });
+        applied = true;
+      }
     }
     await tx.update(providerWebhookEvents).set({ status: applied ? 'processed' : 'ignored', processedAt: now, attempts: sql`${providerWebhookEvents.attempts} + 1` })
       .where(eq(providerWebhookEvents.id, rowId));

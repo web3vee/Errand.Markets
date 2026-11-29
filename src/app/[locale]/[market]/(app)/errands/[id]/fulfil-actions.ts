@@ -11,6 +11,7 @@ import { participantNames } from '@/modules/messaging/service';
 import { PaymentError } from '@/modules/payments/service';
 import { defaultDb, requireAccount } from '@/server/context';
 import { sendRefunds, startCheckout } from '@/server/payments';
+import { payRunnerIfAutomated } from '@/server/payouts';
 import { onDispute, onFulfilment, onRated } from '@/server/workflows';
 
 /**
@@ -83,6 +84,7 @@ export async function confirmAction(locale: string, slug: string, id: string) {
     const f = await confirmErrand(defaultDb(), me, id);
     await sendRefunds(f.refundIds);
     await onFulfilment('confirmed', f, await names(f));
+    await payRunnerIfAutomated(f.runnerId, f.marketId);
     return 'confirmed';
   });
 }
@@ -92,6 +94,7 @@ export async function cancelAction(locale: string, slug: string, id: string) {
     const f = await cancelByCustomer(defaultDb(), me, id, null);
     await sendRefunds(f.refundIds);
     if (f.wasAccepted) await onFulfilment('cancelled', f, await names(f));
+    if (f.feeMinor > 0n) await payRunnerIfAutomated(f.runnerId, f.marketId);
     return 'cancelled';
   });
 }
