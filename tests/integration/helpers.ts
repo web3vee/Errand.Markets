@@ -23,14 +23,19 @@ export async function areas(code: string) {
  * A random valid mobile number for a phone region: libphonenumber's example number with its last
  * digits randomised until the result is still a valid mobile number there. No hardcoded prefixes.
  */
+const issued = new Set<string>();
 export function randomMobile(region: string): string {
   const example = getExampleNumber(region as CountryCode, mobileExamples);
   if (!example) throw new Error(`No example mobile number for ${region}`);
-  const base = example.number.slice(0, -4);
-  for (let i = 0; i < 200; i++) {
-    const candidate = `${base}${Math.floor(Math.random() * 10_000).toString().padStart(4, '0')}`;
+  // Randomise the last 6 digits (and never hand out the same number twice in a run).
+  const base = example.number.slice(0, -6);
+  for (let i = 0; i < 500; i++) {
+    const candidate = `${base}${Math.floor(Math.random() * 1_000_000).toString().padStart(6, '0')}`;
     const p = parsePhoneNumberFromString(candidate);
-    if (p?.isValid() && p.country === region && ['MOBILE', 'FIXED_LINE_OR_MOBILE'].includes(p.getType() ?? '')) return p.number;
+    if (p?.isValid() && p.country === region && ['MOBILE', 'FIXED_LINE_OR_MOBILE'].includes(p.getType() ?? '') && !issued.has(p.number)) {
+      issued.add(p.number);
+      return p.number;
+    }
   }
   throw new Error(`Could not generate a mobile number for ${region}`);
 }

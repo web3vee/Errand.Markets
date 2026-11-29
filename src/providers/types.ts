@@ -77,3 +77,39 @@ export interface PushProvider {
   readonly sandbox: boolean;
   send(target: PushTarget, payload: { title: string; body: string; url: string; tag?: string }): Promise<{ ok: true } | { ok: false; gone: boolean; error: string }>;
 }
+
+// ── Payments (Stage 6) ───────────────────────────────────────────────────────
+export type Money = { amountMinor: bigint; currency: string };
+
+export interface PaymentCapabilities {
+  checkout: 'redirect';
+  /** Can we ask the provider for the true status of a payment (verify after a webhook or redirect)? */
+  statusQuery: boolean;
+  partialRefunds: boolean;
+  /** false → refunds are done by an admin in the provider's back office (`manual_required`). */
+  refundsViaApi: boolean;
+}
+
+export type NormalizedPayment = {
+  intentId: string; providerRef: string; status: 'pending' | 'succeeded' | 'failed'; amount: Money; fee?: Money; reason?: string;
+};
+
+export type PaymentEvent =
+  | { type: 'payment.succeeded'; intentId: string; providerRef: string; amount: Money; fee?: Money }
+  | { type: 'payment.failed'; intentId: string; providerRef: string; reason?: string }
+  | { type: 'refund.succeeded' | 'refund.failed'; refundId: string | null; paymentRef: string; providerRef: string; amount: Money; reason?: string }
+  | { type: 'ignored'; raw: string };
+
+export interface PaymentProvider {
+  readonly key: string;
+  readonly sandbox: boolean;
+  readonly capabilities: PaymentCapabilities;
+  createCheckout(ctx: ProviderContext, input: {
+    intentId: string; amount: Money; customer: { id: string; phoneE164: string; email: string | null }; returnUrl: string; description: string;
+  }): Promise<{ providerRef: string; checkoutUrl: string }>;
+  /** Provider truth. Only called when `capabilities.statusQuery`. */
+  getPayment(ctx: ProviderContext, intentId: string): Promise<NormalizedPayment>;
+  refund(ctx: ProviderContext, input: { paymentRef: string; refundId: string; amount: Money; reason: string }):
+    Promise<{ status: 'pending' | 'succeeded' | 'manual_required'; providerRef: string | null }>;
+  verifyWebhook(req: WebhookRequest): Promise<WebhookResult<PaymentEvent>>;
+}

@@ -47,3 +47,15 @@ export const conversationStatus = pgEnum('conversation_status', ['open', 'read_o
 export const deliveryChannel = pgEnum('delivery_channel', ['push', 'sms']);
 export const deliveryStatus = pgEnum('delivery_status', ['queued', 'sent', 'failed', 'skipped']);
 export const reportStatus = pgEnum('report_status', ['open', 'actioned', 'dismissed']);
+
+// ── Stage 5: fulfilment ──────────────────────────────────────────────────────
+export const disputeStatus = pgEnum('dispute_status', ['open', 'resolved']);
+export const disputeOutcome = pgEnum('dispute_outcome', ['release_runner', 'refund_customer']);
+export const partyRole = pgEnum('party_role', ['customer', 'runner']);
+
+// ── Stage 6: payments + ledger ───────────────────────────────────────────────
+export const paymentPurpose = pgEnum('payment_purpose', ['escrow_funding', 'topup']);
+export const paymentStatus = pgEnum('payment_status', ['created', 'pending', 'succeeded', 'failed', 'expired']);
+export const refundStatus = pgEnum('refund_status', ['requested', 'pending', 'succeeded', 'failed', 'manual_required']);
+export const ledgerAccountType = pgEnum('ledger_account_type', ['asset', 'liability', 'revenue', 'expense']);
+export const ledgerSide = pgEnum('ledger_side', ['debit', 'credit']);

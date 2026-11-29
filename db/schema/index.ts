@@ -4,3 +4,4 @@ export * from './identity';
 export * from './platform';
 export * from './marketplace';
 export * from './messaging';
+export * from './money';

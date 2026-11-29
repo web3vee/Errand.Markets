@@ -10,14 +10,13 @@
 | 2026-11-26 | **Q1 items:** Runners buy items with their own money and are **reimbursed on delivery**. This replaces the brief's "Runners never front their own money". |
 | 2026-11-26 | **Q4b:** no minimum errand price — customers set any price per errand. **Q22:** customer pays **after a Runner accepts** (brief's order). **Q4a:** **5% service fee**, paid by the customer, applied to the errand price (not to item costs — confirm if items should also carry it). **Q1a:** customer pays the **estimated item cost upfront** (held, settled against the receipt). Applied as fee-schedule version 2 (migration 0005); errands keep the version they were posted under. |
 | 2026-11-26 | **Stage 4 built with:** min price / item cap **unset** (nothing enforced until decided); brief's payment order kept (accept → pay, Q22 still open); prohibited-items list **empty** until legal input; accepted defaults: expiry 48h, max 3 active errands per Runner, Q10 questions before acceptance, Q14 hold for review. |
+| 2026-11-28 | **Stage 5 built with recommended defaults:** **Q1c** Runners front item money (receipt + amount spent recorded; settlement in Stage 6). **Q11** ratings two-way, blind, 7-day window. Disputes resolved by `ops` admins (release or refund; splits need Stage 6). Until payments exist, a sandbox-only "Mark as paid" step reaches `funded`. See 12. |
+| 2026-11-29 | **Stage 6 (payments) decisions — all recommended defaults:** **Q5** customer cancels after paying → a **fixed** cancellation fee per market goes to the Runner, the rest (incl. service fee) is refunded; **amounts not set yet** (fee stays unset = no fee until configured). **Q6** Runner cancels after payment → customer chooses full refund or reopening; strike recorded, no money penalty. **Q17** always ask the customer to approve any amount over the item estimate (tolerance 0). **Q18** top-up declined → Runner buys within budget after the customer confirms in chat, otherwise cancel with no fee either side. **Q9 / Q1b** payouts: NG per errand on confirmation (Paystack Transfers); VC admin-approved bank batches **twice weekly**, four-eyes approval. **Q12** platform absorbs processing fees; chargebacks after payout recovered from future Runner earnings only if the dispute goes against the Runner. **Q1d** per-market item-cost cap set by admins (**amounts not set yet**). **Q3** VC card-only at launch (manual bank transfer can be added later). **Q4a** 5% service fee on the errand price only, not on items. |
 
 ## Still open (blocking the stage shown)
 
 | # | Question | Recommended default | Blocks |
 |---|---|---|---|
-| Q1b | St. Vincent payouts are admin-approved bank batches, so a Runner could wait **several days** to be repaid for items. Acceptable? Or weekly vs twice-weekly batches? | Accept; twice-weekly batches. | Stage 6 |
-| Q1c | Who fronts the money: the **Runners**, or Errand.markets itself? | Runners (that's how the docs are written now). | Stage 5 |
-| Q1d | Limit on item cost per errand (protects Runners and limits fraud)? | Per-market cap, set by admin. | Stage 4 |
 | Q23 | **Business contact email** shown on the homepage. | Please provide the address. | Homepage |
 
 ## Blocking Stage 3 (auth)

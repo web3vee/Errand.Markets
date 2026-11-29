@@ -1,6 +1,6 @@
 {
-  "id": "20048f66-30b6-4e22-a950-26095375de0a",
-  "prevId": "c88d5d63-d15c-4c9d-92db-b0cbd83d61ea",
+  "id": "e14450e3-a65a-46f3-8ee6-8649bc3ad10d",
+  "prevId": "9cd2040c-f51d-4864-ad12-78fcdd11d8da",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -78,9 +78,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "errand_categories_market": {
           "name": "errand_categories_market",
@@ -93,24 +93,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "errand_categories_market_id_markets_id_fk": {
           "name": "errand_categories_market_id_markets_id_fk",
           "tableFrom": "errand_categories",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -240,25 +240,25 @@
             }
           ],
           "isUnique": true,
-          "where": "effective_to is null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "effective_to is null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "market_fee_schedules_market_id_markets_id_fk": {
           "name": "market_fee_schedules_market_id_markets_id_fk",
           "tableFrom": "market_fee_schedules",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -298,21 +298,15 @@
           "notNull": true,
           "default": "'draft'"
         },
-        "name": {
-          "name": "name",
-          "type": "jsonb",
+        "name_key": {
+          "name": "name_key",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "launch_region": {
-          "name": "launch_region",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "runner_id_requirement": {
-          "name": "runner_id_requirement",
-          "type": "jsonb",
+        "launch_region_key": {
+          "name": "launch_region_key",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -340,9 +334,15 @@
           "primaryKey": false,
           "notNull": true
         },
-        "phone_regions": {
-          "name": "phone_regions",
-          "type": "text[]",
+        "phone_region": {
+          "name": "phone_region",
+          "type": "char(2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone_country_code": {
+          "name": "phone_country_code",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -435,26 +435,21 @@
       "uniqueConstraints": {
         "markets_code_unique": {
           "name": "markets_code_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "code"
-          ]
+          ],
+          "nullsNotDistinct": false
         },
         "markets_slug_unique": {
           "name": "markets_slug_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "slug"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "markets_phone_regions_nonempty": {
-          "name": "markets_phone_regions_nonempty",
-          "value": "cardinality(\"markets\".\"phone_regions\") >= 1"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.prohibited_items": {
@@ -520,24 +515,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "prohibited_items_market_id_markets_id_fk": {
           "name": "prohibited_items_market_id_markets_id_fk",
           "tableFrom": "prohibited_items",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -646,25 +641,25 @@
             }
           ],
           "isUnique": true,
-          "where": "effective_to is null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "effective_to is null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "runner_rules_market_id_markets_id_fk": {
           "name": "runner_rules_market_id_markets_id_fk",
           "tableFrom": "runner_rules",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -696,9 +691,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "name": {
-          "name": "name",
-          "type": "jsonb",
+        "name_key": {
+          "name": "name_key",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -766,24 +761,24 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "service_areas_market_id_markets_id_fk": {
           "name": "service_areas_market_id_markets_id_fk",
           "tableFrom": "service_areas",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -853,37 +848,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "admin_grants_user_id_users_id_fk": {
           "name": "admin_grants_user_id_users_id_fk",
           "tableFrom": "admin_grants",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "admin_grants_market_id_markets_id_fk": {
           "name": "admin_grants_market_id_markets_id_fk",
           "tableFrom": "admin_grants",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -915,15 +910,15 @@
         "customer_profiles_user_id_users_id_fk": {
           "name": "customer_profiles_user_id_users_id_fk",
           "tableFrom": "customer_profiles",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1049,9 +1044,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "kyc_verifications_market_status": {
           "name": "kyc_verifications_market_status",
@@ -1070,9 +1065,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "kyc_verifications_provider_ref": {
           "name": "kyc_verifications_provider_ref",
@@ -1091,9 +1086,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "kyc_verifications_id_hash": {
           "name": "kyc_verifications_id_hash",
@@ -1106,50 +1101,50 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "kyc_verifications_user_id_users_id_fk": {
           "name": "kyc_verifications_user_id_users_id_fk",
           "tableFrom": "kyc_verifications",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "kyc_verifications_market_id_markets_id_fk": {
           "name": "kyc_verifications_market_id_markets_id_fk",
           "tableFrom": "kyc_verifications",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "kyc_verifications_reviewed_by_users_id_fk": {
           "name": "kyc_verifications_reviewed_by_users_id_fk",
           "tableFrom": "kyc_verifications",
-          "tableTo": "users",
           "columnsFrom": [
             "reviewed_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1255,37 +1250,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "runner_profiles_user_id_users_id_fk": {
           "name": "runner_profiles_user_id_users_id_fk",
           "tableFrom": "runner_profiles",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "runner_profiles_market_id_markets_id_fk": {
           "name": "runner_profiles_market_id_markets_id_fk",
           "tableFrom": "runner_profiles",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1316,28 +1311,28 @@
         "runner_service_areas_user_id_runner_profiles_user_id_fk": {
           "name": "runner_service_areas_user_id_runner_profiles_user_id_fk",
           "tableFrom": "runner_service_areas",
-          "tableTo": "runner_profiles",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "runner_profiles",
           "columnsTo": [
             "user_id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "runner_service_areas_service_area_id_service_areas_id_fk": {
           "name": "runner_service_areas_service_area_id_service_areas_id_fk",
           "tableFrom": "runner_service_areas",
-          "tableTo": "service_areas",
           "columnsFrom": [
             "service_area_id"
           ],
+          "tableTo": "service_areas",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1398,15 +1393,15 @@
         "user_roles_user_id_users_id_fk": {
           "name": "user_roles_user_id_users_id_fk",
           "tableFrom": "user_roles",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1499,34 +1494,34 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "users_market_id_markets_id_fk": {
           "name": "users_market_id_markets_id_fk",
           "tableFrom": "users",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "users_phone_e164_unique": {
           "name": "users_phone_e164_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "phone_e164"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -1606,24 +1601,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "admin_audit_log_market_id_markets_id_fk": {
           "name": "admin_audit_log_market_id_markets_id_fk",
           "tableFrom": "admin_audit_log",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1732,24 +1727,24 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "provider_webhook_events_market_id_markets_id_fk": {
           "name": "provider_webhook_events_market_id_markets_id_fk",
           "tableFrom": "provider_webhook_events",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1858,12 +1853,212 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.disputes": {
+      "name": "disputes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "market_id": {
+          "name": "market_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "errand_id": {
+          "name": "errand_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "raised_by": {
+          "name": "raised_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "raised_role": {
+          "name": "raised_role",
+          "type": "party_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_status": {
+          "name": "from_status",
+          "type": "errand_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason_code": {
+          "name": "reason_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "dispute_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "dispute_outcome",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_by": {
+          "name": "resolved_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolution_note": {
+          "name": "resolution_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "disputes_market_status": {
+          "name": "disputes_market_status",
+          "columns": [
+            {
+              "expression": "market_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "disputes_one_open_per_errand": {
+          "name": "disputes_one_open_per_errand",
+          "columns": [
+            {
+              "expression": "errand_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "status = 'open'",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "disputes_market_id_markets_id_fk": {
+          "name": "disputes_market_id_markets_id_fk",
+          "tableFrom": "disputes",
+          "columnsFrom": [
+            "market_id"
+          ],
+          "tableTo": "markets",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "disputes_errand_id_errands_id_fk": {
+          "name": "disputes_errand_id_errands_id_fk",
+          "tableFrom": "disputes",
+          "columnsFrom": [
+            "errand_id"
+          ],
+          "tableTo": "errands",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "disputes_raised_by_users_id_fk": {
+          "name": "disputes_raised_by_users_id_fk",
+          "tableFrom": "disputes",
+          "columnsFrom": [
+            "raised_by"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "disputes_resolved_by_users_id_fk": {
+          "name": "disputes_resolved_by_users_id_fk",
+          "tableFrom": "disputes",
+          "columnsFrom": [
+            "resolved_by"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -1950,24 +2145,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "errand_events_errand_id_errands_id_fk": {
           "name": "errand_events_errand_id_errands_id_fk",
           "tableFrom": "errand_events",
-          "tableTo": "errands",
           "columnsFrom": [
             "errand_id"
           ],
+          "tableTo": "errands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2023,15 +2218,15 @@
         "errand_items_errand_id_errands_id_fk": {
           "name": "errand_items_errand_id_errands_id_fk",
           "tableFrom": "errand_items",
-          "tableTo": "errands",
           "columnsFrom": [
             "errand_id"
           ],
+          "tableTo": "errands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -2101,37 +2296,37 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "errand_stops_errand_id_errands_id_fk": {
           "name": "errand_stops_errand_id_errands_id_fk",
           "tableFrom": "errand_stops",
-          "tableTo": "errands",
           "columnsFrom": [
             "errand_id"
           ],
+          "tableTo": "errands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "errand_stops_place_id_places_id_fk": {
           "name": "errand_stops_place_id_places_id_fk",
           "tableFrom": "errand_stops",
-          "tableTo": "places",
           "columnsFrom": [
             "place_id"
           ],
+          "tableTo": "places",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2347,6 +2542,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "item_actual_minor": {
+          "name": "item_actual_minor",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reminders_sent": {
+          "name": "reminders_sent",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "priority": {
           "name": "priority",
           "type": "text",
@@ -2399,9 +2607,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "errands_customer": {
           "name": "errands_customer",
@@ -2420,9 +2628,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "errands_runner": {
           "name": "errands_runner",
@@ -2441,9 +2649,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "errands_expiry": {
           "name": "errands_expiry",
@@ -2462,89 +2670,89 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "errands_market_id_markets_id_fk": {
           "name": "errands_market_id_markets_id_fk",
           "tableFrom": "errands",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "errands_customer_id_users_id_fk": {
           "name": "errands_customer_id_users_id_fk",
           "tableFrom": "errands",
-          "tableTo": "users",
           "columnsFrom": [
             "customer_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "errands_runner_id_users_id_fk": {
           "name": "errands_runner_id_users_id_fk",
           "tableFrom": "errands",
-          "tableTo": "users",
           "columnsFrom": [
             "runner_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "errands_category_id_errand_categories_id_fk": {
           "name": "errands_category_id_errand_categories_id_fk",
           "tableFrom": "errands",
-          "tableTo": "errand_categories",
           "columnsFrom": [
             "category_id"
           ],
+          "tableTo": "errand_categories",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "errands_fee_schedule_id_market_fee_schedules_id_fk": {
           "name": "errands_fee_schedule_id_market_fee_schedules_id_fk",
           "tableFrom": "errands",
-          "tableTo": "market_fee_schedules",
           "columnsFrom": [
             "fee_schedule_id"
           ],
+          "tableTo": "market_fee_schedules",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "errands_origin_service_area_id_service_areas_id_fk": {
           "name": "errands_origin_service_area_id_service_areas_id_fk",
           "tableFrom": "errands",
-          "tableTo": "service_areas",
           "columnsFrom": [
             "origin_service_area_id"
           ],
+          "tableTo": "service_areas",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2650,9 +2858,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "media_conversation": {
           "name": "media_conversation",
@@ -2665,50 +2873,50 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "media_market_id_markets_id_fk": {
           "name": "media_market_id_markets_id_fk",
           "tableFrom": "media",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "media_owner_id_users_id_fk": {
           "name": "media_owner_id_users_id_fk",
           "tableFrom": "media",
-          "tableTo": "users",
           "columnsFrom": [
             "owner_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "media_errand_id_errands_id_fk": {
           "name": "media_errand_id_errands_id_fk",
           "tableFrom": "media",
-          "tableTo": "errands",
           "columnsFrom": [
             "errand_id"
           ],
+          "tableTo": "errands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2797,9 +3005,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "offers_one_accepted_per_errand": {
           "name": "offers_one_accepted_per_errand",
@@ -2812,51 +3020,51 @@
             }
           ],
           "isUnique": true,
-          "where": "status = 'accepted'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "status = 'accepted'",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "offers_market_id_markets_id_fk": {
           "name": "offers_market_id_markets_id_fk",
           "tableFrom": "offers",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "offers_errand_id_errands_id_fk": {
           "name": "offers_errand_id_errands_id_fk",
           "tableFrom": "offers",
-          "tableTo": "errands",
           "columnsFrom": [
             "errand_id"
           ],
+          "tableTo": "errands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "offers_runner_id_users_id_fk": {
           "name": "offers_runner_id_users_id_fk",
           "tableFrom": "offers",
-          "tableTo": "users",
           "columnsFrom": [
             "runner_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2949,41 +3157,200 @@
         "places_market_id_markets_id_fk": {
           "name": "places_market_id_markets_id_fk",
           "tableFrom": "places",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "places_owner_id_users_id_fk": {
           "name": "places_owner_id_users_id_fk",
           "tableFrom": "places",
-          "tableTo": "users",
           "columnsFrom": [
             "owner_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "places_service_area_id_service_areas_id_fk": {
           "name": "places_service_area_id_service_areas_id_fk",
           "tableFrom": "places",
-          "tableTo": "service_areas",
           "columnsFrom": [
             "service_area_id"
           ],
+          "tableTo": "service_areas",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ratings": {
+      "name": "ratings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "market_id": {
+          "name": "market_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "errand_id": {
+          "name": "errand_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rater_id": {
+          "name": "rater_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ratee_id": {
+          "name": "ratee_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rater_role": {
+          "name": "rater_role",
+          "type": "party_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stars": {
+          "name": "stars",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comment": {
+          "name": "comment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "ratings_one_per_rater": {
+          "name": "ratings_one_per_rater",
+          "columns": [
+            {
+              "expression": "errand_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "rater_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "ratings_ratee": {
+          "name": "ratings_ratee",
+          "columns": [
+            {
+              "expression": "ratee_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "ratings_market_id_markets_id_fk": {
+          "name": "ratings_market_id_markets_id_fk",
+          "tableFrom": "ratings",
+          "columnsFrom": [
+            "market_id"
+          ],
+          "tableTo": "markets",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ratings_errand_id_errands_id_fk": {
+          "name": "ratings_errand_id_errands_id_fk",
+          "tableFrom": "ratings",
+          "columnsFrom": [
+            "errand_id"
+          ],
+          "tableTo": "errands",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ratings_rater_id_users_id_fk": {
+          "name": "ratings_rater_id_users_id_fk",
+          "tableFrom": "ratings",
+          "columnsFrom": [
+            "rater_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ratings_ratee_id_users_id_fk": {
+          "name": "ratings_ratee_id_users_id_fk",
+          "tableFrom": "ratings",
+          "columnsFrom": [
+            "ratee_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3028,37 +3395,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "blocks_blocker_id_users_id_fk": {
           "name": "blocks_blocker_id_users_id_fk",
           "tableFrom": "blocks",
-          "tableTo": "users",
           "columnsFrom": [
             "blocker_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "blocks_blocked_id_users_id_fk": {
           "name": "blocks_blocked_id_users_id_fk",
           "tableFrom": "blocks",
-          "tableTo": "users",
           "columnsFrom": [
             "blocked_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -3103,28 +3470,28 @@
         "conversation_reads_conversation_id_conversations_id_fk": {
           "name": "conversation_reads_conversation_id_conversations_id_fk",
           "tableFrom": "conversation_reads",
-          "tableTo": "conversations",
           "columnsFrom": [
             "conversation_id"
           ],
+          "tableTo": "conversations",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "conversation_reads_user_id_users_id_fk": {
           "name": "conversation_reads_user_id_users_id_fk",
           "tableFrom": "conversation_reads",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -3215,9 +3582,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "conversations_customer": {
           "name": "conversations_customer",
@@ -3230,9 +3597,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "conversations_runner": {
           "name": "conversations_runner",
@@ -3245,63 +3612,63 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "conversations_market_id_markets_id_fk": {
           "name": "conversations_market_id_markets_id_fk",
           "tableFrom": "conversations",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "conversations_errand_id_errands_id_fk": {
           "name": "conversations_errand_id_errands_id_fk",
           "tableFrom": "conversations",
-          "tableTo": "errands",
           "columnsFrom": [
             "errand_id"
           ],
+          "tableTo": "errands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "conversations_customer_id_users_id_fk": {
           "name": "conversations_customer_id_users_id_fk",
           "tableFrom": "conversations",
-          "tableTo": "users",
           "columnsFrom": [
             "customer_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "conversations_runner_id_users_id_fk": {
           "name": "conversations_runner_id_users_id_fk",
           "tableFrom": "conversations",
-          "tableTo": "users",
           "columnsFrom": [
             "runner_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3370,37 +3737,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "messages_conversation_id_conversations_id_fk": {
           "name": "messages_conversation_id_conversations_id_fk",
           "tableFrom": "messages",
-          "tableTo": "conversations",
           "columnsFrom": [
             "conversation_id"
           ],
+          "tableTo": "conversations",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "messages_sender_id_users_id_fk": {
           "name": "messages_sender_id_users_id_fk",
           "tableFrom": "messages",
-          "tableTo": "users",
           "columnsFrom": [
             "sender_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3478,24 +3845,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "notification_deliveries_notification_id_notifications_id_fk": {
           "name": "notification_deliveries_notification_id_notifications_id_fk",
           "tableFrom": "notification_deliveries",
-          "tableTo": "notifications",
           "columnsFrom": [
             "notification_id"
           ],
+          "tableTo": "notifications",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3571,37 +3938,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "notifications_user_id_users_id_fk": {
           "name": "notifications_user_id_users_id_fk",
           "tableFrom": "notifications",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "notifications_market_id_markets_id_fk": {
           "name": "notifications_market_id_markets_id_fk",
           "tableFrom": "notifications",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3669,25 +4036,25 @@
         "push_subscriptions_user_id_users_id_fk": {
           "name": "push_subscriptions_user_id_users_id_fk",
           "tableFrom": "push_subscriptions",
-          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "push_subscriptions_endpoint_unique": {
           "name": "push_subscriptions_endpoint_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "endpoint"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -3780,37 +4147,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "reports_market_id_markets_id_fk": {
           "name": "reports_market_id_markets_id_fk",
           "tableFrom": "reports",
-          "tableTo": "markets",
           "columnsFrom": [
             "market_id"
           ],
+          "tableTo": "markets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "reports_reporter_id_users_id_fk": {
           "name": "reports_reporter_id_users_id_fk",
           "tableFrom": "reports",
-          "tableTo": "users",
           "columnsFrom": [
             "reporter_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3875,6 +4242,22 @@
         "sent",
         "failed",
         "skipped"
+      ]
+    },
+    "public.dispute_outcome": {
+      "name": "dispute_outcome",
+      "schema": "public",
+      "values": [
+        "release_runner",
+        "refund_customer"
+      ]
+    },
+    "public.dispute_status": {
+      "name": "dispute_status",
+      "schema": "public",
+      "values": [
+        "open",
+        "resolved"
       ]
     },
     "public.errand_review_state": {
@@ -3957,6 +4340,14 @@
         "declined",
         "expired",
         "superseded"
+      ]
+    },
+    "public.party_role": {
+      "name": "party_role",
+      "schema": "public",
+      "values": [
+        "customer",
+        "runner"
       ]
     },
     "public.pin_source": {
@@ -4073,10 +4464,10 @@
     }
   },
   "schemas": {},
+  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},
