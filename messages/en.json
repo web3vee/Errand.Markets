@@ -811,7 +811,8 @@
       "empty": "Write a message first.",
       "too_long": "Messages can be up to 2,000 characters.",
       "not_verified": "Verify your identity first.",
-      "rate_limited": "You're sending messages too quickly."
+      "rate_limited": "You're sending messages too quickly.",
+      "contact_details": "For your safety, contact details can't be shared until the errand is paid for (found: {kinds}). Keep chatting and paying on Errand.markets. After payment, the Runner sees the address and contact details."
     },
     "photo": "Photo",
     "emptyHint": "When a Runner asks about your errand, or you take one, your conversation shows up here.",
@@ -856,7 +857,14 @@
     "voiceFailed": "That voice note couldn't be sent. Try again.",
     "voiceTooShort": "That was too short. Hold on a little longer.",
     "typing": "{name} is typing…",
-    "staffName": "Support · {name}"
+    "staffName": "Support · {name}",
+    "contactKinds": {
+      "phone": "a phone number",
+      "email": "an email address",
+      "link": "a messaging or social link",
+      "bank": "bank details"
+    },
+    "contactGuardNote": "Phone numbers, emails and bank details can't be shared here until the errand is paid for. Never pay outside the app."
   },
   "notificationsPage": {
     "title": "Notifications",

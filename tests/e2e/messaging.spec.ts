@@ -39,6 +39,16 @@ test('typing indicator, voice notes, and support chat with an admin — NG', asy
   await expect(runner.getByTestId('messages')).toContainText('Hello!');
   const threadUrl = runner.url();
 
+  // ── Contact details are refused before payment, with an explanation; prices pass
+  await expect(runner.getByTestId('contact-guard')).toBeVisible();
+  await runner.getByLabel('Write a message').fill('WhatsApp me on 0803 123 4567');
+  await runner.getByRole('button', { name: 'Send' }).click();
+  await expect(runner.getByRole('alert').filter({ hasText: "contact details can't be shared" })).toContainText('a phone number');
+  await expect(runner.getByTestId('messages')).not.toContainText('0803');
+  await runner.getByLabel('Write a message').fill('I can do it for ₦2,500,000');
+  await runner.getByRole('button', { name: 'Send' }).click();
+  await expect(runner.getByTestId('messages')).toContainText('₦2,500,000');
+
   // ── Typing indicator: shown while the customer types, gone once they stop
   await customer.goto(threadUrl);
   await customer.getByLabel('Write a message').pressSequentially('Let me ch', { delay: 40 });

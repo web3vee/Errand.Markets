@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { eq } from 'drizzle-orm';
 import { errands } from '../../../../../../../db/schema';
-import { getThread, hasBlocked, participantNames, REPORT_REASONS } from '@/modules/messaging/service';
+import { contactGuardFor, getThread, hasBlocked, participantNames, REPORT_REASONS } from '@/modules/messaging/service';
 import { chatPhase } from '@/modules/messaging/domain/quick-replies';
 import { markReadByKey } from '@/modules/notifications/service';
 import { defaultDb, requireAccount } from '@/server/context';
@@ -49,7 +49,7 @@ export default async function ThreadPage({ params, searchParams }: { params: Pro
       {(await searchParams).reported ? <div className="mt-4"><Notice tone="success">{t('chat.reported')}</Notice></div> : null}
       {iBlocked ? <div className="mt-4"><Notice>{t('chat.blocked')}</Notice></div> : null}
       <Thread
-        pollUrl={`/api/conversations/${id}/messages`} me={account.id} otherName={names.get(otherId) ?? ''} initialOtherTyping={thread.otherTyping} readOnly={c.status !== 'open' || !isParticipant} locale={locale} timeZone={market.timezone}
+        pollUrl={`/api/conversations/${id}/messages`} me={account.id} otherName={names.get(otherId) ?? ''} initialOtherTyping={thread.otherTyping} initialContactGuard={(await contactGuardFor(db, id, account.id))?.on ?? false} readOnly={c.status !== 'open' || !isParticipant} locale={locale} timeZone={market.timezone}
         initial={thread.messages.map((m) => ({ id: m.id, senderId: m.senderId, body: m.body, mediaId: m.mediaId, mediaKind: m.mediaKind, durationMs: m.durationMs, createdAt: m.createdAt.toISOString() }))}
         initialHasOlder={thread.hasOlder} initialOtherReadAt={thread.otherReadAt?.toISOString() ?? null}
         action={sendMessageAction.bind(null, locale, slug, id)} names={Object.fromEntries(names)} role={role} phase={phase}
