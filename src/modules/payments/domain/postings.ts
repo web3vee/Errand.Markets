@@ -13,6 +13,7 @@ export const ACCOUNT_TYPES = {
   commission_revenue: 'revenue',
   service_fee_revenue: 'revenue',
   provider_fees: 'expense',
+  chargeback_losses: 'expense',
 } as const;
 export type AccountPurpose = keyof typeof ACCOUNT_TYPES;
 export type Owner = { type: 'platform' } | { type: 'errand' | 'user'; id: string } | { type: 'provider'; key: string };

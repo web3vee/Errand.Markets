@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { createDraftBatch, listBatches, payoutsNeedingAttention } from '@/modules/payments/payouts';
+import { listChargebacks, listIssues, OversightError, resolveChargeback, resolveIssue } from '@/modules/payments/oversight';
 import { marketSource } from '@/modules/markets/source';
 import { payoutFor } from '@/providers/registry';
 import { defaultDb, getMarketById, requireAdmin } from '@/server/context';
 import { money } from '@/server/format';
-import { Notice } from '@/ui/forms/fields';
+import { Checkbox, Notice, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { Badge } from '@/ui/primitives/badge';
 import { Container } from '@/ui/primitives/container';
@@ -27,20 +28,43 @@ async function createNow(locale: string, marketId: string) {
   redirect(b ? `/${locale}/admin/payouts/${b.batchId}?created=1` : `/${locale}/admin/payouts?none=1`);
 }
 
-export default async function Payouts({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ none?: string }> }) {
+async function settleChargeback(locale: string, chargebackId: string, form: FormData) {
+  'use server';
+  const { account, scope } = await requireAdmin('finance');
+  let q = 'done=1';
+  try {
+    await resolveChargeback(defaultDb(), { adminId: account.id, scope, chargebackId, outcome: form.get('outcome') === 'lost' ? 'lost' : 'won',
+      againstRunner: form.get('againstRunner') === 'on', note: String(form.get('note') ?? '') });
+  } catch (e) {
+    if (!(e instanceof OversightError)) throw e;
+    q = `error=${encodeURIComponent(e.code)}`;
+  }
+  redirect(`/${locale}/admin/payouts?${q}#cb-h`);
+}
+
+async function markIssue(locale: string, issueId: string) {
+  'use server';
+  const { account, scope } = await requireAdmin('finance');
+  await resolveIssue(defaultDb(), { adminId: account.id, scope, issueId }).catch(() => {});
+  redirect(`/${locale}/admin/payouts#issues-h`);
+}
+
+export default async function Payouts({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ none?: string; done?: string; error?: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const { scope } = await requireAdmin('finance');
   const t = await getTranslations();
   const format = await getFormatter();
   const db = defaultDb();
-  const [batches, attention, markets] = await Promise.all([listBatches(db, scope), payoutsNeedingAttention(db, scope), marketSource().list()]);
+  const [batches, attention, markets, cbs, issues] = await Promise.all([listBatches(db, scope), payoutsNeedingAttention(db, scope), marketSource().list(), listChargebacks(db, scope), listIssues(db, scope)]);
   const batchMarkets = markets.filter((m) => m.id && (scope === 'all' || scope.includes(m.id)) && payoutFor(m).mode === 'batch_file');
   const byId = new Map(markets.map((m) => [m.id, m]));
   return (
     <Container className="max-w-[48rem] py-10">
       <h1 className="text-h1">{t('adminPayouts.title')}</h1>
       {(await searchParams).none ? <div className="mt-4"><Notice>{t('adminPayouts.nothingOwed')}</Notice></div> : null}
+      {(await searchParams).done ? <div className="mt-4"><Notice tone="success">{t('adminPayouts.done')}</Notice></div> : null}
+      {(await searchParams).error ? <div className="mt-4"><Notice tone="danger">{t.has(`adminPayouts.errors.${(await searchParams).error}`) ? t(`adminPayouts.errors.${(await searchParams).error}` as never) : t('common.error')}</Notice></div> : null}
 
       <section className="mt-8" aria-labelledby="b-h">
         <h2 id="b-h" className="text-h3">{t('adminPayouts.batches')}</h2>
@@ -79,6 +103,58 @@ export default async function Payouts({ params, searchParams }: { params: Promis
                 <li key={p.id} className="flex items-start justify-between gap-3 border-b border-line py-3 text-small">
                   <span className="flex flex-col"><span className="font-medium">{name ?? '—'} · <span className="tabular-nums">{m ? money(m, p.amountMinor) : ''}</span></span>{p.failureReason ? <span className="text-ink-3">{p.failureReason}</span> : null}</span>
                   <Badge>{t(`earnings.statuses.${p.status}`)}</Badge>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+      <section className="mt-10" aria-labelledby="cb-h">
+        <h2 id="cb-h" className="text-h3">{t('adminPayouts.chargebacks')}</h2>
+        <p className="mt-1 text-small text-ink-3">{t('adminPayouts.cbHelp')}</p>
+        {cbs.length === 0 ? <p className="mt-2 text-ink-2">{t('adminPayouts.noChargebacks')}</p> : (
+          <ul className="mt-2 border-t border-line" data-testid="chargebacks">
+            {cbs.map((c) => {
+              const m = byId.get(c.marketId);
+              return (
+                <li key={c.id} className="flex flex-col gap-2 border-b border-line py-4 text-small">
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="font-medium tabular-nums">{m ? money(m, c.amountMinor) : ''} · <Link className="underline" href={`/${locale}/${m?.slug}/errands/${c.errandId}`}>{c.errandId.slice(0, 8)}</Link></span>
+                    <Badge tone={c.status === 'open' ? 'accent' : 'neutral'}>{t(`adminPayouts.cbStatuses.${c.status}`)}</Badge>
+                  </span>
+                  {c.recoveredMinor && c.recoveredMinor > 0n && m ? <span className="text-ink-3">{t('adminPayouts.cbRecovered', { amount: money(m, c.recoveredMinor) })}</span> : null}
+                  {c.status === 'open' ? (
+                    <form action={settleChargeback.bind(null, locale, c.id)} className="flex flex-col gap-2">
+                      <Checkbox name="againstRunner" label={t('adminPayouts.cbAgainstRunner')} />
+                      <label className="flex flex-col gap-1 text-small">{t('adminPayouts.reason')}<Textarea name="note" maxLength={500} rows={2} /></label>
+                      <span className="flex flex-wrap gap-2">
+                        <SubmitButton variant="secondary" name="outcome" value="won">{t('adminPayouts.cbWon')}</SubmitButton>
+                        <SubmitButton variant="secondary" name="outcome" value="lost">{t('adminPayouts.cbLost')}</SubmitButton>
+                      </span>
+                    </form>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-10" aria-labelledby="issues-h">
+        <h2 id="issues-h" className="text-h3">{t('adminPayouts.issues')}</h2>
+        {issues.length === 0 ? <p className="mt-2 text-ink-2" data-testid="no-issues">{t('adminPayouts.noIssues')}</p> : (
+          <ul className="mt-2 border-t border-line" data-testid="issues">
+            {issues.map((i) => {
+              const m = byId.get(i.marketId);
+              const f = (d: Date) => format.dateTime(d, { dateStyle: 'medium', timeStyle: 'short', timeZone: m?.timezone });
+              return (
+                <li key={i.id} className="flex items-start justify-between gap-3 border-b border-line py-3 text-small">
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-medium">{t.has(`adminPayouts.issueKinds.${i.kind}`) ? t(`adminPayouts.issueKinds.${i.kind}` as never) : i.kind}</span>
+                    <span className="break-all text-ink-3">{m ? t(m.nameKey) : ''} · {i.subjectKey} · {JSON.stringify(i.detail)}</span>
+                    <span className="text-ink-3">{t('adminPayouts.issueSeen', { first: f(i.firstSeenAt), last: f(i.lastSeenAt) })}</span>
+                  </span>
+                  <form action={markIssue.bind(null, locale, i.id)}><SubmitButton variant="secondary">{t('adminPayouts.issueResolve')}</SubmitButton></form>
                 </li>
               );
             })}

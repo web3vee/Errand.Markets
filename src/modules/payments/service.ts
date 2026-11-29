@@ -9,7 +9,7 @@
  */
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/client';
-import { errands, marketFeeSchedules, markets, paymentIntents, providerWebhookEvents, refunds } from '../../../db/schema';
+import { errands, marketFeeSchedules, markets, paymentIntents, providerWebhookEvents, refunds, topupRequests } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import type { Money, PaymentEvent, PaymentProvider, ProviderContext, WebhookResult } from '@/providers/types';
 import { quote, type RoundingMode } from '../pricing/domain/quote';
@@ -17,6 +17,7 @@ import { recordEvent } from '../errands/service';
 import { cancellationSettled, escrowFunded, escrowReleased, freezeQuote, fullRefundInitiated, providerFee, refundSettled, thawQuote } from './domain/postings';
 import { balanceOf, post } from './ledger';
 import { applyPayoutOutcome } from './payouts';
+import { openChargeback } from './oversight';
 
 export class PaymentError extends Error {
   constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
@@ -67,7 +68,7 @@ export async function abandonIntent(db: Db, intentId: string, reason: string) {
 
 // ── Applying provider truth ──────────────────────────────────────────────────
 export type Funded = { errandId: string; marketId: string; customerId: string; runnerId: string | null; title: string };
-export type ApplyResult = { funded: Funded | null; refundIds: string[]; payout?: { id: string; runnerId: string; marketId: string; outcome: 'paid' | 'failed' | 'reversed' } };
+export type ApplyResult = { funded: Funded | null; refundIds: string[]; topup?: { errandId: string; marketId: string; runnerId: string | null; title: string; amountMinor: bigint }; payout?: { id: string; runnerId: string; marketId: string; outcome: 'paid' | 'failed' | 'reversed' } };
 
 /**
  * A payment succeeded (verified). Posts escrow_funded and moves the errand to `funded`. If the errand
@@ -85,6 +86,7 @@ export async function applyPaymentSucceeded(tx: Tx, ev: { intentId: string; prov
 
   await tx.update(paymentIntents).set({ status: 'succeeded', providerRef: ev.providerRef, succeededAt: now, providerFeeMinor: ev.fee?.amountMinor ?? null, failureReason: null })
     .where(eq(paymentIntents.id, intent.id));
+  if (intent.purpose === 'topup') return applyTopupPaid(tx, intent, e, received, matches, ev.fee, now);
   await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'escrow_funded', idempotencyKey: `escrow_funded:${intent.id}`,
     errandId: intent.errandId, paymentIntentId: intent.id, legs: escrowFunded({ errandId: intent.errandId, provider: intent.provider, amountMinor: received }) });
   if (ev.fee && ev.fee.amountMinor > 0n) {
@@ -134,6 +136,7 @@ export async function ingestPaymentWebhook(db: Db, input: {
       if (ev.type === 'payment.succeeded') { results.push(await applyPaymentSucceeded(tx, ev, now)); applied = true; }
       else if (ev.type === 'payment.failed') { await applyPaymentFailed(tx, ev); applied = true; }
       else if (ev.type === 'refund.succeeded' || ev.type === 'refund.failed') { await applyRefundOutcome(tx, ev, now); applied = true; }
+      else if (ev.type === 'chargeback.opened') { await openChargeback(tx, ev); applied = true; }
       else if (ev.type === 'payout.paid' || ev.type === 'payout.failed' || ev.type === 'payout.reversed') {
         const outcome = ev.type === 'payout.paid' ? 'paid' as const : ev.type === 'payout.failed' ? 'failed' as const : 'reversed' as const;
         const r = await applyPayoutOutcome(tx, { payoutId: ev.payoutId, outcome, providerRef: ev.providerRef, reason: ev.reason }, now);
@@ -169,11 +172,95 @@ const escrowHeld = (tx: Tx, e: { id: string; marketId: string; currency: string 
 export async function releaseEscrow(tx: Tx, e: ErrandRow, actorId: string | null) {
   const intent = await fundingIntent(tx, e.id);
   if (!intent) throw new PaymentError('not_funded');
-  const r = escrowReleased({ errandId: e.id, runnerId: e.runnerId!, quote: thawQuote(intent.quote), itemActualMinor: e.requiresPurchase ? e.itemActualMinor : null });
+  // Paid top-ups (Q17) add to the item money held, and so to what the Runner can be reimbursed.
+  const q = thawQuote(intent.quote);
+  const extra = await paidTopups(tx, e.id);
+  const quote = { ...q, customerTotalMinor: q.customerTotalMinor + extra, itemEstimateMinor: q.itemEstimateMinor + extra };
+  const r = escrowReleased({ errandId: e.id, runnerId: e.runnerId!, quote, itemActualMinor: e.requiresPurchase ? e.itemActualMinor : null });
   await post(tx, { marketId: e.marketId, currency: e.currency, kind: 'escrow_released', idempotencyKey: `escrow_released:${e.id}`, errandId: e.id,
     paymentIntentId: intent.id, createdBy: actorId, legs: r.legs, memo: { shortfallMinor: r.shortfallMinor.toString() } });
   const refundIds = r.refundMinor > 0n ? [await createRefund(tx, intent, r.refundMinor, 'unspent_items')] : [];
   return { refundIds, runnerMinor: r.runnerMinor, shortfallMinor: r.shortfallMinor };
+}
+
+// ── Item top-ups (Q17/Q18) ───────────────────────────────────────────────────
+async function paidTopups(tx: Tx, errandId: string) {
+  const rows = await tx.select({ amount: topupRequests.amountMinor }).from(topupRequests).where(and(eq(topupRequests.errandId, errandId), eq(topupRequests.status, 'paid')));
+  return rows.reduce((s, r) => s + r.amount, 0n);
+}
+
+async function applyTopupPaid(tx: Tx, intent: IntentRow, e: ErrandRow | undefined, received: bigint, matches: boolean, fee: Money | undefined, now: Date): Promise<ApplyResult> {
+  await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'topup_funded', idempotencyKey: `topup_funded:${intent.id}`,
+    errandId: intent.errandId, paymentIntentId: intent.id, legs: escrowFunded({ errandId: intent.errandId, provider: intent.provider, amountMinor: received }) });
+  if (fee && fee.amountMinor > 0n) {
+    await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'provider_fee', idempotencyKey: `provider_fee:${intent.id}`,
+      errandId: intent.errandId, paymentIntentId: intent.id, legs: providerFee({ provider: intent.provider, amountMinor: fee.amountMinor }) });
+  }
+  const [t] = await tx.select().from(topupRequests).where(eq(topupRequests.paymentIntentId, intent.id)).for('update');
+  if (t && t.status === 'approved' && matches && e?.status === 'in_progress') {
+    await tx.update(topupRequests).set({ status: 'paid', decidedAt: now }).where(eq(topupRequests.id, t.id));
+    await recordEvent(tx, e.id, e.status, e.status, 'topup_paid', 'provider', null, { topupId: t.id, amountMinor: received.toString() });
+    return { funded: null, refundIds: [], topup: { errandId: e.id, marketId: e.marketId, runnerId: e.runnerId, title: e.title, amountMinor: received } };
+  }
+  // The errand moved on, the request was withdrawn, or the amount is wrong: give it back.
+  if (t && (t.status === 'approved' || t.status === 'requested')) await tx.update(topupRequests).set({ status: 'cancelled', decidedAt: now }).where(eq(topupRequests.id, t.id));
+  return { funded: null, refundIds: [await refundAll(tx, intent, received, matches ? 'late_topup' : 'amount_mismatch')] };
+}
+
+/** Runner, before buying: "the items will cost more than the estimate; please add X". */
+export async function requestTopup(db: Db, runnerId: string, errandId: string, input: { amountMinor: bigint; note: string | null }) {
+  if (input.amountMinor <= 0n) throw new PaymentError('invalid_amount');
+  return asSystem(db, 'payments.requestTopup (assigned runner checked)', async (tx) => {
+    const [e] = await tx.select().from(errands).where(eq(errands.id, errandId)).for('update');
+    if (!e || e.runnerId !== runnerId) throw new PaymentError('not_found');
+    if (e.status !== 'in_progress' || !e.requiresPurchase) throw new PaymentError('wrong_status', { status: e.status });
+    const [open] = await tx.select({ id: topupRequests.id }).from(topupRequests).where(and(eq(topupRequests.errandId, e.id), inArray(topupRequests.status, ['requested', 'approved'])));
+    if (open) throw new PaymentError('topup_pending');
+    const id = uuidv7();
+    await tx.insert(topupRequests).values({ id, marketId: e.marketId, errandId: e.id, runnerId, amountMinor: input.amountMinor, currency: e.currency, note: input.note?.trim().slice(0, 300) || null });
+    await recordEvent(tx, e.id, e.status, e.status, 'topup_requested', 'runner', runnerId, { topupId: id, amountMinor: input.amountMinor.toString() });
+    return { topupId: id, errandId: e.id, marketId: e.marketId, customerId: e.customerId, runnerId, title: e.title };
+  });
+}
+
+/** Customer says no (Q18): the Runner buys what fits the budget after agreeing in chat, or the customer cancels. */
+export async function declineTopup(db: Db, customerId: string, topupId: string, now = new Date()) {
+  return asSystem(db, 'payments.declineTopup (owner checked)', async (tx) => {
+    const [t] = await tx.select().from(topupRequests).where(eq(topupRequests.id, topupId)).for('update');
+    const [e] = t ? await tx.select().from(errands).where(eq(errands.id, t.errandId)) : [];
+    if (!t || !e || e.customerId !== customerId) throw new PaymentError('not_found');
+    if (t.status !== 'requested' && t.status !== 'approved') throw new PaymentError('wrong_status');
+    await tx.update(topupRequests).set({ status: 'declined', decidedAt: now }).where(eq(topupRequests.id, t.id));
+    await tx.update(paymentIntents).set({ status: 'expired', failureReason: 'topup_declined' })
+      .where(and(eq(paymentIntents.errandId, e.id), eq(paymentIntents.purpose, 'topup'), inArray(paymentIntents.status, ['created', 'pending'])));
+    await recordEvent(tx, e.id, e.status, e.status, 'topup_declined', 'customer', customerId, { topupId: t.id });
+    return { errandId: e.id, marketId: e.marketId, customerId, runnerId: e.runnerId, title: e.title };
+  });
+}
+
+/** Customer approves: create (or resume) the top-up payment. The caller then opens checkout. */
+export async function beginTopupFunding(db: Db, input: { customerId: string; topupId: string; provider: string }) {
+  return asSystem(db, 'payments.beginTopup (owner checked)', async (tx) => {
+    const [t] = await tx.select().from(topupRequests).where(eq(topupRequests.id, input.topupId)).for('update');
+    const [e] = t ? await tx.select().from(errands).where(eq(errands.id, t.errandId)) : [];
+    if (!t || !e || e.customerId !== input.customerId) throw new PaymentError('not_found');
+    if (e.status !== 'in_progress' || (t.status !== 'requested' && t.status !== 'approved')) throw new PaymentError('wrong_status');
+    if (t.paymentIntentId) {
+      const [i] = await tx.select().from(paymentIntents).where(eq(paymentIntents.id, t.paymentIntentId));
+      if (i && (i.status === 'pending' || i.status === 'created') && i.checkoutUrl && i.provider === input.provider) return { intent: i, reuse: true };
+    }
+    const [intent] = await tx.insert(paymentIntents).values({
+      id: uuidv7(), marketId: e.marketId, errandId: e.id, customerId: e.customerId, purpose: 'topup', provider: input.provider,
+      amountMinor: t.amountMinor, currency: t.currency, quote: { topupId: t.id },
+    }).returning();
+    await tx.update(topupRequests).set({ status: 'approved', paymentIntentId: intent!.id }).where(eq(topupRequests.id, t.id));
+    return { intent: intent!, reuse: false };
+  });
+}
+
+/** Top-up requests on one errand (RLS: participants and admins). */
+export async function topupsForErrand(db: Db, claims: JwtClaims, errandId: string) {
+  return asUser(db, claims, (tx) => tx.select().from(topupRequests).where(eq(topupRequests.errandId, errandId)).orderBy(desc(topupRequests.createdAt)));
 }
 
 /** Customer cancels after paying (Q5): the fixed fee (if configured) to the Runner, the rest refunded. */
@@ -187,6 +274,19 @@ export async function settleCancellation(tx: Tx, e: ErrandRow, actorId: string) 
     paymentIntentId: intent.id, createdBy: actorId, legs: r.legs });
   const refundIds = r.refundMinor > 0n ? [await createRefund(tx, intent, r.refundMinor, 'customer_cancelled')] : [];
   return { refundIds, feeMinor: r.runnerMinor };
+}
+
+/** An errand expired while still holding the customer's money (reopened after its Runner backed out): refund it all. */
+export async function refundHeldOnExpiry(db: Db, errandIds: string[]) {
+  const out: string[] = [];
+  for (const id of errandIds) {
+    out.push(...await asSystem(db, 'payments.refundOnExpiry', async (tx) => {
+      const [e] = await tx.select().from(errands).where(eq(errands.id, id)).for('update');
+      if (!e || e.status !== 'expired') return [];
+      return (await escrowHeld(tx, e)) > 0n ? refundEscrow(tx, e, 'expired_unpaid_runner') : [];
+    }));
+  }
+  return out;
 }
 
 /** Everything held goes back (dispute refund). */
@@ -263,13 +363,13 @@ async function settleRefund(tx: Tx, refundId: string, now: Date) {
   await tx.update(refunds).set({ status: 'succeeded', settledAt: now, updatedAt: now }).where(eq(refunds.id, r.id));
   await post(tx, { marketId: r.marketId, currency: r.currency, kind: 'refund_settled', idempotencyKey: `refund_settled:${r.id}`, errandId: r.errandId,
     refundId: r.id, legs: refundSettled({ provider: r.provider, amountMinor: r.amountMinor }) });
-  // A cancelled errand becomes `refunded` once nothing is left to give back.
+  // A cancelled (or expired) errand becomes `refunded` once nothing is left to give back.
   const [e] = await tx.select().from(errands).where(eq(errands.id, r.errandId)).for('update');
-  if (e?.status === 'cancelled') {
+  if (e?.status === 'cancelled' || e?.status === 'expired') {
     const open = await tx.select({ id: refunds.id }).from(refunds).where(and(eq(refunds.errandId, e.id), inArray(refunds.status, ['requested', 'pending', 'manual_required', 'failed'])));
     if (!open.length) {
       await tx.update(errands).set({ status: 'refunded', version: e.version + 1 }).where(eq(errands.id, e.id));
-      await recordEvent(tx, e.id, 'cancelled', 'refunded', 'refund_settled', 'provider', null, { refundId: r.id });
+      await recordEvent(tx, e.id, e.status, 'refunded', 'refund_settled', 'provider', null, { refundId: r.id });
     }
   }
 }

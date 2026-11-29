@@ -12,9 +12,10 @@ describe('state machine', () => {
     expect(canTransition('open', 'funded')).toBe(false);
     expect(canTransition('completed_pending_confirmation', 'paid_out')).toBe(false);
   });
-  it('terminal states have no exits except cancelled → refunded', () => {
-    for (const s of ['paid_out', 'refunded', 'expired'] as const) expect(TRANSITIONS.filter(([f]) => f === s)).toEqual([]);
+  it('terminal states have no exits except → refunded (cancelled, or expired while still holding money)', () => {
+    for (const s of ['paid_out', 'refunded'] as const) expect(TRANSITIONS.filter(([f]) => f === s)).toEqual([]);
     expect(TRANSITIONS.filter(([f]) => f === 'cancelled')).toEqual([['cancelled', 'refunded']]);
+    expect(TRANSITIONS.filter(([f]) => f === 'expired')).toEqual([['expired', 'refunded']]);
   });
   it('only uses known statuses', () => {
     for (const [f, t] of TRANSITIONS) { expect(ERRAND_STATUSES).toContain(f); expect(ERRAND_STATUSES).toContain(t); }

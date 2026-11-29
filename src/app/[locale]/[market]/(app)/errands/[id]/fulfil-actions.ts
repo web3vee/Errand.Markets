@@ -8,11 +8,11 @@ import {
 } from '@/modules/errands/fulfilment';
 import { ErrandError } from '@/modules/errands/service';
 import { participantNames } from '@/modules/messaging/service';
-import { PaymentError } from '@/modules/payments/service';
+import { declineTopup, PaymentError, requestTopup } from '@/modules/payments/service';
 import { defaultDb, requireAccount } from '@/server/context';
-import { sendRefunds, startCheckout } from '@/server/payments';
+import { sendRefunds, startCheckout, startTopupCheckout } from '@/server/payments';
 import { payRunnerIfAutomated } from '@/server/payouts';
-import { onDispute, onFulfilment, onRated } from '@/server/workflows';
+import { onDispute, onFulfilment, onRated, onTopup } from '@/server/workflows';
 
 /**
  * Fulfilment steps on the errand page. Each one re-checks the actor and status inside the service
@@ -103,7 +103,7 @@ export async function withdrawAction(locale: string, slug: string, id: string) {
   const { account } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
   try {
     const f = await withdrawByRunner(defaultDb(), account.id, id);
-    await onFulfilment('withdrew', f, await names(f));
+    await onFulfilment(f.afterPayment ? 'withdrew_paid' : 'withdrew', f, await names(f));
   } catch (e) {
     if (!(e instanceof ErrandError)) throw e;
     redirect(errandPath({ locale, slug, id }, `?ferr=${encodeURIComponent(e.code)}`));
@@ -126,4 +126,44 @@ export async function rateAction(locale: string, slug: string, id: string, form:
     await onRated(f);
     return 'rated';
   });
+}
+
+// ── Item top-ups (Q17/Q18) ───────────────────────────────────────────────────
+export async function requestTopupAction(locale: string, slug: string, id: string, form: FormData) {
+  const { account, market } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
+  const amount = parseAmountToMinor(String(form.get('amount') ?? ''), market.currency.minorUnit, market.formatLocale);
+  let q = '?f=topup_requested';
+  try {
+    if (amount === null) throw new PaymentError('invalid_amount');
+    const r = await requestTopup(defaultDb(), account.id, id, { amountMinor: amount, note: String(form.get('note') ?? '') });
+    await onTopup('requested', { ...r, amountMinor: amount });
+  } catch (e) {
+    if (!(e instanceof PaymentError)) throw e;
+    q = `?ferr=${encodeURIComponent(e.code)}`;
+  }
+  redirect(errandPath({ locale, slug, id }, q));
+}
+
+export async function payTopupAction(locale: string, slug: string, id: string, topupId: string) {
+  const { account, market } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
+  let url: string;
+  try {
+    url = await startTopupCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164 }, topupId);
+  } catch (e) {
+    if (!(e instanceof PaymentError)) throw e;
+    redirect(errandPath({ locale, slug, id }, `?ferr=${encodeURIComponent(e.code)}`));
+  }
+  redirect(url);
+}
+
+export async function declineTopupAction(locale: string, slug: string, id: string, topupId: string) {
+  const { account } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
+  let q = '';
+  try {
+    await onTopup('declined', await declineTopup(defaultDb(), account.id, topupId));
+  } catch (e) {
+    if (!(e instanceof PaymentError)) throw e;
+    q = `?ferr=${encodeURIComponent(e.code)}`;
+  }
+  redirect(errandPath({ locale, slug, id }, q));
 }

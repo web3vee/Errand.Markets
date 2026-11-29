@@ -268,8 +268,8 @@ describe('cancel and withdraw before payment', () => {
 });
 
 describe('state machine parity still holds', () => {
-  it('no new transitions were added', async () => {
+  it('Stage 6 added exactly three: paid errands reopening (funded/in_progress → open) and expired → refunded', async () => {
     const rows = (await db().execute(sql`select count(*)::int as n from unnest(enum_range(null::errand_status)) f, unnest(enum_range(null::errand_status)) t where app.errand_transition_allowed(f, t)`)) as unknown as [{ n: number }];
-    expect(rows[0].n).toBe(20);
+    expect(rows[0].n).toBe(23);
   });
 });

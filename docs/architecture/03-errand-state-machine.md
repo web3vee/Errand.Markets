@@ -43,6 +43,9 @@ stateDiagram-v2
 
   confirmed --> paid_out: payout settled (NG transfer.success / VC batch marked paid)
   cancelled --> refunded: refund settles (only when funds were held)
+  funded --> open: Runner backs out after payment (Q6, money stays held)
+  in_progress --> open: Runner backs out (not after buying items)
+  expired --> refunded: expired while still holding money
 
   paid_out --> [*]
   refunded --> [*]

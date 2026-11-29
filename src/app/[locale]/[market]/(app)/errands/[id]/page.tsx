@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { currencySymbol } from '@/lib/money';
 import { parseMarketPhone } from '@/lib/phone';
 import { minorToInput } from '@/modules/errands/domain/amount';
-import { feeScheduleFor, getErrandForParticipant, stopAreas } from '@/modules/errands/service';
+import { feeScheduleFor, getErrandForParticipant, holdsPayment, stopAreas } from '@/modules/errands/service';
 import { PriceSummary, rateLabel } from '@/ui/pricing/price-summary';
 import { listErrandConversations, participantNames } from '@/modules/messaging/service';
 import { defaultDb, requireAccount } from '@/server/context';
@@ -15,7 +15,7 @@ import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
 import { fulfilmentMedia, hasRated, latestDispute, ratingsForErrand, ratingSummary } from '@/modules/errands/fulfilment';
 import { providerMode } from '@/providers/registry';
-import { paymentsForErrand } from '@/modules/payments/service';
+import { paymentsForErrand, topupsForErrand } from '@/modules/payments/service';
 import { quote } from '@/modules/pricing/domain/quote';
 import { editPriceAction, publishDraftAction } from './actions';
 import { FulfilmentPanel, ProofSection } from './fulfilment-panel';
@@ -71,6 +71,8 @@ export default async function ErrandDetail({ params, searchParams }: {
   const payTotal = money(market, quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode,
     errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor, fees, taxRules: [] }).customerTotalMinor);
   const cancelFee = fees.cancellationFeeMinor ? money(market, fees.cancellationFeeMinor) : null;
+  const topups = role && e.requiresPurchase ? (await topupsForErrand(db, session.claims, id)).map((x) => ({ id: x.id, status: x.status, amount: money(market, x.amountMinor), note: x.note })) : [];
+  const heldPayment = isCustomer && e.status === 'open' ? await holdsPayment(db, id) : false;
   const refundRows = isCustomer ? (await paymentsForErrand(db, session.claims, id)).refunds.map((r) => ({ id: r.id, amount: money(market, r.amountMinor), status: r.status })) : [];
 
   return (
@@ -98,14 +100,14 @@ export default async function ErrandDetail({ params, searchParams }: {
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
           dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
-          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} />
+          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} />
       ) : null}
 
       <dl className="mt-8 border-b border-line">
         <div className={row}>
           <dt className="text-small text-ink-3">{t('errands.price')}</dt>
           <dd className="mt-1 text-h2 tabular-nums" data-testid="errand-price">{money(market, e.priceMinor)}</dd>
-          {editable ? <dd><PriceForm action={editPriceAction.bind(null, locale, slug, id)} version={e.version} initial={minorToInput(e.priceMinor, market.currency.minorUnit, market.formatLocale)} symbol={currencySymbol(market.currency, market.formatLocale)} /></dd> : null}
+          {editable && !heldPayment ? <dd><PriceForm action={editPriceAction.bind(null, locale, slug, id)} version={e.version} initial={minorToInput(e.priceMinor, market.currency.minorUnit, market.formatLocale)} symbol={currencySymbol(market.currency, market.formatLocale)} /></dd> : null}
         </div>
         <div className={row}>
           <dt className="text-small text-ink-3">{t('errands.when')}</dt>

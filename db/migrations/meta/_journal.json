@@ -85,6 +85,20 @@
       "when": 1795913323059,
       "tag": "0011_payouts_security",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795957860880,
+      "tag": "0012_milestone3",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795957875471,
+      "tag": "0013_milestone3_security",
+      "breakpoints": true
     }
   ]
 }

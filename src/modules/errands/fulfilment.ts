@@ -10,12 +10,12 @@
  */
 import { and, asc, desc, eq, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/client';
-import { conversations, disputes, errands, marketFeeSchedules, media, offers, ratings } from '../../../db/schema';
+import { conversations, disputes, errands, marketFeeSchedules, media, offers, paymentIntents, ratings, runnerProfiles, topupRequests } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import {
   CANCELLABLE_BY_CUSTOMER, checkComplete, DISPUTABLE_STATUSES, DISPUTE_REASONS, partyOf, ratingWindowOpen, remindersDue, type DisputeReason, type Party,
 } from './domain/fulfilment';
-import { ErrandError, marketplaceConfig, recordEvent } from './service';
+import { ErrandError, holdsPayment, marketplaceConfig, recordEvent } from './service';
 import { refundEscrow, releaseEscrow, settleCancellation } from '../payments/service';
 
 type ErrandRow = typeof errands.$inferSelect;
@@ -24,6 +24,12 @@ async function lock(tx: Tx, errandId: string): Promise<ErrandRow> {
   const [e] = await tx.select().from(errands).where(eq(errands.id, errandId)).for('update');
   if (!e) throw new ErrandError('not_found');
   return e;
+}
+/** An errand leaving `in_progress` closes any unanswered top-up request (a payment arriving later is refunded). */
+async function closeOpenTopups(tx: Tx, errandId: string) {
+  await tx.update(topupRequests).set({ status: 'cancelled', decidedAt: new Date() }).where(and(eq(topupRequests.errandId, errandId), inArray(topupRequests.status, ['requested', 'approved'])));
+  await tx.update(paymentIntents).set({ status: 'expired', failureReason: 'topup_closed' })
+    .where(and(eq(paymentIntents.errandId, errandId), eq(paymentIntents.purpose, 'topup'), inArray(paymentIntents.status, ['created', 'pending'])));
 }
 function requireStatus(e: ErrandRow, ...allowed: ErrandRow['status'][]) {
   if (!allowed.includes(e.status)) throw new ErrandError('wrong_status', { status: e.status });
@@ -72,6 +78,7 @@ export async function completeErrand(db: Db, runnerId: string, errandId: string,
     const fees = await feeScheduleOf(tx, e);
     const autoReleaseAt = new Date(now.getTime() + fees.autoReleaseHours * 3_600_000);
     const itemActualMinor = e.requiresPurchase ? input.itemActualMinor : null;
+    await closeOpenTopups(tx, e.id);
     await tx.update(errands).set({ status: 'completed_pending_confirmation', completedAt: now, autoReleaseAt, itemActualMinor, remindersSent: 0, version: e.version + 1 })
       .where(eq(errands.id, e.id));
     await recordEvent(tx, e.id, 'in_progress', 'completed_pending_confirmation', 'completed', 'runner', runnerId, {
@@ -142,29 +149,70 @@ export async function cancelByCustomer(db: Db, customerId: string, errandId: str
     const e = await lock(tx, errandId);
     if (e.customerId !== customerId) throw new ErrandError('not_found');
     const paid = e.status === 'funded' || (e.status === 'in_progress' && !e.requiresPurchase);
+    const reopenedPaid = e.status === 'open' && (await holdsPayment(tx, e.id));
     if (!CANCELLABLE_BY_CUSTOMER.includes(e.status) && !paid) throw new ErrandError(DISPUTABLE_STATUSES.includes(e.status) ? 'cancel_after_payment' : 'wrong_status', { status: e.status });
     await tx.update(errands).set({ status: 'cancelled', cancelledAt: now, cancelledBy: customerId, cancelReasonCode: reasonCode ?? 'customer_cancelled', autoReleaseAt: null, version: e.version + 1 })
       .where(eq(errands.id, e.id));
-    const money = paid ? await settleCancellation(tx, e, customerId) : null;
+    // Reopened after the Runner backed out (Q6): nobody is doing it, so the customer gets everything back.
+    const money = paid ? await settleCancellation(tx, e, customerId)
+      : reopenedPaid ? { refundIds: await refundEscrow(tx, e, 'reopened_cancel'), feeMinor: 0n } : null;
     await recordEvent(tx, e.id, e.status, 'cancelled', 'cancelled', 'customer', customerId, { reason: reasonCode, ...(money ? { feeMinor: money.feeMinor.toString() } : {}) });
     await tx.update(conversations).set({ status: 'read_only' }).where(eq(conversations.errandId, e.id));
     return { ...summary(e), wasAccepted: e.status !== 'draft' && e.status !== 'open', refundIds: money?.refundIds ?? [], feeMinor: money?.feeMinor ?? 0n };
   });
 }
 
-/** The assigned Runner backs out before payment: the errand goes back to `open` for other Runners. */
+/**
+ * The assigned Runner backs out; the errand goes back to `open` for other Runners.
+ * Before payment it's free. After payment (Q6) the customer's money stays held, the Runner gets a strike
+ * (no money penalty), and the customer chooses: wait for another Runner, or cancel for a full refund.
+ * Once a Runner has started a SHOPPING errand they may have bought items, so they report a problem instead.
+ */
 export async function withdrawByRunner(db: Db, runnerId: string, errandId: string) {
   return asSystem(db, 'fulfilment.withdraw (assigned runner checked)', async (tx) => {
     const e = await lock(tx, errandId);
     if (e.runnerId !== runnerId) throw new ErrandError('not_found');
-    requireStatus(e, 'offer_accepted');
+    const paid = e.status === 'funded' || (e.status === 'in_progress' && !e.requiresPurchase);
+    if (e.status !== 'offer_accepted' && !paid) throw new ErrandError(e.status === 'in_progress' ? 'withdraw_after_purchase' : 'wrong_status', { status: e.status });
     if (e.acceptedOfferId) await tx.update(offers).set({ status: 'withdrawn' }).where(eq(offers.id, e.acceptedOfferId));
-    await tx.update(errands).set({ status: 'open', runnerId: null, acceptedOfferId: null, acceptedAt: null, version: e.version + 1 }).where(eq(errands.id, e.id));
-    await recordEvent(tx, e.id, 'offer_accepted', 'open', 'runner_withdrew', 'runner', runnerId);
+    const { fees } = await marketplaceConfig(tx, e.marketId);
+    // A reopened paid errand gets a fresh window to find a Runner.
+    const expiresAt = paid ? new Date(Date.now() + fees.errandDefaultExpiryHours * 3_600_000) : e.expiresAt;
+    await tx.update(errands).set({ status: 'open', runnerId: null, acceptedOfferId: null, acceptedAt: null, startedAt: null, expiresAt, version: e.version + 1 }).where(eq(errands.id, e.id));
+    await recordEvent(tx, e.id, e.status, 'open', 'runner_withdrew', 'runner', runnerId, { afterPayment: paid });
+    await closeOpenTopups(tx, e.id);
+    if (paid) await tx.update(runnerProfiles).set({ strikes: sql`${runnerProfiles.strikes} + 1` }).where(eq(runnerProfiles.userId, runnerId));
     // Other Runners' question threads reopen; the withdrawing Runner's thread closes.
     await tx.update(conversations).set({ status: 'open' }).where(and(eq(conversations.errandId, e.id), ne(conversations.runnerId, runnerId)));
     await tx.update(conversations).set({ status: 'read_only' }).where(and(eq(conversations.errandId, e.id), eq(conversations.runnerId, runnerId)));
-    return summary(e);
+    return { ...summary(e), afterPayment: paid };
+  });
+}
+
+/**
+ * Sweeper: an accepted errand the customer hasn't paid for within the fee schedule's window (30 min)
+ * goes back to `open` and the Runner is released. Unfinished checkouts are expired; a payment that
+ * still arrives later is refunded automatically (payments/service: late payment).
+ */
+export async function releaseUnpaidAcceptances(db: Db, now = new Date()) {
+  return asSystem(db, 'fulfilment.fundingTimeout sweeper', async (tx) => {
+    const rows = await tx.select({ id: errands.id, minutes: marketFeeSchedules.unfundedOfferTimeoutMinutes }).from(errands)
+      .innerJoin(marketFeeSchedules, eq(marketFeeSchedules.id, errands.feeScheduleId))
+      .where(eq(errands.status, 'offer_accepted')).for('update', { of: errands, skipLocked: true });
+    const out = [];
+    for (const r of rows) {
+      const e = await lock(tx, r.id);
+      if (e.status !== 'offer_accepted' || !e.acceptedAt || e.acceptedAt.getTime() + r.minutes * 60_000 > now.getTime()) continue;
+      if (await holdsPayment(tx, e.id)) continue; // paid: the webhook is about to fund it
+      if (e.acceptedOfferId) await tx.update(offers).set({ status: 'expired' }).where(eq(offers.id, e.acceptedOfferId));
+      await tx.update(paymentIntents).set({ status: 'expired', failureReason: 'funding_timeout' })
+        .where(and(eq(paymentIntents.errandId, e.id), inArray(paymentIntents.status, ['created', 'pending'])));
+      await tx.update(errands).set({ status: 'open', runnerId: null, acceptedOfferId: null, acceptedAt: null, version: e.version + 1 }).where(eq(errands.id, e.id));
+      await recordEvent(tx, e.id, 'offer_accepted', 'open', 'funding_timeout', 'system', null, { runnerId: e.runnerId });
+      await tx.update(conversations).set({ status: 'open' }).where(and(eq(conversations.errandId, e.id), ne(conversations.runnerId, e.runnerId!)));
+      out.push(summary(e));
+    }
+    return out;
   });
 }
 
@@ -178,6 +226,7 @@ export async function raiseDispute(db: Db, userId: string, errandId: string, inp
     if (!role) throw new ErrandError('not_found');
     requireStatus(e, ...DISPUTABLE_STATUSES);
     const id = uuidv7();
+    await closeOpenTopups(tx, e.id);
     await tx.insert(disputes).values({ id, marketId: e.marketId, errandId: e.id, raisedBy: userId, raisedRole: role, fromStatus: e.status, reasonCode: input.reasonCode, details });
     // Freeze: no auto-release while an admin looks at it. Funds (Stage 6) stay where they are.
     await tx.update(errands).set({ status: 'disputed', autoReleaseAt: null, version: e.version + 1 }).where(eq(errands.id, e.id));

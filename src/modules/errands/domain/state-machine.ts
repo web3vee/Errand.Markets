@@ -13,12 +13,12 @@ export const TRANSITIONS: readonly (readonly [ErrandStatus, ErrandStatus])[] = [
   ['draft', 'open'], ['draft', 'cancelled'],
   ['open', 'offer_accepted'], ['open', 'cancelled'], ['open', 'expired'],
   ['offer_accepted', 'funded'], ['offer_accepted', 'open'], ['offer_accepted', 'cancelled'],
-  ['funded', 'in_progress'], ['funded', 'cancelled'], ['funded', 'disputed'],
-  ['in_progress', 'completed_pending_confirmation'], ['in_progress', 'cancelled'], ['in_progress', 'disputed'],
+  ['funded', 'in_progress'], ['funded', 'cancelled'], ['funded', 'disputed'], ['funded', 'open'],
+  ['in_progress', 'completed_pending_confirmation'], ['in_progress', 'cancelled'], ['in_progress', 'disputed'], ['in_progress', 'open'],
   ['completed_pending_confirmation', 'confirmed'], ['completed_pending_confirmation', 'disputed'],
   ['disputed', 'confirmed'], ['disputed', 'refunded'],
   ['confirmed', 'paid_out'],
-  ['cancelled', 'refunded'],
+  ['cancelled', 'refunded'], ['expired', 'refunded'],
 ];
 
 export const canTransition = (from: ErrandStatus, to: ErrandStatus) => TRANSITIONS.some(([f, t]) => f === from && t === to);

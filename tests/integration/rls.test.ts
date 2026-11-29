@@ -88,7 +88,7 @@ describe('privilege allow-list', () => {
       'authenticated:market_fee_schedules:SELECT', 'authenticated:markets:SELECT', 'authenticated:media:SELECT', 'authenticated:messages:SELECT',
       'authenticated:notifications:SELECT', 'authenticated:offers:SELECT', 'authenticated:payment_intents:SELECT', 'authenticated:payouts:SELECT', 'authenticated:places:SELECT', 'authenticated:prohibited_items:SELECT',
       'authenticated:push_subscriptions:DELETE,SELECT', 'authenticated:ratings:SELECT', 'authenticated:refunds:SELECT', 'authenticated:reports:SELECT', 'authenticated:runner_profiles:SELECT', 'authenticated:runner_rules:SELECT',
-      'authenticated:runner_service_areas:DELETE,INSERT,SELECT', 'authenticated:service_areas:SELECT', 'authenticated:user_roles:SELECT', 'authenticated:users:SELECT',
+      'authenticated:runner_service_areas:DELETE,INSERT,SELECT', 'authenticated:service_areas:SELECT', 'authenticated:topup_requests:SELECT', 'authenticated:user_roles:SELECT', 'authenticated:users:SELECT',
     ]);
   });
 });

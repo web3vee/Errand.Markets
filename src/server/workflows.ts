@@ -2,7 +2,8 @@ import 'server-only';
 import { eq } from 'drizzle-orm';
 import { errands } from '../../db/schema';
 import { expireDueErrands, runnersForAreas, stopAreas, type acceptErrand, type reviewHeldErrand } from '@/modules/errands/service';
-import { autoReleaseDue, confirmRemindersDue } from '@/modules/errands/fulfilment';
+import { autoReleaseDue, confirmRemindersDue, releaseUnpaidAcceptances } from '@/modules/errands/fulfilment';
+import { refundHeldOnExpiry } from '@/modules/payments/service';
 import { notify, type NotificationType } from '@/modules/notifications/service';
 import { defaultDb, getMarketById } from './context';
 import { deliverNotification } from './deliver-notification';
@@ -39,6 +40,8 @@ export async function onAccepted(r: Awaited<ReturnType<typeof acceptErrand>>, ru
   const m = await getMarketById(r.marketId);
   await send([r.customerId], r.marketId, 'errand_accepted', { title: r.title, runner: runnerName, errandId: r.errandId, url: path(m?.slug, `/errands/${r.errandId}`) });
   await send(r.otherRunnerIds, r.marketId, 'errand_taken', { title: r.title, errandId: r.errandId, url: path(m?.slug, '/runner/errands') });
+  // Reopened after payment: the new Runner can start straight away.
+  if (r.prepaid) await onFulfilment('paid', { errandId: r.errandId, marketId: r.marketId, customerId: r.customerId, runnerId: r.runnerId, title: r.title }).catch(() => {});
 }
 
 export async function onMessage(m: { recipientId: string; marketId: string; conversationId: string; senderName: string; preview: string }) {
@@ -66,7 +69,7 @@ type Fulfilment = { errandId: string; marketId: string; customerId: string; runn
 const errandUrl = async (f: Fulfilment) => path((await getMarketById(f.marketId))?.slug, `/errands/${f.errandId}`);
 
 /** Each step tells the other party (and only them) what happened. */
-export async function onFulfilment(step: 'paid' | 'started' | 'completed' | 'confirmed' | 'cancelled' | 'withdrew', f: Fulfilment, names: { runner?: string; customer?: string } = {}) {
+export async function onFulfilment(step: 'paid' | 'started' | 'completed' | 'confirmed' | 'cancelled' | 'withdrew' | 'withdrew_paid', f: Fulfilment, names: { runner?: string; customer?: string } = {}) {
   const url = await errandUrl(f);
   const base = { title: f.title, errandId: f.errandId, url, runner: names.runner ?? '', customer: names.customer ?? '' };
   if (step === 'paid' && f.runnerId) await send([f.runnerId], f.marketId, 'errand_paid', base);
@@ -74,10 +77,20 @@ export async function onFulfilment(step: 'paid' | 'started' | 'completed' | 'con
   if (step === 'completed') await send([f.customerId], f.marketId, 'errand_completed', base);
   if (step === 'confirmed' && f.runnerId) await send([f.runnerId], f.marketId, 'errand_confirmed', base);
   if (step === 'cancelled' && f.runnerId) await send([f.runnerId], f.marketId, 'errand_cancelled', base);
-  if (step === 'withdrew') {
-    await send([f.customerId], f.marketId, 'runner_withdrew', base);
+  if (step === 'withdrew' || step === 'withdrew_paid') {
+    await send([f.customerId], f.marketId, step === 'withdrew_paid' ? 'runner_withdrew_paid' : 'runner_withdrew', base);
     await onErrandPublished(f.errandId); // tell other Runners it's open again
   }
+}
+
+/** Top-ups (Q17/Q18): requested → customer; declined / paid → Runner. */
+export async function onTopup(step: 'requested' | 'declined' | 'paid', f: { errandId: string; marketId: string; customerId?: string; runnerId: string | null; title: string; amountMinor?: bigint }) {
+  const m = await getMarketById(f.marketId);
+  const url = path(m?.slug, `/errands/${f.errandId}`);
+  const amount = f.amountMinor !== undefined && m ? (await import('@/lib/money')).formatMoney(f.amountMinor, m.currency, m.formatLocale) : '';
+  if (step === 'requested' && f.customerId) await send([f.customerId], f.marketId, 'topup_requested', { title: f.title, errandId: f.errandId, amount, url });
+  if (step === 'declined' && f.runnerId) await send([f.runnerId], f.marketId, 'topup_declined', { title: f.title, errandId: f.errandId, url });
+  if (step === 'paid' && f.runnerId) await send([f.runnerId], f.marketId, 'topup_paid', { title: f.title, errandId: f.errandId, amount, url });
 }
 
 export async function onDispute(f: Fulfilment & { raisedRole: 'customer' | 'runner' }) {
@@ -101,8 +114,17 @@ export async function sweep(now = new Date()) {
     const m = await getMarketById(e.marketId);
     await send([e.customerId], e.marketId, 'errand_expired', { title: e.title, errandId: e.id, url: path(m?.slug, `/errands/${e.id}`) });
   }
-  const released = await autoReleaseDue(db, now);
+  // Expired while still holding money (reopened after a paid back-out): refund it.
   const { retryRefunds, sendRefunds } = await import('./payments');
+  await sendRefunds(await refundHeldOnExpiry(db, expired.map((e) => e.id)));
+  // Accepted but not paid in time: release the Runner (Q15, 30 min).
+  for (const f of await releaseUnpaidAcceptances(db, now)) {
+    const url = await errandUrl(f);
+    await send([f.customerId], f.marketId, 'funding_timeout_customer', { title: f.title, errandId: f.errandId, url });
+    if (f.runnerId) await send([f.runnerId], f.marketId, 'funding_timeout_runner', { title: f.title, errandId: f.errandId, url: path((await getMarketById(f.marketId))?.slug, '/runner/jobs') });
+    await onErrandPublished(f.errandId);
+  }
+  const released = await autoReleaseDue(db, now);
   const { payRunnerIfAutomated, payoutSweep } = await import('./payouts');
   for (const f of released) {
     await sendRefunds(f.refundIds);
@@ -117,7 +139,9 @@ export async function sweep(now = new Date()) {
   }
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, refundsRetried, ...payoutsDone };
+  const { reconcileSweep } = await import('./oversight');
+  const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, refundsRetried, ...payoutsDone, ...recon };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));

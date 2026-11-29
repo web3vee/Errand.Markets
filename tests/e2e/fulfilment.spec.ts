@@ -246,3 +246,43 @@ test('payouts VC: batch approved by two finance admins, file made, marked paid',
   await runner.reload();
   await expect(runner.getByTestId('payout-history')).toContainText('Paid');
 });
+
+test('top-up: Runner asks for more item money, customer pays it — VC shopping', async ({ browser }) => {
+  const { customer, runner, errandUrl } = await acceptedErrand(browser, 'vc', { purchase: true });
+  await pay(customer, errandUrl, 'EC$36.25');
+  await runner.goto(errandUrl);
+  await runner.getByRole('button', { name: 'Start errand' }).click();
+  await expect(runner.getByTestId('errand-status')).toHaveAttribute('data-status', 'in_progress');
+  await runner.locator('summary', { hasText: 'Items cost more than the estimate?' }).click();
+  await runner.getByLabel(/Extra needed/).fill('4');
+  await runner.getByLabel(/What changed/).fill('Bread went up');
+  await runner.getByRole('button', { name: 'Ask the customer' }).click();
+  await expect(runner.getByText('Waiting for the customer to approve EC$4.00 extra.')).toBeVisible();
+
+  await customer.goto(errandUrl);
+  await expect(customer.getByTestId('topup-request')).toContainText('Bread went up');
+  await customer.getByRole('button', { name: 'Pay EC$4.00 extra' }).click();
+  await expect(customer.getByTestId('checkout-amount')).toHaveText('EC$4.00');
+  await customer.getByRole('button', { name: 'Pay EC$4.00' }).click();
+  await expect(customer.getByText('You added EC$4.00 for items.')).toBeVisible();
+  await runner.reload();
+  await expect(runner.getByText('The customer added EC$4.00 for items.')).toBeVisible();
+});
+
+test('Runner backs out after payment: money stays held, customer cancels for a full refund — NG', async ({ browser }) => {
+  const { customer, runner, errandUrl } = await acceptedErrand(browser, 'ng');
+  await pay(customer, errandUrl, '₦2,625.00');
+  await runner.goto(errandUrl);
+  await runner.locator('summary', { hasText: "I can't do this errand" }).click();
+  await expect(runner.getByText(/counts as a strike/)).toBeVisible();
+  await runner.getByRole('button', { name: "I can't do this errand" }).click();
+  await expect(runner.getByText('The errand is open to other Runners again.')).toBeVisible();
+  await customer.goto(errandUrl);
+  await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'open');
+  await expect(customer.getByText(/Your payment is safe/)).toBeVisible();
+  await customer.locator('summary', { hasText: 'Cancel errand' }).click();
+  await expect(customer.getByText('Nobody is doing this errand right now, so you get a full refund.')).toBeVisible();
+  await customer.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'refunded');
+  await expect(customer.getByTestId('refunds')).toContainText('₦2,625.00');
+});

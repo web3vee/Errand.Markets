@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { char, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { char, integer, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { appRole, availability, kycVerificationStatus, roleStatus, runnerKycStatus, userStatus, vehicleType } from './enums';
 import { markets, serviceAreas } from './markets';
 
@@ -59,6 +59,8 @@ export const runnerProfiles = pgTable(
     marketId: uuid('market_id').notNull().references(() => markets.id),
     kycStatus: runnerKycStatus('kyc_status').notNull().default('not_started'),
     kycApprovedAt: timestamp('kyc_approved_at', { withTimezone: true }),
+    /** Stage 6 (Q6): times this Runner backed out after the customer had paid. No money penalty. */
+    strikes: integer('strikes').notNull().default(0),
     availability: availability('availability').notNull().default('offline'),
     vehicle: vehicleType('vehicle').notNull().default('none'),
     bio: text('bio'),

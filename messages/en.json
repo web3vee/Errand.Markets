@@ -534,6 +534,30 @@
     "payout_failed": {
       "title": "Payout didn't go through",
       "body": "We couldn't pay {amount} to your bank account. Check your bank details in Earnings."
+    },
+    "runner_withdrew_paid": {
+      "title": "Your Runner backed out",
+      "body": "The Runner can't do “{title}”. Your payment is safe: we're finding another Runner, or you can cancel for a full refund."
+    },
+    "funding_timeout_customer": {
+      "title": "Payment window ended",
+      "body": "“{title}” wasn't paid in time, so it's open to Runners again."
+    },
+    "funding_timeout_runner": {
+      "title": "Errand released",
+      "body": "The customer didn't pay for “{title}” in time, so you've been released from it."
+    },
+    "topup_requested": {
+      "title": "Your Runner needs more for items",
+      "body": "The items for “{title}” cost more than the estimate. Please approve {amount} extra, or decline."
+    },
+    "topup_declined": {
+      "title": "Top-up declined",
+      "body": "The customer declined the extra item money for “{title}”. Agree in chat what to buy within the budget."
+    },
+    "topup_paid": {
+      "title": "Top-up paid",
+      "body": "The customer added {amount} for items on “{title}”. You can buy them now."
     }
   },
   "errandStatus": {
@@ -684,7 +708,13 @@
       "dispute_resolved": "Problem resolved",
       "payment_refunded_unused": "Payment refunded (errand had moved on)",
       "refund_settled": "Refund completed",
-      "paid_out": "Runner paid"
+      "paid_out": "Runner paid",
+      "funding_timeout": "Not paid in time — reopened",
+      "topup_requested": "More item money requested",
+      "topup_declined": "Top-up declined",
+      "topup_paid": "Top-up paid",
+      "chargeback_opened": "Card payment disputed with the bank",
+      "chargeback_lost": "Chargeback lost — customer refunded by their bank"
     },
     "contact": "Contact"
   },
@@ -856,7 +886,8 @@
       "unreachable": "Couldn't reach the other person",
       "wrong_location": "Wrong or unsafe location",
       "safety": "Safety concern",
-      "other": "Something else"
+      "other": "Something else",
+      "chargeback": "Card payment disputed with the bank"
     },
     "rateTitle": "Rate {name}",
     "rateLead": "Ratings stay hidden until you've both rated, or until {time}.",
@@ -886,7 +917,11 @@
       "already_paid": "This errand is already paid.",
       "checkout_failed": "We couldn't open the payment page. Please try again.",
       "payment_pending": "We haven't received your payment yet. If you paid, it will show up here shortly.",
-      "payment_failed": "The payment didn't go through. You can try again."
+      "payment_failed": "The payment didn't go through. You can try again.",
+      "withdraw_after_purchase": "You've started a shopping errand and may have bought items. Report a problem instead.",
+      "price_locked": "The price can't change after you've paid.",
+      "topup_pending": "You've already asked. Wait for the customer's answer.",
+      "invalid_amount": "Enter an amount above zero."
     },
     "panelLabel": "Next steps",
     "pay": "Pay {amount}",
@@ -901,7 +936,24 @@
       "succeeded": "Refunded",
       "failed": "Delayed — our team is on it",
       "manual_required": "Being processed by our team"
-    }
+    },
+    "withdrawPaidHelp": "The customer has paid. It goes back to other Runners and counts as a strike on your account (no money penalty).",
+    "reopenedPaid": "Your Runner backed out. Your payment is safe and we're looking for another Runner. You can also cancel for a full refund.",
+    "cancelReopenedHelp": "Nobody is doing this errand right now, so you get a full refund.",
+    "topupTitle": "Items cost more than the estimate?",
+    "topupLead": "Ask the customer to add money before you buy. They pay it like the original payment.",
+    "topupAmount": "Extra needed",
+    "topupNote": "What changed? (optional)",
+    "topupSubmit": "Ask the customer",
+    "topupWaiting": "Waiting for the customer to approve {amount} extra.",
+    "topupDeclinedRunner": "The customer declined the extra {amount}. Agree in chat what to buy within the budget.",
+    "topupPaidRunner": "The customer added {amount} for items.",
+    "topupAsk": "Your Runner says the items cost {amount} more than the estimate.",
+    "topupPay": "Pay {amount} extra",
+    "topupDecline": "Decline",
+    "topupDeclineHelp": "If you decline, agree with your Runner in chat what to buy within the budget, or cancel.",
+    "topupPaidCustomer": "You added {amount} for items.",
+    "topupDeclinedCustomer": "You declined the extra {amount}."
   },
   "adminDisputes": {
     "nav": "Disputes",
@@ -1037,7 +1089,36 @@
       "wrong_status": "That isn't possible at this stage.",
       "same_approver": "You already approved. A different finance admin must give the second approval.",
       "out_of_scope": "This batch is outside your markets.",
-      "not_found": "Not found."
+      "not_found": "Not found.",
+      "already_resolved": "Already settled.",
+      "unknown_payment": "Payment not found."
+    },
+    "chargebacks": "Chargebacks",
+    "noChargebacks": "No chargebacks.",
+    "cbLine": "{amount} · {status}",
+    "cbStatuses": {
+      "open": "Open",
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "cbWon": "We won",
+    "cbLost": "We lost",
+    "cbAgainstRunner": "The Runner was at fault (recover from their unpaid earnings)",
+    "cbRecovered": "Recovered from Runner: {amount}",
+    "cbHelp": "Settle once the payment provider has decided. A lost chargeback is taken first from money the errand still holds.",
+    "issues": "Reconciliation",
+    "noIssues": "Everything reconciles.",
+    "issueResolve": "Mark handled",
+    "issueSeen": "First seen {first} · last seen {last}",
+    "issueKinds": {
+      "trial_balance": "The books don't balance",
+      "escrow_left": "A finished errand still holds money",
+      "payouts_in_transit": "Payouts in transit don't match the ledger",
+      "refund_stuck": "Refund not completed after 24 hours",
+      "payout_stuck": "Transfer still processing after 24 hours",
+      "provider_payment_unrecorded": "Provider has a payment we didn't record",
+      "amount_mismatch": "Amount differs from the provider",
+      "payment_missing_at_provider": "We recorded a payment the provider doesn't list"
     }
   }
 }
