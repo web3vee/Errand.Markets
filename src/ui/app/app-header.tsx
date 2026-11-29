@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { hasActiveRole } from '@/modules/identity/domain/policy';
+import { adminScope, hasActiveRole, type AdminPermission } from '@/modules/identity/domain/policy';
 import type { Account } from '@/modules/identity/service';
 import { Logo } from '@/ui/brand/logo';
 import { Container } from '@/ui/primitives/container';
@@ -14,7 +14,8 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
 }) {
   const t = await getTranslations();
   const base = `/${locale}/${marketSlug}`;
-  const isAdmin = account ? hasActiveRole(account.roles, 'admin') : false;
+  const can = (p: AdminPermission) => { if (!account) return false; const s = adminScope(account.roles, account.adminGrants, p); return s === 'all' || s.length > 0; };
+  const isOps = can('ops'), isFinance = can('finance');
   const isRunner = account ? hasActiveRole(account.roles, 'runner') : false;
   const link = 'inline-flex min-h-11 items-center rounded-md px-3 text-small font-medium text-ink-2 hover:bg-sunken hover:text-ink';
   const approved = account?.runner?.kycStatus === 'approved';
@@ -22,11 +23,12 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
   const links: { href: string; label: string; aria?: string; badge?: React.ReactNode }[] = account ? [
     { href: `${base}/errands`, label: t('nav.myErrands') },
     ...(isRunner ? [{ href: `${base}/${approved ? 'runner/errands' : 'runner/verify'}`, label: t('nav.findErrands') }] : []),
-    ...(isRunner && approved ? [{ href: `${base}/runner/jobs`, label: t('nav.myJobs') }] : []),
+    ...(isRunner && approved ? [{ href: `${base}/runner/jobs`, label: t('nav.myJobs') }, { href: `${base}/runner/earnings`, label: t('earnings.nav') }] : []),
     { href: `${base}/messages`, label: t('nav.messages') },
     { href: `${base}/notifications`, label: t('nav.notifications'), aria: unread ? t('nav.notificationsCount', { count: unread }) : undefined, badge },
     { href: `${base}/account`, label: t('nav.account') },
-    ...(isAdmin ? [{ href: `/${locale}/admin/runners`, label: t('nav.admin') }, { href: `/${locale}/admin/errands`, label: t('adminErrands.nav') }, { href: `/${locale}/admin/disputes`, label: t('adminDisputes.nav') }] : []),
+    ...(isOps ? [{ href: `/${locale}/admin/runners`, label: t('nav.admin') }, { href: `/${locale}/admin/errands`, label: t('adminErrands.nav') }, { href: `/${locale}/admin/disputes`, label: t('adminDisputes.nav') }] : []),
+    ...(isFinance ? [{ href: `/${locale}/admin/payouts`, label: t('adminPayouts.nav') }] : []),
   ] : [];
   return (
     <header className="border-b border-line">

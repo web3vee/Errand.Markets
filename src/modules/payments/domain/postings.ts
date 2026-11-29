@@ -105,3 +105,28 @@ export const thawQuote = (j: unknown): FrozenQuote => {
     taxTotalMinor: BigInt(o.taxTotalMinor!), itemEstimateMinor: BigInt(o.itemEstimateMinor!),
   };
 };
+
+// ── Payouts ──────────────────────────────────────────────────────────────────
+/** Where money leaves from: the provider balance (automated transfers) or the platform bank account (bank file). */
+export type PayoutSource = { type: 'provider'; key: string } | { type: 'bank' };
+const sourceLeg = (s: PayoutSource, amountMinor: bigint) =>
+  s.type === 'provider' ? C('provider_clearing', { type: 'provider', key: s.key }, amountMinor) : C('bank_operating', platform, amountMinor);
+
+/** Runner's earnings are committed to a payout (no longer available for another). */
+export const payoutInitiated = (p: { runnerId: string; amountMinor: bigint }) =>
+  balanced([D('runner_payable', { type: 'user', id: p.runnerId }, p.amountMinor), C('payouts_in_transit', platform, p.amountMinor)]);
+
+/** The bank/provider confirmed the money reached the Runner. */
+export const payoutSettled = (p: { amountMinor: bigint; source: PayoutSource }) =>
+  balanced([D('payouts_in_transit', platform, p.amountMinor), sourceLeg(p.source, p.amountMinor)]);
+
+/** The transfer failed: the money is the Runner's to be paid again. */
+export const payoutFailed = (p: { runnerId: string; amountMinor: bigint }) =>
+  balanced([D('payouts_in_transit', platform, p.amountMinor), C('runner_payable', { type: 'user', id: p.runnerId }, p.amountMinor)]);
+
+/** A paid transfer came back (e.g. Paystack transfer.reversed): money is back with us and owed to the Runner again. */
+export const payoutReversed = (p: { runnerId: string; amountMinor: bigint; source: PayoutSource }) =>
+  balanced([
+    p.source.type === 'provider' ? D('provider_clearing', { type: 'provider', key: p.source.key }, p.amountMinor) : D('bank_operating', platform, p.amountMinor),
+    C('runner_payable', { type: 'user', id: p.runnerId }, p.amountMinor),
+  ]);

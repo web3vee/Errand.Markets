@@ -1,7 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { getMarketById, requireAdmin } from '@/server/context';
+import { getMarketById, requireAnyAdmin } from '@/server/context';
 import { AppHeader } from '@/ui/app/app-header';
 import { authMode } from '@/server/auth';
 
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function AdminLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { account } = await requireAdmin('ops');
+  const { account } = await requireAnyAdmin();
   const own = await getMarketById(account.marketId);
   const t = await getTranslations();
   const messages = (await getMessages()) as Record<string, unknown>;

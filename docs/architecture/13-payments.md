@@ -1,4 +1,4 @@
-# 13 — Payments, escrow and refunds (as built in Stage 6, milestone 1)
+# 13 — Payments, escrow, refunds and payouts (as built in Stage 6, milestones 1–2)
 
 The design is in [04](./04-payments-and-ledger.md). This page records what milestone 1 built, what it deliberately left for later, and what has to happen before real money moves.
 
@@ -63,15 +63,39 @@ Paystack needs an email for every payment, but we sign people in by phone. We se
 - **Q4a:** the service fee applies to the errand price only.
 - **Q3:** Saint Vincent is card only.
 
+## Payouts (milestone 2)
+
+A Runner's money is the balance of their `runner_payable` ledger account (`/runner/earnings`). A payout commits **all of it** and records which errands it covers (`payout_items`), so nothing is paid twice. There's only ever one payout in flight per Runner.
+
+| Ledger | When |
+|---|---|
+| `payout_initiated`: Runner payable → payouts in transit | payout created |
+| `payout_settled`: in transit → provider balance (NG) or platform bank account (VC) | provider/bank confirms |
+| `payout_failed`: in transit → Runner payable | transfer failed or batch cancelled; the money is paid again next time |
+| `payout_reversed`: provider/bank → Runner payable | a paid transfer came back (Paystack `transfer.reversed`) |
+
+Confirmed errands covered by a settled payout move to `paid_out`.
+
+**Nigeria — automated (Q9: per errand on confirmation).**
+1. The Runner picks a bank and enters a 10-digit account number.
+2. The bank returns the account name (name enquiry), and we register a Paystack transfer recipient.
+3. After each confirmation, auto-release, dispute release or cancellation fee, everything owed is sent as one transfer.
+4. Results arrive on the same Paystack webhook (`transfer.success` / `failed` / `reversed`). The sweeper retries Runners who are still owed.
+
+**Saint Vincent — bank file, twice weekly, four-eyes (Q9).**
+1. The sweeper builds a draft batch on **Monday and Thursday from 09:00** market time. A finance admin can also create one by hand.
+2. Two **different** people approve: two admins for a scheduled batch; for a hand-made one, the creator's action counts as the first approval and a second admin completes it. Postgres enforces this too.
+3. A finance admin makes the bank file. It's stored privately, its SHA-256 is recorded, and it can be downloaded by finance admins of that market only.
+4. The admin uploads the file in the bank portal and marks the batch submitted.
+5. The admin marks each line paid or failed. A batch can be cancelled until it's submitted.
+6. The file format `generic_csv_v1` is a **placeholder** until Scotiabank's bulk-payment spec arrives. Cells that could run as spreadsheet formulas are neutralised.
+
+**Bank details.** Account numbers are encrypted with AES-256-GCM (`FIELD_ENCRYPTION_KEY`); only the last 4 digits are readable. Clients have no database access to bank details or batches. Runners can read only their own payouts.
+
+**Admin area.** Any admin can enter `/admin`, and each page checks its own permission: Runner review, held errands and disputes need `ops`; payouts need `finance`. The menu shows only what an admin may use. (Before this, the admin area required `ops`, which would have locked out finance-only admins.)
+
 ## Left for later milestones
 
-- **Milestone 2 — payouts:**
-  - Runner bank accounts;
-  - Nigeria: Paystack Transfers on confirmation;
-  - Saint Vincent: twice-weekly batches with four-eyes approval;
-  - `confirmed → paid_out`.
-
-  Until then, `runner_payable` accumulates.
 - **Milestone 3:**
   - **Item top-ups (Q17/Q18).** Until then, a Runner who spends more than the estimate is reimbursed up to the estimate, and the shortfall is recorded on the release (`memo.shortfallMinor`).
   - **Runner cancels after payment (Q6).** Needs a "reopen a paid errand" transition; until then the Runner reports a problem.
@@ -83,7 +107,10 @@ Paystack needs an email for every payment, but we sign people in by phone. We se
 
 ## Before real money (go-live checklist)
 
-1. Paystack: test-mode keys in a staging environment; run a real checkout, webhook and refund; confirm the refund webhook fields.
+1. Paystack: test-mode keys in a staging environment. Run a real checkout, webhook, refund and transfer, and confirm the refund webhook fields. Transfers need OTP disabled on the Paystack account.
 2. Set the Paystack webhook URL to `/api/webhooks/paystack/ng`, and add Paystack's source IPs as a second check.
 3. Decide and set the cancellation fee per market.
 4. Point `PAYSTACK_CUSTOMER_EMAIL_DOMAIN_NG` at a domain that discards mail.
+5. Set a strong `FIELD_ENCRYPTION_KEY` (32 random bytes, base64) and keep it safe. Losing it makes saved bank numbers unreadable.
+6. Get Scotiabank's bulk-payment file spec and replace `generic_csv_v1`.
+7. Give at least two people the `finance` permission for Saint Vincent.

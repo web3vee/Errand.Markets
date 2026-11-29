@@ -7,16 +7,19 @@ import { SandboxSms } from './sms/sandbox';
 import { TermiiSms } from './sms/termii';
 import { TwilioSms } from './sms/twilio';
 import { PaystackPayments } from './payments/paystack';
+import { BankBatchPayouts } from './payouts/bank-batch';
+import { PaystackTransfers } from './payouts/paystack-transfers';
+import { SandboxTransfers } from './payouts/sandbox';
 import { SandboxPayments } from './payments/sandbox';
 import { SandboxPush, WebPushProvider } from './push/web-push';
 import { LocalObjectStore } from './storage/local';
 import { SupabaseObjectStore } from './storage/supabase';
-import type { KycProvider, ObjectStore, PaymentProvider, ProviderContext, ProviderMode, PushProvider, SmsProvider } from './types';
+import type { KycProvider, ObjectStore, PaymentProvider, PayoutProvider, ProviderContext, ProviderMode, PushProvider, SmsProvider } from './types';
 
 type MarketLike = {
   id: string | null; code: string; slug: string; timezone: string; formatLocale: string;
   currency: { code: string; minorUnit: number };
-  providers: { sms: string; kyc: string; payment: string };
+  providers: { sms: string; kyc: string; payment: string; payout: string };
 };
 type Deps = {
   writeOutbox: (m: { to: string; body: string; marketCode: string }) => Promise<number>;
@@ -109,6 +112,21 @@ export function paymentFor(m: MarketLike, deps: Deps): PaymentProvider {
     }
     default:
       throw new ProviderUnavailableError(`Payment provider "${m.providers.payment}" for ${m.code} isn't available yet`);
+  }
+}
+
+/** Payouts: bank batch files need no credentials (same in sandbox); automated transfers use the sandbox simulator in sandbox mode. */
+export function payoutFor(m: MarketLike): PayoutProvider {
+  const sandbox = providerMode(m.code) === 'sandbox';
+  if (m.providers.payout === 'bank_batch') return new BankBatchPayouts(sandbox);
+  if (sandbox) return new SandboxTransfers();
+  switch (m.providers.payout) {
+    case 'paystack_transfers': {
+      const c = creds('PAYSTACK', m.code, { SECRET_KEY: z.string().startsWith('sk_') });
+      return new PaystackTransfers({ secretKey: c.SECRET_KEY });
+    }
+    default:
+      throw new ProviderUnavailableError(`Payout provider "${m.providers.payout}" for ${m.code} isn't available yet`);
   }
 }
 

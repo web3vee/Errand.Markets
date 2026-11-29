@@ -519,6 +519,14 @@
     "rating_received": {
       "title": "Vous avez été évalué",
       "body": "Évaluez aussi « {title} », et vous verrez chacun la note de l’autre."
+    },
+    "payout_paid": {
+      "title": "Vous avez été payé",
+      "body": "{amount} est en route vers votre compte bancaire se terminant par {last4}."
+    },
+    "payout_failed": {
+      "title": "Le versement n’a pas abouti",
+      "body": "Nous n’avons pas pu verser {amount} sur votre compte bancaire. Vérifiez vos coordonnées bancaires dans Gains."
     }
   },
   "errandStatus": {
@@ -668,7 +676,8 @@
       "dispute_raised": "Problème signalé",
       "dispute_resolved": "Problème résolu",
       "payment_refunded_unused": "Paiement remboursé (la mission avait évolué)",
-      "refund_settled": "Remboursement effectué"
+      "refund_settled": "Remboursement effectué",
+      "paid_out": "Runner payé"
     },
     "contact": "Contact"
   },
@@ -936,6 +945,93 @@
     "returning": "Vérification de votre paiement…",
     "notFound": "Paiement introuvable.",
     "back": "Retour à la mission"
+  },
+  "earnings": {
+    "title": "Gains",
+    "available": "Prêt à être versé",
+    "inTransit": "En route",
+    "history": "Versements",
+    "empty": "Aucun versement pour le moment.",
+    "howNG": "Vous êtes payé automatiquement sur votre compte bancaire dès qu’un client confirme une mission.",
+    "howVC": "Les versements arrivent sur votre compte bancaire deux fois par semaine (lundi et jeudi), après validation par notre équipe financière.",
+    "accountTitle": "Compte bancaire",
+    "noAccount": "Ajoutez un compte bancaire pour être payé.",
+    "accountLine": "{bank} · {name} · se terminant par {last4}",
+    "verified": "Nom vérifié auprès de la banque",
+    "change": "Changer de compte bancaire",
+    "bank": "Banque",
+    "chooseBank": "Choisissez votre banque",
+    "bankName": "Nom de la banque",
+    "branch": "Agence / code guichet (facultatif)",
+    "accountNumber": "Numéro de compte",
+    "accountName": "Titulaire du compte",
+    "save": "Enregistrer le compte bancaire",
+    "saved": "Compte bancaire enregistré.",
+    "nameHint": "Nous vérifions le nom auprès de votre banque et vous l’affichons avant d’enregistrer.",
+    "lookup": "Vérifier le compte",
+    "confirmName": "La banque indique que ce compte appartient à {name}. Est-ce bien vous ?",
+    "confirmSave": "Oui, l’enregistrer",
+    "statuses": {
+      "pending": "En préparation",
+      "in_batch": "Dans le lot de cette semaine",
+      "processing": "En route",
+      "paid": "Payé",
+      "failed": "Échoué",
+      "reversed": "Retourné par la banque"
+    },
+    "errors": {
+      "invalid_account_number": "Saisissez un numéro de compte valide (chiffres uniquement).",
+      "invalid_account": "Renseignez la banque et le titulaire du compte.",
+      "account_not_found": "Nous n’avons pas trouvé ce compte. Vérifiez le numéro et la banque.",
+      "bank_required": "Choisissez votre banque.",
+      "unavailable": "Les versements ne sont pas encore disponibles sur ce marché."
+    },
+    "nav": "Gains"
+  },
+  "adminPayouts": {
+    "nav": "Versements",
+    "title": "Versements",
+    "batches": "Lots de virements bancaires",
+    "noBatches": "Aucun lot pour le moment.",
+    "createNow": "Créer un lot maintenant",
+    "created": "Lot créé.",
+    "nothingOwed": "Personne n’attend de paiement pour le moment.",
+    "attention": "Virements à traiter",
+    "noAttention": "Rien à traiter.",
+    "batchTitle": "Lot de versements",
+    "status": "Statut",
+    "total": "Total",
+    "lines": "{count, plural, one {# paiement} other {# paiements}}",
+    "statuses": {
+      "draft": "Brouillon",
+      "approved": "Approuvé",
+      "exported": "Fichier prêt",
+      "submitted": "Envoyé à la banque",
+      "settled": "Réglé",
+      "partially_settled": "Partiellement réglé",
+      "cancelled": "Annulé"
+    },
+    "fourEyes": "Deux administrateurs financiers différents doivent approuver avant que le fichier bancaire puisse être créé. Créer un lot manuellement compte comme votre approbation.",
+    "approvals": "Approbations : {count}/2",
+    "approve": "Approuver",
+    "approvedByYou": "Vous avez approuvé. Un second administrateur financier doit aussi approuver.",
+    "export": "Créer le fichier bancaire",
+    "download": "Télécharger le fichier bancaire",
+    "sha": "SHA-256 : {sha}",
+    "submitted": "Je l’ai envoyé à la banque",
+    "markPaid": "Payé",
+    "markFailed": "Échoué",
+    "reason": "Motif",
+    "cancel": "Annuler le lot",
+    "back": "Retour aux versements",
+    "placeholderFormat": "Le format du fichier est provisoire en attendant la spécification de paiement groupé de Scotiabank.",
+    "done": "Enregistré.",
+    "errors": {
+      "wrong_status": "Ce n’est pas possible à cette étape.",
+      "same_approver": "Vous avez déjà approuvé. Un autre administrateur financier doit donner la seconde approbation.",
+      "out_of_scope": "Ce lot ne fait pas partie de vos marchés.",
+      "not_found": "Introuvable."
+    }
   },
   "phoneLink": {
     "title": "Ajoutez votre numéro de mobile",

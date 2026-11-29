@@ -164,3 +164,85 @@ test('a declined payment can be retried — NG', async ({ browser }) => {
   await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'offer_accepted');
   await pay(customer, errandUrl, '₦2,625.00');
 });
+
+/** Runner delivers, customer confirms (errand ends `confirmed`, Runner is owed the price). */
+async function confirmedErrand(browser: import('@playwright/test').Browser, market: 'ng' | 'vc') {
+  const a = await acceptedErrand(browser, market);
+  await pay(a.customer, a.errandUrl, market === 'ng' ? '₦2,625.00' : 'EC$26.25');
+  await a.runner.goto(a.errandUrl);
+  await a.runner.getByRole('button', { name: 'Start errand' }).click();
+  await expect(a.runner.getByTestId('errand-status')).toHaveAttribute('data-status', 'in_progress');
+  await a.runner.getByTestId('proof-input').setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: await png() });
+  await expect(a.runner.getByRole('button', { name: 'Remove photo' })).toBeVisible();
+  await a.runner.getByRole('button', { name: 'Mark as done' }).click();
+  await expect(a.runner.getByTestId('errand-status')).toHaveAttribute('data-status', 'completed_pending_confirmation');
+  await a.customer.goto(a.errandUrl);
+  await a.customer.getByRole('button', { name: "Confirm it's done" }).click();
+  await expect(a.customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'confirmed');
+  return a;
+}
+
+test('payouts NG: Runner adds a bank account and is paid automatically', async ({ browser }) => {
+  const { runner, errandUrl } = await confirmedErrand(browser, 'ng');
+  await runner.goto('/en/ng/runner/earnings');
+  await expect(runner.getByTestId('earnings-available')).toHaveText('₦2,500.00');
+  await runner.getByLabel('Bank', { exact: true }).selectOption({ label: 'Sandbox Bank A' });
+  await runner.getByLabel('Account number').fill('0123456789');
+  await runner.getByRole('button', { name: 'Save bank account' }).click();
+  await expect(runner.getByText('Bank account saved.')).toBeVisible();
+  await expect(runner.getByTestId('bank-account')).toContainText('SANDBOX HOLDER 6789');
+  await expect(runner.getByTestId('earnings-available')).toHaveText('₦0.00');
+  await expect(runner.getByTestId('payout-history')).toContainText('₦2,500.00');
+  await expect(runner.getByTestId('payout-history')).toContainText('Paid');
+  await runner.goto(errandUrl);
+  await expect(runner.getByTestId('errand-status')).toHaveAttribute('data-status', 'paid_out');
+});
+
+test('payouts VC: batch approved by two finance admins, file made, marked paid', async ({ browser }) => {
+  const { runner } = await confirmedErrand(browser, 'vc');
+  await runner.goto('/en/vc/runner/earnings');
+  await runner.getByLabel('Bank name').fill('Test Bank SVG');
+  await runner.getByLabel('Account number').fill('100200300');
+  await runner.getByLabel('Name on the account').fill('Rita Runner');
+  await runner.getByRole('button', { name: 'Save bank account' }).click();
+  await expect(runner.getByText('Bank account saved.')).toBeVisible();
+  await expect(runner.getByTestId('earnings-available')).toHaveText('EC$25.00'); // waits for the batch
+
+  const finance = async (name: string) => {
+    const phone = MARKETS.vc.phone();
+    const p = await newPage(browser);
+    await signIn(p, 'vc', phone, name);
+    grantAdmin(MARKETS.vc.e164(phone), 'VC', 'finance');
+    return p;
+  };
+  const a1 = await finance('Finance One');
+  const a2 = await finance('Finance Two');
+  await a1.goto('/en/admin/payouts');
+  await a1.getByRole('button', { name: /Create batch now/ }).click();
+  await expect(a1.getByText('Batch created.')).toBeVisible();
+  const batchUrl = a1.url().split('?')[0]!;
+  await expect(a1.getByTestId('batch-lines')).toContainText('Rita Runner');
+  // Creating it counts as Finance One's approval; they can't approve again.
+  await expect(a1.getByTestId('approvals')).toHaveText('Approvals: 1/2');
+  await expect(a1.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+  await a2.goto(batchUrl);
+  await a2.getByRole('button', { name: 'Approve' }).click();
+  await expect(a2.getByTestId('batch-status')).toHaveAttribute('data-status', 'approved');
+  await a2.getByRole('button', { name: 'Make bank file' }).click();
+  const download = a2.waitForEvent('download');
+  await a2.getByTestId('download').click();
+  const csv = await (await download).path().then((p) => import('node:fs/promises').then((fs) => fs.readFile(p!, 'utf8')));
+  expect(csv).toContain('100200300');
+  expect(csv).toContain(',25.00,XCD');
+  await a2.getByRole('button', { name: "I've uploaded it to the bank" }).click();
+  await expect(a2.getByTestId('batch-status')).toHaveAttribute('data-status', 'submitted');
+  // Mark every line in the batch paid (other test Runners may be in it too), waiting for each to update.
+  const paidButtons = a2.getByRole('button', { name: 'Paid', exact: true });
+  for (let n = await paidButtons.count(); n > 0; n--) {
+    await paidButtons.first().click();
+    await expect(paidButtons).toHaveCount(n - 1);
+  }
+  await expect(a2.getByTestId('batch-status')).toHaveAttribute('data-status', 'settled');
+  await runner.reload();
+  await expect(runner.getByTestId('payout-history')).toContainText('Paid');
+});

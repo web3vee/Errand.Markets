@@ -75,22 +75,36 @@
     {
       "idx": 10,
       "version": "7",
-      "when": 1795913532929,
-      "tag": "0010_market_text_and_phone_regions",
+      "when": 1795913307928,
+      "tag": "0010_payouts",
       "breakpoints": true
     },
     {
       "idx": 11,
       "version": "7",
-      "when": 1795913538976,
-      "tag": "0011_drop_market_text_keys",
+      "when": 1795913323059,
+      "tag": "0011_payouts_security",
       "breakpoints": true
     },
     {
       "idx": 12,
       "version": "7",
-      "when": 1795913539631,
-      "tag": "0012_google_sign_in",
+      "when": 1795970298895,
+      "tag": "0012_market_text_and_phone_regions",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795970299810,
+      "tag": "0013_drop_market_text_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795970300615,
+      "tag": "0014_google_sign_in",
       "breakpoints": true
     }
   ]

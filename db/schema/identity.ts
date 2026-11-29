@@ -12,7 +12,7 @@ export const users = pgTable(
     /**
      * Verified mobile number (set only after an OTP check). NULL for accounts that signed in with
      * Google and haven't added one yet: they can browse, but posting errands and becoming a
-     * Runner require it (enforced by DB triggers, migration 0012).
+     * Runner require it (enforced by DB triggers, migration 0014).
      */
     phoneE164: text('phone_e164').unique(),
     displayName: text('display_name'),

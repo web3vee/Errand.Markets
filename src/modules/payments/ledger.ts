@@ -26,7 +26,7 @@ async function account(tx: Tx, marketId: string, currency: string, purpose: Acco
 
 export type PostInput = {
   marketId: string; currency: string; kind: string; idempotencyKey: string; legs: Leg[];
-  errandId?: string | null; paymentIntentId?: string | null; refundId?: string | null; createdBy?: string | null; memo?: Record<string, unknown>;
+  errandId?: string | null; paymentIntentId?: string | null; refundId?: string | null; payoutId?: string | null; createdBy?: string | null; memo?: Record<string, unknown>;
 };
 
 /** Posts one balanced transaction. Replaying the same idempotency key is a no-op (returns posted: false). */
@@ -34,7 +34,7 @@ export async function post(tx: Tx, p: PostInput): Promise<{ id: string; posted: 
   const id = uuidv7();
   const inserted = await tx.insert(ledgerTransactions).values({
     id, marketId: p.marketId, currency: p.currency, kind: p.kind, idempotencyKey: p.idempotencyKey, errandId: p.errandId ?? null,
-    paymentIntentId: p.paymentIntentId ?? null, refundId: p.refundId ?? null, createdBy: p.createdBy ?? null, memo: p.memo ?? {},
+    paymentIntentId: p.paymentIntentId ?? null, refundId: p.refundId ?? null, payoutId: p.payoutId ?? null, createdBy: p.createdBy ?? null, memo: p.memo ?? {},
   }).onConflictDoNothing({ target: ledgerTransactions.idempotencyKey }).returning({ id: ledgerTransactions.id });
   if (!inserted.length) {
     const [existing] = await tx.select({ id: ledgerTransactions.id }).from(ledgerTransactions).where(eq(ledgerTransactions.idempotencyKey, p.idempotencyKey));

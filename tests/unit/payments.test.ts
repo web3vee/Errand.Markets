@@ -80,3 +80,63 @@ describe('Paystack adapter', () => {
     expect(await p.verifyWebhook({ rawBody: other, headers: new Headers({ 'x-paystack-signature': sign(other) }) })).toMatchObject({ valid: true, events: [{ type: 'ignored' }] });
   });
 });
+
+describe('payout postings', () => {
+  it('initiate → settle, fail or reverse all balance', async () => {
+    const { payoutInitiated, payoutSettled, payoutFailed, payoutReversed } = await import('@/modules/payments/domain/postings');
+    for (const legs of [
+      payoutInitiated({ runnerId: 'r', amountMinor: 100n }),
+      payoutSettled({ amountMinor: 100n, source: { type: 'provider', key: 'paystack_transfers' } }),
+      payoutSettled({ amountMinor: 100n, source: { type: 'bank' } }),
+      payoutFailed({ runnerId: 'r', amountMinor: 100n }),
+      payoutReversed({ runnerId: 'r', amountMinor: 100n, source: { type: 'bank' } }),
+    ]) expect(sum(legs, 'debit')).toBe(sum(legs, 'credit'));
+  });
+});
+
+describe('Paystack Transfers adapter', () => {
+  const ctx: ProviderContext = { market: { id: 'm', code: 'NG', currency: 'NGN', minorUnit: 2, timezone: 'Africa/Lagos', locale: 'en' }, mode: 'live' };
+  const reply = (data: unknown) => (async () => new Response(JSON.stringify({ status: true, message: 'ok', data }), { status: 200 })) as unknown as typeof fetch;
+  it('maps transfer statuses; OTP-enabled accounts fail clearly', async () => {
+    const { PaystackTransfers } = await import('@/providers/payouts/paystack-transfers');
+    const p = (d: unknown) => new PaystackTransfers({ secretKey: 'sk_test', fetch: reply(d) });
+    const args = { payoutId: 'po-1', recipientRef: 'RCP_1', amount: { amountMinor: 250000n, currency: 'NGN' }, narration: 'x' };
+    expect(await p({ status: 'success', transfer_code: 'TRF_1' }).initiate(ctx, args)).toEqual({ providerRef: 'TRF_1', status: 'paid', reason: undefined });
+    expect((await p({ status: 'pending', transfer_code: 'TRF_2' }).initiate(ctx, args)).status).toBe('processing');
+    expect(await p({ status: 'otp', transfer_code: 'TRF_3' }).initiate(ctx, args)).toMatchObject({ status: 'failed', reason: 'paystack_otp_enabled' });
+    expect(await p({ account_name: 'ADA OBI' }).resolveAccount(ctx, { bankCode: '058', accountNumber: '0123456789' })).toEqual({ accountName: 'ADA OBI' });
+  });
+  it('transfer webhooks map to payout events by our reference', async () => {
+    const secretKey = 'sk_test_abc';
+    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'x' });
+    const body = JSON.stringify({ event: 'transfer.failed', data: { id: 7, reference: 'po-1', transfer_code: 'TRF_1', reason: 'Account closed' } });
+    const r = await p.verifyWebhook({ rawBody: body, headers: new Headers({ 'x-paystack-signature': createHmac('sha512', secretKey).update(body).digest('hex') }) });
+    expect(r).toMatchObject({ valid: true, events: [{ type: 'payout.failed', payoutId: 'po-1', providerRef: 'TRF_1', reason: 'Account closed' }] });
+  });
+});
+
+describe('bank batch file', () => {
+  it('CSV with decimal amounts; cells that could run as spreadsheet formulas are neutralised', async () => {
+    const { BankBatchPayouts } = await import('@/providers/payouts/bank-batch');
+    const ctx: ProviderContext = { market: { id: 'm', code: 'VC', currency: 'XCD', minorUnit: 2, timezone: 'America/St_Vincent', locale: 'en' }, mode: 'sandbox' };
+    const f = await new BankBatchPayouts(true).buildBatchFile(ctx, { batchId: 'b1', items: [
+      { payoutId: 'p1', beneficiaryName: '=HYPERLINK("x")', bankName: 'Bank, Ltd', bankCode: null, branchCode: '01', accountNumber: '123', amount: { amountMinor: 4005n, currency: 'XCD' } },
+    ] });
+    const lines = new TextDecoder().decode(f.bytes).split('\r\n');
+    expect(lines[1]).toBe(`p1,"'=HYPERLINK(""x"")","Bank, Ltd",,01,123,40.05,XCD`);
+    expect(f.filename).toBe('payouts-vc-b1.csv');
+  });
+});
+
+describe('field encryption', () => {
+  it('round-trips, uses a fresh IV each time, and detects tampering', async () => {
+    process.env.FIELD_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString('base64');
+    const { encryptField, decryptField } = await import('@/lib/field-crypto');
+    const a = encryptField('0123456789'); const b = encryptField('0123456789');
+    expect(a).not.toBe(b);
+    expect(decryptField(a)).toBe('0123456789');
+    const [v, iv, tag, ct] = a.split('.');
+    const flipped = Buffer.from(ct!, 'base64url'); flipped[0] = flipped[0]! ^ 1;
+    expect(() => decryptField([v, iv, tag, flipped.toString('base64url')].join('.'))).toThrow();
+  });
+});

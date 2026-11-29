@@ -59,3 +59,6 @@ export const paymentStatus = pgEnum('payment_status', ['created', 'pending', 'su
 export const refundStatus = pgEnum('refund_status', ['requested', 'pending', 'succeeded', 'failed', 'manual_required']);
 export const ledgerAccountType = pgEnum('ledger_account_type', ['asset', 'liability', 'revenue', 'expense']);
 export const ledgerSide = pgEnum('ledger_side', ['debit', 'credit']);
+export const payoutStatus = pgEnum('payout_status', ['pending', 'in_batch', 'processing', 'paid', 'failed', 'reversed']);
+export const payoutBatchStatus = pgEnum('payout_batch_status', ['draft', 'approved', 'exported', 'submitted', 'settled', 'partially_settled', 'cancelled']);
+export const payoutAccountStatus = pgEnum('payout_account_status', ['active', 'replaced']);
