@@ -76,6 +76,21 @@ export class PaystackPayments implements PaymentProvider {
     return { status: d.status === 'processed' ? ('succeeded' as const) : ('pending' as const), providerRef: d.id != null ? String(d.id) : null };
   }
 
+  /** Daily reconciliation: GET /transaction?status=success over the range, all pages. */
+  async listSettled(_ctx: ProviderContext, range: { from: Date; to: Date }) {
+    const out: { intentId: string; amount: Money }[] = [];
+    for (let page = 1; page <= 50; page++) {
+      const res = await this.fetch(`${this.base}/transaction?status=success&perPage=100&page=${page}&from=${range.from.toISOString()}&to=${range.to.toISOString()}`, {
+        headers: { authorization: `Bearer ${this.cfg.secretKey}` }, signal: AbortSignal.timeout(15_000),
+      });
+      const json = (await res.json().catch(() => null)) as { status: boolean; message?: string; data: { reference: string; amount: number; currency: string }[]; meta?: { pageCount?: number } } | null;
+      if (!res.ok || !json?.status) throw new Error(`paystack list failed: ${res.status} ${json?.message ?? ''}`.trim());
+      out.push(...json.data.map((t) => ({ intentId: t.reference, amount: { amountMinor: BigInt(t.amount), currency: t.currency } })));
+      if (page >= (json.meta?.pageCount ?? 1)) break;
+    }
+    return out;
+  }
+
   /** x-paystack-signature = HMAC-SHA512(raw body, secret key). Paystack has no event id, so we derive one. */
   async verifyWebhook(req: { rawBody: string; headers: Headers }): Promise<WebhookResult<PaymentEvent>> {
     const sig = req.headers.get('x-paystack-signature');
@@ -96,6 +111,12 @@ export class PaystackPayments implements PaymentProvider {
       id = `${ev}:${String(d.id ?? d.refund_reference ?? paymentRef)}`;
       event = { type: ev === 'refund.processed' ? 'refund.succeeded' : 'refund.failed', refundId: null, paymentRef,
         providerRef: String(d.id ?? d.refund_reference ?? ''), amount: money(d.amount, d.currency), reason: d.status ? String(d.status) : undefined };
+    } else if (ev === 'charge.dispute.create') {
+      // UNVERIFIED field names: Paystack dispute payloads carry the disputed transaction and the amount.
+      const tr = (d.transaction ?? {}) as { reference?: string; amount?: number; currency?: string };
+      id = `${ev}:${String(d.id)}`;
+      event = { type: 'chargeback.opened', chargebackRef: `paystack-dispute-${String(d.id)}`, paymentRef: String(tr.reference ?? d.reference ?? ''),
+        amount: money(d.refund_amount ?? tr.amount ?? d.amount, d.currency ?? tr.currency) };
     } else if (ev === 'transfer.success' || ev === 'transfer.failed' || ev === 'transfer.reversed') {
       // Transfers (Runner payouts) share this webhook; our payout id is the transfer reference.
       id = `${ev}:${String(d.id ?? d.transfer_code ?? d.reference)}`;

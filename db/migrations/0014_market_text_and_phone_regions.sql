@@ -1,6 +1,6 @@
 -- Market text moves from messages/*.json into market config, keyed by UI language ({"en": "Nigeria"}),
 -- so a new market needs no code change. Markets can list several phone countries (phone_regions).
--- Old columns (name_key, launch_region_key, phone_region, phone_country_code) are dropped in 0013.
+-- Old columns (name_key, launch_region_key, phone_region, phone_country_code) are dropped in 0015.
 ALTER TABLE "markets" ADD COLUMN "name" jsonb;--> statement-breakpoint
 ALTER TABLE "markets" ADD COLUMN "launch_region" jsonb;--> statement-breakpoint
 ALTER TABLE "markets" ADD COLUMN "runner_id_requirement" jsonb;--> statement-breakpoint

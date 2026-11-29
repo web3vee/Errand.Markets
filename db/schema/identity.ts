@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { char, check, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { char, check, integer, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { appRole, availability, kycVerificationStatus, roleStatus, runnerKycStatus, userStatus, vehicleType } from './enums';
 import { markets, serviceAreas } from './markets';
 
@@ -12,7 +12,7 @@ export const users = pgTable(
     /**
      * Verified mobile number (set only after an OTP check). NULL for accounts that signed in with
      * Google and haven't added one yet: they can browse, but posting errands and becoming a
-     * Runner require it (enforced by DB triggers, migration 0014).
+     * Runner require it (enforced by DB triggers, migration 0016).
      */
     phoneE164: text('phone_e164').unique(),
     displayName: text('display_name'),
@@ -64,6 +64,8 @@ export const runnerProfiles = pgTable(
     marketId: uuid('market_id').notNull().references(() => markets.id),
     kycStatus: runnerKycStatus('kyc_status').notNull().default('not_started'),
     kycApprovedAt: timestamp('kyc_approved_at', { withTimezone: true }),
+    /** Stage 6 (Q6): times this Runner backed out after the customer had paid. No money penalty. */
+    strikes: integer('strikes').notNull().default(0),
     availability: availability('availability').notNull().default('offline'),
     vehicle: vehicleType('vehicle').notNull().default('none'),
     bio: text('bio'),

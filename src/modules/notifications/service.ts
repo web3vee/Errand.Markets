@@ -33,6 +33,12 @@ export const NOTIFICATION_TYPES = {
   // Stage 6: payouts
   payout_paid: { push: true, sms: true },
   payout_failed: { push: true, sms: true },
+  runner_withdrew_paid: { push: true, sms: true },
+  funding_timeout_customer: { push: true, sms: false },
+  funding_timeout_runner: { push: true, sms: false },
+  topup_requested: { push: true, sms: true },
+  topup_declined: { push: true, sms: false },
+  topup_paid: { push: true, sms: true },
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

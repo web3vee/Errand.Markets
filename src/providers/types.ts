@@ -100,6 +100,8 @@ export type PaymentEvent =
   | { type: 'refund.succeeded' | 'refund.failed'; refundId: string | null; paymentRef: string; providerRef: string; amount: Money; reason?: string }
   /** Automated payouts report back on the same webhook (Paystack Transfers). */
   | { type: 'payout.paid' | 'payout.failed' | 'payout.reversed'; payoutId: string; providerRef: string; reason?: string }
+  /** The customer disputed the card payment with their bank. */
+  | { type: 'chargeback.opened'; chargebackRef: string; paymentRef: string; amount: Money }
   | { type: 'ignored'; raw: string };
 
 export interface PaymentProvider {
@@ -114,6 +116,8 @@ export interface PaymentProvider {
   refund(ctx: ProviderContext, input: { paymentRef: string; refundId: string; amount: Money; reason: string }):
     Promise<{ status: 'pending' | 'succeeded' | 'manual_required'; providerRef: string | null }>;
   verifyWebhook(req: WebhookRequest): Promise<WebhookResult<PaymentEvent>>;
+  /** Successful payments in a time range, for daily reconciliation. Absent when the provider can't list them. */
+  listSettled?(ctx: ProviderContext, range: { from: Date; to: Date }): Promise<{ intentId: string; amount: Money }[]>;
 }
 
 // ── Payouts (Stage 6, milestone 2) ───────────────────────────────────────────

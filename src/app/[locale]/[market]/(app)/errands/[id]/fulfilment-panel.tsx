@@ -4,11 +4,11 @@ import type { MarketRecord } from '@/modules/markets/source';
 import { DISPUTABLE_STATUSES, DISPUTE_REASONS, itemDifferenceMinor, ratingWindowEnds, ratingWindowOpen } from '@/modules/errands/domain/fulfilment';
 import type { errands, disputes, ratings } from '../../../../../../../db/schema';
 import { money } from '@/server/format';
-import { Notice, Radio, Select, Textarea } from '@/ui/forms/fields';
+import { Input, Notice, Radio, Select, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { CompleteForm } from './complete-form';
 import {
-  cancelAction, completeAction, confirmAction, disputeAction, rateAction, payAction, startAction, withdrawAction,
+  cancelAction, completeAction, declineTopupAction, payTopupAction, requestTopupAction, confirmAction, disputeAction, rateAction, payAction, startAction, withdrawAction,
 } from './fulfil-actions';
 
 type Errand = typeof errands.$inferSelect;
@@ -22,12 +22,14 @@ export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
  * The "what happens next" block on the errand page, for the customer or the assigned Runner.
  * Forms post to server actions that re-check everything; this only decides what to offer.
  */
-export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows }: {
+export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups }: {
   e: Errand; role: 'customer' | 'runner'; locale: string; slug: string; market: Market; sandbox: boolean; otherName: string;
   dispute: Dispute | null; myRating: Rating | null; theirRating: Rating | null; theirRatingHidden: boolean; now: Date;
   /** Customer total from the quote, formatted. */ payTotal: string;
   /** Formatted fixed cancellation fee, or null when the market hasn't set one (Q5). */ cancelFee: string | null;
   refundRows: { id: string; amount: string; status: string }[];
+  /** The errand still holds the customer's money (e.g. reopened after a paid back-out). */ heldPayment: boolean;
+  topups: { id: string; status: string; amount: string; note: string | null }[];
 }) {
   const t = await getTranslations('fulfil');
   const tAll = await getTranslations();
@@ -39,6 +41,7 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
   const blocks: React.ReactNode[] = [];
 
   // ── Status message ──
+  if (isCustomer && s === 'open' && heldPayment) blocks.push(<Notice key="held" tone="success">{t('reopenedPaid')}</Notice>);
   if (s === 'offer_accepted') blocks.push(<Notice key="m">{isCustomer ? tAll('errands.awaitingPayment', { runner: otherName }) : tAll('runnerMarket.waitingPayment')}</Notice>);
   if (s === 'funded') blocks.push(<Notice key="m" tone="success">{isCustomer ? t('paidCustomer', { runner: otherName }) : t('runnerPaid')}</Notice>);
   if (s === 'in_progress') blocks.push(<Notice key="m">{isCustomer ? t('inProgressCustomer', { runner: otherName }) : t('inProgressRunner')}</Notice>);
@@ -60,6 +63,30 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
     );
   }
   if (!isCustomer && s === 'funded') blocks.push(<form key="start" action={bind(startAction)}><SubmitButton size="lg">{t('start')}</SubmitButton></form>);
+  // ── Item top-ups (Q17/Q18), shopping errands while in progress ──
+  const latestTopup = topups[0];
+  if (s === 'in_progress' && e.requiresPurchase && latestTopup) {
+    const a = { amount: latestTopup.amount };
+    const open = latestTopup.status === 'requested' || latestTopup.status === 'approved';
+    if (isCustomer && open) {
+      blocks.push(
+        <section key="topup" className="flex flex-col gap-3 rounded-md border border-accent bg-accent-soft p-4" data-testid="topup-request">
+          <p className="font-medium">{t('topupAsk', a)}</p>
+          {latestTopup.note ? <p className="text-small text-ink-2">“{latestTopup.note}”</p> : null}
+          <div className="flex flex-wrap gap-3">
+            <form action={payTopupAction.bind(null, locale, slug, e.id, latestTopup.id)}><SubmitButton>{t('topupPay', a)}</SubmitButton></form>
+            <form action={declineTopupAction.bind(null, locale, slug, e.id, latestTopup.id)}><SubmitButton variant="secondary">{t('topupDecline')}</SubmitButton></form>
+          </div>
+          <p className="text-small text-ink-3">{t('topupDeclineHelp')}</p>
+        </section>,
+      );
+    } else {
+      const msg = open ? t('topupWaiting', a)
+        : latestTopup.status === 'paid' ? (isCustomer ? t('topupPaidCustomer', a) : t('topupPaidRunner', a))
+        : latestTopup.status === 'declined' ? (isCustomer ? t('topupDeclinedCustomer', a) : t('topupDeclinedRunner', a)) : null;
+      if (msg) blocks.push(<Notice key="topup" tone={latestTopup.status === 'paid' ? 'success' : 'neutral'}>{msg}</Notice>);
+    }
+  }
   if (!isCustomer && s === 'in_progress') {
     blocks.push(
       <div key="complete" className="rounded-md border border-line p-4">
@@ -67,6 +94,21 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
           symbol={currencySymbol(market.currency, market.formatLocale)} />
       </div>,
     );
+    if (e.requiresPurchase && !(latestTopup && (latestTopup.status === 'requested' || latestTopup.status === 'approved'))) {
+      blocks.push(
+        <details key="ask-topup" className="rounded-md border border-line p-4">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium">{t('topupTitle')}</summary>
+          <form action={bind(requestTopupAction)} className="mt-3 flex flex-col gap-3">
+            <p className="text-small text-ink-3">{t('topupLead')}</p>
+            <label className="flex flex-col gap-1.5 text-small font-medium">{t('topupAmount')} ({currencySymbol(market.currency, market.formatLocale)})
+              <Input name="amount" inputMode="decimal" required dir="ltr" className="w-44 text-start tabular-nums" />
+            </label>
+            <label className="flex flex-col gap-1.5 text-small font-medium">{t('topupNote')}<Textarea name="note" maxLength={300} rows={2} /></label>
+            <SubmitButton variant="secondary" className="self-start">{t('topupSubmit')}</SubmitButton>
+          </form>
+        </details>,
+      );
+    }
   }
   if (isCustomer && s === 'completed_pending_confirmation') blocks.push(<form key="confirm" action={bind(confirmAction)}><SubmitButton size="lg">{t('confirm')}</SubmitButton></form>);
 
@@ -116,18 +158,19 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
       <details key="cancel" className="border-t border-line pt-2">
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-small text-ink-2 underline">{t('cancel')}</summary>
         <form action={bind(cancelAction)} className="mt-2 flex flex-col items-start gap-2">
-          <p className="text-small text-ink-3">{!paidCancel ? t('cancelHelp') : cancelFee ? t('cancelPaidFee', { fee: cancelFee }) : t('cancelPaidFree')}</p>
+          <p className="text-small text-ink-3">{heldPayment && s === 'open' ? t('cancelReopenedHelp') : !paidCancel ? t('cancelHelp') : cancelFee ? t('cancelPaidFee', { fee: cancelFee }) : t('cancelPaidFree')}</p>
           <SubmitButton variant="secondary">{t('cancelConfirm')}</SubmitButton>
         </form>
       </details>,
     );
   }
-  if (!isCustomer && s === 'offer_accepted') {
+  const paidWithdraw = s === 'funded' || (s === 'in_progress' && !e.requiresPurchase);
+  if (!isCustomer && (s === 'offer_accepted' || paidWithdraw)) {
     secondary.push(
       <details key="withdraw" className="border-t border-line pt-2">
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-small text-ink-2 underline">{t('withdraw')}</summary>
         <form action={bind(withdrawAction)} className="mt-2 flex flex-col items-start gap-2">
-          <p className="text-small text-ink-3">{t('withdrawHelp')}</p>
+          <p className="text-small text-ink-3">{paidWithdraw ? t('withdrawPaidHelp') : t('withdrawHelp')}</p>
           <SubmitButton variant="secondary">{t('withdraw')}</SubmitButton>
         </form>
       </details>,

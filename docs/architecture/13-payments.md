@@ -1,4 +1,4 @@
-# 13 — Payments, escrow, refunds and payouts (as built in Stage 6, milestones 1–2)
+# 13 — Payments, escrow, refunds and payouts (as built in Stage 6)
 
 The design is in [04](./04-payments-and-ledger.md). This page records what milestone 1 built, what it deliberately left for later, and what has to happen before real money moves.
 
@@ -94,16 +94,50 @@ Confirmed errands covered by a settled payout move to `paid_out`.
 
 **Admin area.** Any admin can enter `/admin`, and each page checks its own permission: Runner review, held errands and disputes need `ops`; payouts need `finance`. The menu shows only what an admin may use. (Before this, the admin area required `ops`, which would have locked out finance-only admins.)
 
-## Left for later milestones
+## Milestone 3
 
-- **Milestone 3:**
-  - **Item top-ups (Q17/Q18).** Until then, a Runner who spends more than the estimate is reimbursed up to the estimate, and the shortfall is recorded on the release (`memo.shortfallMinor`).
-  - **Runner cancels after payment (Q6).** Needs a "reopen a paid errand" transition; until then the Runner reports a problem.
-  - Chargebacks.
-  - The daily reconciliation job.
-  - Scotiabank ECom+.
-  - The 30-minute funding timeout.
-- An admin screen for refunds needing attention. The service (`markManualRefundDone`) exists; the page doesn't yet.
+**Funding timeout (Q15).** An accepted errand not paid within 30 minutes (`unfunded_offer_timeout_minutes`) goes back to `open`:
+- the Runner is released, and both sides are told;
+- unfinished checkouts are expired;
+- a payment that still arrives later is refunded automatically.
+
+**Runner backs out after payment (Q6).** Allowed while `funded`, or `in_progress` on a non-shopping errand. Once a shopping errand has started, the Runner may have bought items, so they report a problem instead.
+- The errand returns to `open` with a fresh expiry, and the customer's money stays held.
+- The Runner gets a strike (`runner_profiles.strikes`), with no money penalty.
+- The customer's choice:
+  - **Wait for another Runner:** the next Runner to accept goes straight to `funded`, because it's already paid. The price is locked.
+  - **Cancel:** full refund.
+- If nobody accepts before it expires, it's refunded and ends `refunded`.
+
+This added three state transitions (`funded → open`, `in_progress → open`, `expired → refunded`) in TypeScript and Postgres. The parity test still holds.
+
+**Item top-ups (Q17/Q18).**
+1. On a shopping errand in progress, the Runner asks for an extra amount, with an optional note.
+2. The customer either:
+   - **pays it** through the same checkout: ledger `topup_funded`, into the errand's held money;
+   - **declines** (Q18): they agree in chat what to buy within the budget, or the customer cancels.
+3. One request can be open at a time. It closes when the errand is completed, disputed or backed out of, and a payment arriving after that is refunded.
+4. At release, the Runner is reimbursed up to the estimate plus paid top-ups. Any unspent amount goes back to the customer.
+
+**Chargebacks.** A provider chargeback (Paystack `charge.dispute.create`, field names UNVERIFIED) is recorded once.
+- If the errand isn't finished, it's frozen as a dispute (reason "card payment disputed with the bank").
+- A finance admin settles it as **won** (nothing moves) or **lost**:
+  - The money is taken first from what the errand still holds; the errand ends `refunded` because the bank refunded the customer.
+  - Any rest is a platform loss (`chargeback_losses`).
+  - If the Runner was at fault (Q12), the loss is recovered from their **unpaid** earnings only, never below zero.
+
+**Reconciliation.** Findings appear on the admin Payouts page and close automatically when the problem clears. A finance admin can also mark one handled.
+- **Our own books, every sweep:**
+  - the trial balance is zero;
+  - no finished errand still holds money;
+  - payouts in transit match in-flight payouts;
+  - no refund or transfer is stuck for more than 24 hours.
+- **Against the provider, once a day** at 02:00 market time, for providers that can list payments (Paystack): payments only the provider has, payments only we have, and amount differences.
+
+## Still not built
+
+- **Scotiabank ECom+ (Saint Vincent card payments).** Waiting for their documentation. Saint Vincent works end to end in sandbox mode only.
+- An admin screen for refunds that need attention. Stuck refunds show up in reconciliation, and the service to mark a manual refund done exists; there's no dedicated page yet.
 
 ## Before real money (go-live checklist)
 
@@ -114,3 +148,4 @@ Confirmed errands covered by a settled payout move to `paid_out`.
 5. Set a strong `FIELD_ENCRYPTION_KEY` (32 random bytes, base64) and keep it safe. Losing it makes saved bank numbers unreadable.
 6. Get Scotiabank's bulk-payment file spec and replace `generic_csv_v1`.
 7. Give at least two people the `finance` permission for Saint Vincent.
+8. Check the Paystack dispute (`charge.dispute.*`) and refund webhook field names against a test account.

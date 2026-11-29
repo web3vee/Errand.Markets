@@ -146,6 +146,7 @@ export async function editPrice(db: Db, customerId: string, errandId: string, pr
     const [e] = await tx.select().from(errands).where(eq(errands.id, errandId)).for('update');
     if (!e || e.customerId !== customerId) throw new ErrandError('not_found');
     if (e.status !== 'open' && e.status !== 'draft') throw new ErrandError('price_locked');
+    if (await holdsPayment(tx, e.id)) throw new ErrandError('price_locked'); // reopened after payment: the paid price stands
     if (e.version !== expectedVersion) throw new ErrandError('stale');
     const { fees } = await marketplaceConfig(tx, e.marketId);
     if (priceMinor <= 0n) throw new ErrandError('price_required');
@@ -181,12 +182,25 @@ export async function acceptErrand(db: Db, runnerId: string, errandId: string, e
     await tx.insert(offers).values({ id: offerId, marketId: e.marketId, errandId, runnerId, kind: 'accept_price', amountMinor: e.priceMinor, currency: e.currency, status: 'accepted' });
     await tx.update(errands).set({ status: 'offer_accepted', runnerId, acceptedOfferId: offerId, acceptedAt: now, version: e.version + 1 }).where(eq(errands.id, errandId));
     await recordEvent(tx, errandId, 'open', 'offer_accepted', 'runner_accepted', 'runner', runnerId, { price: e.priceMinor.toString() });
+    // Reopened after its first Runner backed out (Q6): the customer has already paid, so it's funded straight away.
+    const prepaid = await holdsPayment(tx, errandId);
+    if (prepaid) {
+      await tx.update(errands).set({ status: 'funded', fundedAt: now, version: e.version + 2 }).where(eq(errands.id, errandId));
+      await recordEvent(tx, errandId, 'offer_accepted', 'funded', 'payment_confirmed', 'system', null, { reason: 'already_paid' });
+    }
     // Threads with other Runners become read-only; make sure the chosen Runner has one.
     await tx.update(conversations).set({ status: 'read_only' }).where(and(eq(conversations.errandId, errandId), ne(conversations.runnerId, runnerId)));
     await tx.insert(conversations).values({ id: uuidv7(), marketId: e.marketId, errandId, customerId: e.customerId, runnerId }).onConflictDoNothing();
     const others = await tx.select({ runnerId: conversations.runnerId }).from(conversations).where(and(eq(conversations.errandId, errandId), ne(conversations.runnerId, runnerId)));
-    return { errandId, customerId: e.customerId, marketId: e.marketId, title: e.title, otherRunnerIds: others.map((o) => o.runnerId) };
+    return { errandId, runnerId, customerId: e.customerId, marketId: e.marketId, title: e.title, otherRunnerIds: others.map((o) => o.runnerId), prepaid };
   });
+}
+
+/** Does this errand still hold the customer's money? (Ledger truth: its escrow account balance > 0.) */
+export async function holdsPayment(tx: DbLike, errandId: string) {
+  const r = (await tx.execute(sql`select coalesce(sum(balance), 0) > 0 as held from ledger_balances
+    where purpose = 'customer_escrow' and owner_type = 'errand' and owner_id = ${errandId}`)) as unknown as [{ held: boolean }];
+  return r[0].held;
 }
 
 export async function isBlockedEitherWay(tx: DbLike, a: string, b: string) {

@@ -528,6 +528,30 @@
     "payout_failed": {
       "title": "Le versement n’a pas abouti",
       "body": "Nous n’avons pas pu verser {amount} sur votre compte bancaire. Vérifiez vos coordonnées bancaires dans Gains."
+    },
+    "runner_withdrew_paid": {
+      "title": "Votre Runner s’est désisté",
+      "body": "Le Runner ne peut pas faire « {title} ». Votre paiement est en sécurité : nous cherchons un autre Runner, ou vous pouvez annuler pour un remboursement intégral."
+    },
+    "funding_timeout_customer": {
+      "title": "Délai de paiement écoulé",
+      "body": "« {title} » n’a pas été payée à temps : elle est de nouveau ouverte aux Runners."
+    },
+    "funding_timeout_runner": {
+      "title": "Mission libérée",
+      "body": "Le client n’a pas payé « {title} » à temps : vous en êtes libéré."
+    },
+    "topup_requested": {
+      "title": "Votre Runner a besoin de plus pour les articles",
+      "body": "Les articles de « {title} » coûtent plus que l’estimation. Merci d’approuver {amount} de plus, ou de refuser."
+    },
+    "topup_declined": {
+      "title": "Complément refusé",
+      "body": "Le client a refusé le complément pour les articles de « {title} ». Convenez par message de ce qu’il faut acheter dans le budget."
+    },
+    "topup_paid": {
+      "title": "Complément payé",
+      "body": "Le client a ajouté {amount} pour les articles de « {title} ». Vous pouvez les acheter maintenant."
     }
   },
   "errandStatus": {
@@ -678,7 +702,13 @@
       "dispute_resolved": "Problème résolu",
       "payment_refunded_unused": "Paiement remboursé (la mission avait évolué)",
       "refund_settled": "Remboursement effectué",
-      "paid_out": "Runner payé"
+      "paid_out": "Runner payé",
+      "funding_timeout": "Non payée à temps — rouverte",
+      "topup_requested": "Complément demandé pour les articles",
+      "topup_declined": "Complément refusé",
+      "topup_paid": "Complément payé",
+      "chargeback_opened": "Paiement par carte contesté auprès de la banque",
+      "chargeback_lost": "Contestation perdue — client remboursé par sa banque"
     },
     "contact": "Contact"
   },
@@ -850,7 +880,8 @@
       "unreachable": "Impossible de joindre l’autre personne",
       "wrong_location": "Lieu incorrect ou dangereux",
       "safety": "Problème de sécurité",
-      "other": "Autre chose"
+      "other": "Autre chose",
+      "chargeback": "Paiement par carte contesté auprès de la banque"
     },
     "rateTitle": "Évaluer {name}",
     "rateLead": "Les notes restent masquées jusqu’à ce que vous vous soyez évalués tous les deux, ou jusqu’au {time}.",
@@ -880,7 +911,11 @@
       "already_paid": "Cette mission est déjà payée.",
       "checkout_failed": "Nous n’avons pas pu ouvrir la page de paiement. Veuillez réessayer.",
       "payment_pending": "Nous n’avons pas encore reçu votre paiement. Si vous avez payé, il apparaîtra ici sous peu.",
-      "payment_failed": "Le paiement n’a pas abouti. Vous pouvez réessayer."
+      "payment_failed": "Le paiement n’a pas abouti. Vous pouvez réessayer.",
+      "withdraw_after_purchase": "Vous avez commencé une mission d’achats et avez peut-être déjà acheté des articles. Signalez plutôt un problème.",
+      "price_locked": "Le prix ne peut plus changer une fois que vous avez payé.",
+      "topup_pending": "Vous avez déjà fait la demande. Attendez la réponse du client.",
+      "invalid_amount": "Saisissez un montant supérieur à zéro."
     },
     "panelLabel": "Prochaines étapes",
     "pay": "Payer {amount}",
@@ -895,7 +930,24 @@
       "succeeded": "Remboursé",
       "failed": "Retardé — notre équipe s’en occupe",
       "manual_required": "En cours de traitement par notre équipe"
-    }
+    },
+    "withdrawPaidHelp": "Le client a payé. La mission retourne aux autres Runners et compte comme un avertissement sur votre compte (sans pénalité financière).",
+    "reopenedPaid": "Votre Runner s’est désisté. Votre paiement est en sécurité et nous cherchons un autre Runner. Vous pouvez aussi annuler pour un remboursement intégral.",
+    "cancelReopenedHelp": "Personne ne s’occupe de cette mission pour le moment : vous êtes intégralement remboursé.",
+    "topupTitle": "Les articles coûtent plus que l’estimation ?",
+    "topupLead": "Demandez au client d’ajouter de l’argent avant d’acheter. Il paie comme pour le paiement initial.",
+    "topupAmount": "Montant supplémentaire",
+    "topupNote": "Qu’est-ce qui a changé ? (facultatif)",
+    "topupSubmit": "Demander au client",
+    "topupWaiting": "En attente de l’accord du client pour {amount} de plus.",
+    "topupDeclinedRunner": "Le client a refusé les {amount} supplémentaires. Convenez par message de ce qu’il faut acheter dans le budget.",
+    "topupPaidRunner": "Le client a ajouté {amount} pour les articles.",
+    "topupAsk": "Votre Runner indique que les articles coûtent {amount} de plus que l’estimation.",
+    "topupPay": "Payer {amount} de plus",
+    "topupDecline": "Refuser",
+    "topupDeclineHelp": "Si vous refusez, convenez avec votre Runner par message de ce qu’il faut acheter dans le budget, ou annulez.",
+    "topupPaidCustomer": "Vous avez ajouté {amount} pour les articles.",
+    "topupDeclinedCustomer": "Vous avez refusé les {amount} supplémentaires."
   },
   "adminDisputes": {
     "nav": "Litiges",
@@ -1031,7 +1083,36 @@
       "wrong_status": "Ce n’est pas possible à cette étape.",
       "same_approver": "Vous avez déjà approuvé. Un autre administrateur financier doit donner la seconde approbation.",
       "out_of_scope": "Ce lot ne fait pas partie de vos marchés.",
-      "not_found": "Introuvable."
+      "not_found": "Introuvable.",
+      "already_resolved": "Déjà réglé.",
+      "unknown_payment": "Paiement introuvable."
+    },
+    "chargebacks": "Contestations de paiement",
+    "noChargebacks": "Aucune contestation.",
+    "cbLine": "{amount} · {status}",
+    "cbStatuses": {
+      "open": "Ouverte",
+      "won": "Gagnée",
+      "lost": "Perdue"
+    },
+    "cbWon": "Nous avons gagné",
+    "cbLost": "Nous avons perdu",
+    "cbAgainstRunner": "Le Runner était en tort (récupérer sur ses gains non versés)",
+    "cbRecovered": "Récupéré auprès du Runner : {amount}",
+    "cbHelp": "À régler une fois que le prestataire de paiement a tranché. Une contestation perdue est d’abord prélevée sur l’argent encore réservé pour la mission.",
+    "issues": "Rapprochement",
+    "noIssues": "Tout concorde.",
+    "issueResolve": "Marquer comme traité",
+    "issueSeen": "Vu pour la première fois le {first} · dernière fois le {last}",
+    "issueKinds": {
+      "trial_balance": "Les comptes ne sont pas équilibrés",
+      "escrow_left": "Une mission terminée détient encore de l’argent",
+      "payouts_in_transit": "Les versements en cours ne correspondent pas au grand livre",
+      "refund_stuck": "Remboursement non effectué après 24 heures",
+      "payout_stuck": "Virement toujours en cours après 24 heures",
+      "provider_payment_unrecorded": "Le prestataire a un paiement que nous n’avons pas enregistré",
+      "amount_mismatch": "Montant différent de celui du prestataire",
+      "payment_missing_at_provider": "Nous avons enregistré un paiement que le prestataire ne liste pas"
     }
   },
   "phoneLink": {

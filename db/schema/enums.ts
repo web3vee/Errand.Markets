@@ -62,3 +62,6 @@ export const ledgerSide = pgEnum('ledger_side', ['debit', 'credit']);
 export const payoutStatus = pgEnum('payout_status', ['pending', 'in_batch', 'processing', 'paid', 'failed', 'reversed']);
 export const payoutBatchStatus = pgEnum('payout_batch_status', ['draft', 'approved', 'exported', 'submitted', 'settled', 'partially_settled', 'cancelled']);
 export const payoutAccountStatus = pgEnum('payout_account_status', ['active', 'replaced']);
+export const topupStatus = pgEnum('topup_status', ['requested', 'approved', 'paid', 'declined', 'cancelled']);
+export const chargebackStatus = pgEnum('chargeback_status', ['open', 'won', 'lost']);
+export const reconIssueStatus = pgEnum('recon_issue_status', ['open', 'resolved']);

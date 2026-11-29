@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { bigint, bigserial, boolean, char, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { ledgerAccountType, ledgerSide, payoutAccountStatus, payoutBatchStatus, payoutStatus, paymentPurpose, paymentStatus, refundStatus } from './enums';
+import { chargebackStatus, ledgerAccountType, ledgerSide, payoutAccountStatus, reconIssueStatus, topupStatus, payoutBatchStatus, payoutStatus, paymentPurpose, paymentStatus, refundStatus } from './enums';
 import { users } from './identity';
 import { markets } from './markets';
 import { errands } from './marketplace';
@@ -194,4 +194,64 @@ export const payoutItems = pgTable(
     amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.payoutId, t.errandId] }), index('payout_items_errand').on(t.errandId)],
+);
+
+// ── Milestone 3 ──────────────────────────────────────────────────────────────
+/** Q17/Q18: the Runner asks for more item money before buying; the customer approves and pays, or declines. */
+export const topupRequests = pgTable(
+  'topup_requests',
+  {
+    id: uuid('id').primaryKey(),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    errandId: uuid('errand_id').notNull().references(() => errands.id),
+    runnerId: uuid('runner_id').notNull().references(() => users.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    note: text('note'),
+    status: topupStatus('status').notNull().default('requested'),
+    paymentIntentId: uuid('payment_intent_id').references(() => paymentIntents.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt,
+  },
+  (t) => [uniqueIndex('topup_one_open_per_errand').on(t.errandId).where(sql`status in ('requested', 'approved')`)],
+);
+
+/** A customer disputed a card payment with their bank (provider chargeback). */
+export const chargebacks = pgTable(
+  'chargebacks',
+  {
+    id: uuid('id').primaryKey(),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    paymentIntentId: uuid('payment_intent_id').notNull().references(() => paymentIntents.id),
+    errandId: uuid('errand_id').notNull().references(() => errands.id),
+    providerRef: text('provider_ref').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    status: chargebackStatus('status').notNull().default('open'),
+    againstRunner: boolean('against_runner'),
+    recoveredMinor: bigint('recovered_minor', { mode: 'bigint' }),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    note: text('note'),
+    createdAt,
+  },
+  (t) => [uniqueIndex('chargebacks_provider_ref').on(t.providerRef)],
+);
+
+/** Things the daily reconciliation found that a finance admin should look at. */
+export const reconciliationIssues = pgTable(
+  'reconciliation_issues',
+  {
+    id: uuid('id').primaryKey(),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    kind: text('kind').notNull(),
+    subjectKey: text('subject_key').notNull(),
+    detail: jsonb('detail').notNull().default({}),
+    status: reconIssueStatus('status').notNull().default('open'),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('recon_issue_open_subject').on(t.kind, t.subjectKey).where(sql`status = 'open'`)],
 );

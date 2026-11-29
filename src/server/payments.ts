@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { asSystem } from '../../db/client';
 import { providerWebhookEvents, refunds, users } from '../../db/schema';
 import {
-  abandonIntent, applyPaymentFailed, applyVerifiedPayment, attachCheckout, beginFunding, executeRefund, ingestPaymentWebhook, intentForRecheck,
+  abandonIntent, applyPaymentFailed, applyVerifiedPayment, attachCheckout, beginFunding, beginTopupFunding, executeRefund, ingestPaymentWebhook, intentForRecheck,
   PaymentError, refundsToSend, type ApplyResult,
 } from '@/modules/payments/service';
 import type { MarketRecord } from '@/modules/markets/source';
@@ -16,7 +16,19 @@ type Market = MarketRecord & { id: string };
 const MAX_BODY = 1_000_000;
 
 /** Start (or resume) checkout for an accepted errand. Returns the provider's checkout URL. */
-export async function startCheckout(market: Market, locale: string, customer: { id: string; phoneE164: string; email?: string | null }, errandId: string) {
+export async function startCheckout(market: Market, locale: string, customer: Customer, errandId: string) {
+  return checkout(market, locale, customer, (provider) => beginFunding(defaultDb(), { customerId: customer.id, errandId, provider }), `Errand ${errandId}`);
+}
+
+/** Customer approved a top-up (Q17): pay it through the same checkout. */
+export async function startTopupCheckout(market: Market, locale: string, customer: Customer, topupId: string) {
+  return checkout(market, locale, customer, (provider) => beginTopupFunding(defaultDb(), { customerId: customer.id, topupId, provider }), `Item top-up ${topupId}`);
+}
+
+/** Who pays. Email (Google accounts have one) goes to the provider; Paystack needs one per payment. */
+type Customer = { id: string; phoneE164: string; email?: string | null };
+type Begin = (provider: string) => Promise<{ intent: { id: string; amountMinor: bigint; currency: string; checkoutUrl: string | null }; reuse: boolean }>;
+async function checkout(market: Market, locale: string, customer: Customer, begin: Begin, description: string) {
   const db = defaultDb();
   const { ctx, payment } = providersFor(market, locale);
   let provider;
@@ -26,13 +38,13 @@ export async function startCheckout(market: Market, locale: string, customer: { 
     if (e instanceof ProviderUnavailableError) throw new PaymentError('payments_unavailable');
     throw e;
   }
-  const { intent, reuse } = await beginFunding(db, { customerId: customer.id, errandId, provider: provider.key });
+  const { intent, reuse } = await begin(provider.key);
   if (reuse && intent.checkoutUrl) return intent.checkoutUrl;
   const base = process.env.NEXT_PUBLIC_APP_URL ?? '';
   try {
     const out = await provider.createCheckout(ctx, {
       intentId: intent.id, amount: { amountMinor: intent.amountMinor, currency: intent.currency }, customer: { id: customer.id, phoneE164: customer.phoneE164, email: customer.email ?? null },
-      returnUrl: `${base}/${locale}/${market.slug}/pay/return?i=${intent.id}`, description: `Errand ${errandId}`,
+      returnUrl: `${base}/${locale}/${market.slug}/pay/return?i=${intent.id}`, description,
     });
     await attachCheckout(db, intent.id, out);
     return out.checkoutUrl;
@@ -52,6 +64,10 @@ async function afterApply(results: ApplyResult[]) {
       await onFulfilment('paid', r.funded, { customer: n.get(r.funded.customerId) ?? '', runner: r.funded.runnerId ? n.get(r.funded.runnerId) ?? '' : '' });
     }
     await sendRefunds(r.refundIds);
+    if (r.topup?.runnerId) {
+      const { onTopup } = await import('./workflows');
+      await onTopup('paid', { ...r.topup, runnerId: r.topup.runnerId });
+    }
     if (r.payout && r.payout.outcome !== 'reversed') {
       const { notifyPayout } = await import('./payouts');
       const market = await getMarketById(r.payout.marketId);
