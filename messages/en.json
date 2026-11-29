@@ -24,7 +24,9 @@
     "myJobs": "My jobs",
     "messages": "Messages",
     "notifications": "Notifications",
-    "notificationsCount": "Notifications ({count, plural, one {# unread} other {# unread}})"
+    "notificationsCount": "Notifications ({count, plural, one {# unread} other {# unread}})",
+    "messagesCount": "Messages ({count, plural, one {# unread} other {# unread}})",
+    "menuUnread": "Menu ({count, plural, one {# unread} other {# unread}})"
   },
   "market": {
     "label": "Market",
@@ -797,7 +799,37 @@
       "not_verified": "Verify your identity first.",
       "rate_limited": "You're sending messages too quickly."
     },
-    "photo": "Photo"
+    "photo": "Photo",
+    "emptyHint": "When a Runner asks about your errand, or you take one, your conversation shows up here.",
+    "noMessages": "No messages yet",
+    "unreadSummary": "{count, plural, one {# unread conversation} other {# unread conversations}}",
+    "closed": "Closed",
+    "roleRunner": "Runner",
+    "roleCustomer": "Customer",
+    "startHint": "Say hello. Keep payments and contact details on Errand.markets for your protection.",
+    "older": "Show earlier messages",
+    "sent": "Sent",
+    "seen": "Seen",
+    "uploadFailed": "That photo couldn't be uploaded. Try another.",
+    "removePhoto": "Remove",
+    "changePhoto": "Change photo",
+    "quickReplies": "Quick replies",
+    "quick": {
+      "canDoToday": "I can do this today.",
+      "moreDetails": "Could you share a few more details?",
+      "whenNeeded": "When do you need this done by?",
+      "onMyWay": "On my way.",
+      "arrived": "I've arrived.",
+      "runningLate": "Running a few minutes late, sorry.",
+      "pickedUp": "Picked up. Heading to you now.",
+      "allDone": "All done!",
+      "yesStillNeeded": "Yes, I still need this.",
+      "letMeCheck": "Good question, let me check.",
+      "thanks": "Thank you!",
+      "whereAreYou": "How far away are you?",
+      "ready": "I'm ready when you are.",
+      "leaveAtDoor": "Please leave it at the door."
+    }
   },
   "notificationsPage": {
     "title": "Notifications",
