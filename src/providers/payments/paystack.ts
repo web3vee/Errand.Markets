@@ -2,8 +2,9 @@ import { hmacHex, safeEqual } from '../hmac';
 import type { Money, NormalizedPayment, PaymentEvent, PaymentProvider, ProviderContext, WebhookResult } from '../types';
 
 /**
- * Paystack (Nigeria) — collection into the platform balance (decision Q2), refunds via the Refund API.
- * Amounts are in kobo, which is our minor unit for NGN. Our payment intent id is the Paystack `reference`.
+ * Paystack — collection into the platform balance (decision Q2), refunds via the Refund API.
+ * Works for any market whose currency the Paystack account accepts (NGN in Nigeria). Amounts are in
+ * the currency's minor unit (kobo for NGN), which is also ours. Our payment intent id is the Paystack `reference`.
  *
  * Paystack docs: https://paystack.com/docs/api/transaction/ , /refund/ , /payments/webhooks/
  * Not yet exercised against a live Paystack account (no keys yet) — the request/response shapes follow
@@ -20,7 +21,7 @@ export class PaystackPayments implements PaymentProvider {
   private readonly base: string;
   private readonly fetch: Fetch;
 
-  constructor(private readonly cfg: { secretKey: string; customerEmailDomain: string; baseUrl?: string; fetch?: Fetch }) {
+  constructor(private readonly cfg: { secretKey: string; customerEmailDomain: string; /** The market's currency. */ currency: string; baseUrl?: string; fetch?: Fetch }) {
     this.base = cfg.baseUrl ?? 'https://api.paystack.co';
     this.fetch = cfg.fetch ?? fetch;
   }
@@ -42,7 +43,7 @@ export class PaystackPayments implements PaymentProvider {
    * per-customer address on a domain we control that discards mail (PAYSTACK_CUSTOMER_EMAIL_DOMAIN_NG).
    */
   async createCheckout(ctx: ProviderContext, input: { intentId: string; amount: Money; customer: { id: string; email: string | null }; returnUrl: string; description: string }) {
-    if (input.amount.currency !== 'NGN') throw new Error(`paystack: unsupported currency ${input.amount.currency}`);
+    if (input.amount.currency !== this.cfg.currency) throw new Error(`paystack: ${input.amount.currency} payment on a ${this.cfg.currency} account`);
     const data = await this.call<{ authorization_url: string; reference: string }>('POST', '/transaction/initialize', {
       email: input.customer.email ?? `${input.customer.id}@${this.cfg.customerEmailDomain}`,
       amount: input.amount.amountMinor.toString(),

@@ -108,7 +108,7 @@ export function paymentFor(m: MarketLike, deps: Deps): PaymentProvider {
   switch (m.providers.payment) {
     case 'paystack': {
       const c = creds('PAYSTACK', m.code, { SECRET_KEY: z.string().startsWith('sk_'), CUSTOMER_EMAIL_DOMAIN: z.string().min(3) });
-      return new PaystackPayments({ secretKey: c.SECRET_KEY, customerEmailDomain: c.CUSTOMER_EMAIL_DOMAIN });
+      return new PaystackPayments({ secretKey: c.SECRET_KEY, customerEmailDomain: c.CUSTOMER_EMAIL_DOMAIN, currency: m.currency.code });
     }
     default:
       throw new ProviderUnavailableError(`Payment provider "${m.providers.payment}" for ${m.code} isn't available yet`);
@@ -122,12 +122,25 @@ export function payoutFor(m: MarketLike): PayoutProvider {
   if (sandbox) return new SandboxTransfers();
   switch (m.providers.payout) {
     case 'paystack_transfers': {
-      const c = creds('PAYSTACK', m.code, { SECRET_KEY: z.string().startsWith('sk_') });
-      return new PaystackTransfers({ secretKey: c.SECRET_KEY });
+      const c = creds('PAYSTACK', m.code, { SECRET_KEY: z.string().startsWith('sk_'), ...paystackCountryShape(m) });
+      return new PaystackTransfers({ secretKey: c.SECRET_KEY, currency: m.currency.code, bankCountry: c.BANK_COUNTRY, recipientType: c.RECIPIENT_TYPE });
     }
     default:
       throw new ProviderUnavailableError(`Payout provider "${m.providers.payout}" for ${m.code} isn't available yet`);
   }
+}
+
+/**
+ * Paystack's per-country values (PAYSTACK_BANK_COUNTRY_<MARKET>, PAYSTACK_RECIPIENT_TYPE_<MARKET>).
+ * Nigeria's (country "nigeria", recipient type "nuban") are the defaults for NGN markets; any other
+ * Paystack country must set both, from Paystack's docs, or payouts fail fast naming the variables.
+ */
+export function paystackCountryShape(m: Pick<MarketLike, 'currency'>) {
+  const ngn = m.currency.code === 'NGN';
+  return {
+    BANK_COUNTRY: ngn ? z.string().min(2).default('nigeria') : z.string().min(2),
+    RECIPIENT_TYPE: ngn ? z.string().min(2).default('nuban') : z.string().min(2),
+  };
 }
 
 /** The provider key that payment webhooks for this market arrive under (route segment). */

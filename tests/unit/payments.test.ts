@@ -50,7 +50,7 @@ describe('Paystack adapter', () => {
   const sign = (body: string) => createHmac('sha512', secretKey).update(body).digest('hex');
 
   it('initialize: kobo amount as string, our intent id as reference, placeholder email, bearer auth', async () => {
-    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'customers.example', fetch: fakeFetch({ status: true, message: 'ok', data: { authorization_url: 'https://checkout.paystack.com/x', reference: 'i-1' } }) });
+    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'customers.example', currency: 'NGN', fetch: fakeFetch({ status: true, message: 'ok', data: { authorization_url: 'https://checkout.paystack.com/x', reference: 'i-1' } }) });
     const out = await p.createCheckout(ctx, { intentId: 'i-1', amount: { amountMinor: 262500n, currency: 'NGN' }, customer: { id: 'u-1', email: null }, returnUrl: 'https://app/r', description: 'd' });
     expect(out).toEqual({ providerRef: 'i-1', checkoutUrl: 'https://checkout.paystack.com/x' });
     const c = calls.at(-1)!;
@@ -59,15 +59,15 @@ describe('Paystack adapter', () => {
     expect(JSON.parse(String(c.init.body))).toMatchObject({ amount: '262500', currency: 'NGN', reference: 'i-1', email: 'u-1@customers.example', callback_url: 'https://app/r' });
   });
   it('verify maps status, amount and fees', async () => {
-    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'x', fetch: fakeFetch({ status: true, message: 'ok', data: { status: 'success', reference: 'i-1', amount: 262500, currency: 'NGN', fees: 4038 } }) });
+    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'x', currency: 'NGN', fetch: fakeFetch({ status: true, message: 'ok', data: { status: 'success', reference: 'i-1', amount: 262500, currency: 'NGN', fees: 4038 } }) });
     expect(await p.getPayment(ctx, 'i-1')).toEqual({ intentId: 'i-1', providerRef: 'i-1', status: 'succeeded', amount: { amountMinor: 262500n, currency: 'NGN' }, fee: { amountMinor: 4038n, currency: 'NGN' }, reason: undefined });
   });
   it('surfaces API errors instead of guessing', async () => {
-    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'x', fetch: fakeFetch({ status: false, message: 'Invalid key' }, 401) });
+    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'x', currency: 'NGN', fetch: fakeFetch({ status: false, message: 'Invalid key' }, 401) });
     await expect(p.getPayment(ctx, 'i-1')).rejects.toThrow(/401 Invalid key/);
   });
   it('webhooks: HMAC-SHA512 over the raw body; charge.success and refunds mapped; others ignored', async () => {
-    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'x' });
+    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'x', currency: 'NGN' });
     const charge = JSON.stringify({ event: 'charge.success', data: { id: 987, reference: 'i-1', amount: 262500, currency: 'NGN', fees: 4038, customer: { email: 'a@b' } } });
     const ok = await p.verifyWebhook({ rawBody: charge, headers: new Headers({ 'x-paystack-signature': sign(charge) }) });
     expect(ok).toMatchObject({ valid: true, eventId: 'charge.success:987', events: [{ type: 'payment.succeeded', intentId: 'i-1', amount: { amountMinor: 262500n } }] });
@@ -99,7 +99,7 @@ describe('Paystack Transfers adapter', () => {
   const reply = (data: unknown) => (async () => new Response(JSON.stringify({ status: true, message: 'ok', data }), { status: 200 })) as unknown as typeof fetch;
   it('maps transfer statuses; OTP-enabled accounts fail clearly', async () => {
     const { PaystackTransfers } = await import('@/providers/payouts/paystack-transfers');
-    const p = (d: unknown) => new PaystackTransfers({ secretKey: 'sk_test', fetch: reply(d) });
+    const p = (d: unknown) => new PaystackTransfers({ secretKey: 'sk_test', currency: 'NGN', bankCountry: 'nigeria', recipientType: 'nuban', fetch: reply(d) });
     const args = { payoutId: 'po-1', recipientRef: 'RCP_1', amount: { amountMinor: 250000n, currency: 'NGN' }, narration: 'x' };
     expect(await p({ status: 'success', transfer_code: 'TRF_1' }).initiate(ctx, args)).toEqual({ providerRef: 'TRF_1', status: 'paid', reason: undefined });
     expect((await p({ status: 'pending', transfer_code: 'TRF_2' }).initiate(ctx, args)).status).toBe('processing');
@@ -108,7 +108,7 @@ describe('Paystack Transfers adapter', () => {
   });
   it('transfer webhooks map to payout events by our reference', async () => {
     const secretKey = 'sk_test_abc';
-    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'x' });
+    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'x', currency: 'NGN' });
     const body = JSON.stringify({ event: 'transfer.failed', data: { id: 7, reference: 'po-1', transfer_code: 'TRF_1', reason: 'Account closed' } });
     const r = await p.verifyWebhook({ rawBody: body, headers: new Headers({ 'x-paystack-signature': createHmac('sha512', secretKey).update(body).digest('hex') }) });
     expect(r).toMatchObject({ valid: true, events: [{ type: 'payout.failed', payoutId: 'po-1', providerRef: 'TRF_1', reason: 'Account closed' }] });

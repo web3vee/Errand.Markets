@@ -41,8 +41,12 @@ pnpm lint               # includes architecture boundary rules
 A market is configuration, not code: add an entry to `db/seed/markets.ts` (currency, timezone, phone countries,
 providers, service areas, and its name / launch region / ID requirement / area names per UI language) and run
 `pnpm db:migrate`. Nothing in `messages/*.json` is market-specific. A market can span several countries: list
-them all in `phoneRegions` and `geoCountries`. A market whose SMS or ID-check provider has no adapter yet needs
-one in `src/providers`. Tests run every per-market check against all markets, including the fixture in
+them all in `phoneRegions` and `geoCountries`. Providers are chosen by
+name in the market's `providers` and their credentials come from `<PROVIDER>_<SETTING>_<MARKET>`
+variables (see `.env.example`), so a market reusing Twilio, Sumsub or Paystack needs settings, not
+code. Paystack outside Nigeria also needs `PAYSTACK_BANK_COUNTRY_<MARKET>` and
+`PAYSTACK_RECIPIENT_TYPE_<MARKET>` (from Paystack's docs), and its payouts currently rely on
+Paystack's account-name check. A provider with no adapter yet needs one in `src/providers`. Tests run every per-market check against all markets, including the fixture in
 `tests/fixtures/markets.ts`.
 
 ### Languages
