@@ -4,12 +4,13 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { parseAmountToMinor } from '@/modules/errands/domain/amount';
 import {
-  cancelByCustomer, completeErrand, confirmErrand, raiseDispute, rateErrand, sandboxPay, startErrand, withdrawByRunner,
+  cancelByCustomer, completeErrand, confirmErrand, raiseDispute, rateErrand, startErrand, withdrawByRunner,
 } from '@/modules/errands/fulfilment';
 import { ErrandError } from '@/modules/errands/service';
 import { participantNames } from '@/modules/messaging/service';
-import { providerMode } from '@/providers/registry';
+import { PaymentError } from '@/modules/payments/service';
 import { defaultDb, requireAccount } from '@/server/context';
+import { sendRefunds, startCheckout } from '@/server/payments';
 import { onDispute, onFulfilment, onRated } from '@/server/workflows';
 
 /**
@@ -36,15 +37,17 @@ async function names(f: { customerId: string; runnerId: string | null }) {
   return { customer: n.get(f.customerId) ?? '', runner: f.runnerId ? n.get(f.runnerId) ?? '' : '' };
 }
 
-/** SANDBOX ONLY until Stage 6: refused in live provider mode and on production deploys. */
-export async function sandboxPayAction(locale: string, slug: string, id: string) {
-  await run({ locale, slug, id }, async (me) => {
-    const { market } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
-    const sandbox = providerMode(market.code) === 'sandbox' && process.env.VERCEL_ENV !== 'production';
-    const f = await sandboxPay(defaultDb(), me, id, { sandbox });
-    await onFulfilment('paid', f, await names(f));
-    return 'paid';
-  });
+/** Customer pays: create/resume the payment intent and go to the provider's checkout page. */
+export async function payAction(locale: string, slug: string, id: string) {
+  const { account, market } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
+  let url: string;
+  try {
+    url = await startCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164 }, id);
+  } catch (e) {
+    if (!(e instanceof PaymentError)) throw e;
+    redirect(errandPath({ locale, slug, id }, `?ferr=${encodeURIComponent(e.code)}`));
+  }
+  redirect(url);
 }
 
 export async function startAction(locale: string, slug: string, id: string) {
@@ -78,6 +81,7 @@ export async function completeAction(locale: string, slug: string, id: string, _
 export async function confirmAction(locale: string, slug: string, id: string) {
   await run({ locale, slug, id }, async (me) => {
     const f = await confirmErrand(defaultDb(), me, id);
+    await sendRefunds(f.refundIds);
     await onFulfilment('confirmed', f, await names(f));
     return 'confirmed';
   });
@@ -86,6 +90,7 @@ export async function confirmAction(locale: string, slug: string, id: string) {
 export async function cancelAction(locale: string, slug: string, id: string) {
   await run({ locale, slug, id }, async (me) => {
     const f = await cancelByCustomer(defaultDb(), me, id, null);
+    await sendRefunds(f.refundIds);
     if (f.wasAccepted) await onFulfilment('cancelled', f, await names(f));
     return 'cancelled';
   });

@@ -8,7 +8,7 @@ import { Notice, Radio, Select, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { CompleteForm } from './complete-form';
 import {
-  cancelAction, completeAction, confirmAction, disputeAction, rateAction, sandboxPayAction, startAction, withdrawAction,
+  cancelAction, completeAction, confirmAction, disputeAction, rateAction, payAction, startAction, withdrawAction,
 } from './fulfil-actions';
 
 type Errand = typeof errands.$inferSelect;
@@ -22,9 +22,12 @@ export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
  * The "what happens next" block on the errand page, for the customer or the assigned Runner.
  * Forms post to server actions that re-check everything; this only decides what to offer.
  */
-export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now }: {
+export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows }: {
   e: Errand; role: 'customer' | 'runner'; locale: string; slug: string; market: Market; sandbox: boolean; otherName: string;
   dispute: Dispute | null; myRating: Rating | null; theirRating: Rating | null; theirRatingHidden: boolean; now: Date;
+  /** Customer total from the quote, formatted. */ payTotal: string;
+  /** Formatted fixed cancellation fee, or null when the market hasn't set one (Q5). */ cancelFee: string | null;
+  refundRows: { id: string; amount: string; status: string }[];
 }) {
   const t = await getTranslations('fulfil');
   const tAll = await getTranslations();
@@ -49,12 +52,12 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
 
   // ── Primary action ──
   if (isCustomer && s === 'offer_accepted') {
-    blocks.push(sandbox ? (
-      <Notice key="pay" tone="sandbox" title={t('sandboxPayTitle')}>
-        <p>{t('sandboxPayLead')}</p>
-        <form action={bind(sandboxPayAction)} className="mt-3"><SubmitButton size="lg">{t('sandboxPay')}</SubmitButton></form>
-      </Notice>
-    ) : <p key="pay" className="text-small text-ink-3">{t('payLater')}</p>);
+    blocks.push(
+      <div key="pay" className="flex flex-col gap-2">
+        <form action={bind(payAction)}><SubmitButton size="lg">{t('pay', { amount: payTotal })}</SubmitButton></form>
+        <p className="text-small text-ink-3">{sandbox ? t('paySandboxNote') : t('payNote')}</p>
+      </div>,
+    );
   }
   if (!isCustomer && s === 'funded') blocks.push(<form key="start" action={bind(startAction)}><SubmitButton size="lg">{t('start')}</SubmitButton></form>);
   if (!isCustomer && s === 'in_progress') {
@@ -93,14 +96,27 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
     );
   }
 
+  // ── Refunds (customer) ──
+  if (isCustomer && refundRows.length) {
+    blocks.push(
+      <section key="refunds" aria-labelledby="refunds-h" className="rounded-md border border-line p-4 text-small" data-testid="refunds">
+        <h3 id="refunds-h" className="font-medium">{t('refundsTitle')}</h3>
+        <ul className="mt-2 flex flex-col gap-1">
+          {refundRows.map((r) => <li key={r.id} className="flex justify-between gap-3"><span className="tabular-nums">{r.amount}</span><span className="text-ink-3">{t(`refundStatus.${r.status}` as never)}</span></li>)}
+        </ul>
+      </section>,
+    );
+  }
+
   // ── Secondary: cancel / withdraw / dispute ──
   const secondary: React.ReactNode[] = [];
-  if (isCustomer && (s === 'draft' || s === 'open' || s === 'offer_accepted')) {
+  const paidCancel = s === 'funded' || (s === 'in_progress' && !e.requiresPurchase);
+  if (isCustomer && (s === 'draft' || s === 'open' || s === 'offer_accepted' || paidCancel)) {
     secondary.push(
       <details key="cancel" className="border-t border-line pt-2">
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-small text-ink-2 underline">{t('cancel')}</summary>
         <form action={bind(cancelAction)} className="mt-2 flex flex-col items-start gap-2">
-          <p className="text-small text-ink-3">{t('cancelHelp')}</p>
+          <p className="text-small text-ink-3">{!paidCancel ? t('cancelHelp') : cancelFee ? t('cancelPaidFee', { fee: cancelFee }) : t('cancelPaidFree')}</p>
           <SubmitButton variant="secondary">{t('cancelConfirm')}</SubmitButton>
         </form>
       </details>,

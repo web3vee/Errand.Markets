@@ -6,6 +6,7 @@ import { fulfilmentMedia, getDispute, resolveDispute, type DisputeOutcome } from
 import { participantNames } from '@/modules/messaging/service';
 import { defaultDb, getMarketById, requireAdmin } from '@/server/context';
 import { money } from '@/server/format';
+import { sendRefunds } from '@/server/payments';
 import { onDisputeResolved } from '@/server/workflows';
 import { Notice, Radio, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
@@ -25,6 +26,7 @@ async function resolve(locale: string, disputeId: string, form: FormData) {
   let q = 'done=1';
   try {
     const r = await resolveDispute(defaultDb(), { adminId: account.id, adminScope: scope, disputeId, outcome, note: String(form.get('note') ?? '') });
+    await sendRefunds(r.refundIds);
     await onDisputeResolved(r);
   } catch (e) {
     if (!(e instanceof ErrandError)) throw e;

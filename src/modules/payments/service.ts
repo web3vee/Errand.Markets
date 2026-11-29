@@ -1,0 +1,305 @@
+/**
+ * Stage 6: payments, escrow and refunds (docs/architecture/04, 13-payments).
+ *
+ * Rules:
+ * - Provider calls (checkout, status, refund) never happen inside a database transaction.
+ * - Money state changes only on a verified webhook or a server-side status query, never on a browser redirect.
+ * - Every ledger posting has a deterministic idempotency key, so replays are no-ops.
+ * Provider adapters are passed in by the server layer (modules never import concrete providers).
+ */
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/client';
+import { errands, marketFeeSchedules, markets, paymentIntents, providerWebhookEvents, refunds } from '../../../db/schema';
+import { uuidv7 } from '@/lib/ids';
+import type { Money, PaymentEvent, PaymentProvider, ProviderContext, WebhookResult } from '@/providers/types';
+import { quote, type RoundingMode } from '../pricing/domain/quote';
+import { recordEvent } from '../errands/service';
+import { cancellationSettled, escrowFunded, escrowReleased, freezeQuote, fullRefundInitiated, providerFee, refundSettled, thawQuote } from './domain/postings';
+import { balanceOf, post } from './ledger';
+
+export class PaymentError extends Error {
+  constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
+}
+type ErrandRow = typeof errands.$inferSelect;
+type IntentRow = typeof paymentIntents.$inferSelect;
+
+// ── Checkout ─────────────────────────────────────────────────────────────────
+/**
+ * Customer starts paying for an accepted errand. Reuses an unfinished attempt (same checkout page);
+ * otherwise freezes the quote and creates a new intent. The caller then asks the provider for a checkout.
+ */
+export async function beginFunding(db: Db, input: { customerId: string; errandId: string; provider: string }) {
+  return asSystem(db, 'payments.beginFunding (owner checked)', async (tx) => {
+    const [e] = await tx.select().from(errands).where(eq(errands.id, input.errandId)).for('update');
+    if (!e || e.customerId !== input.customerId) throw new PaymentError('not_found');
+    if (e.status !== 'offer_accepted') throw new PaymentError(e.status === 'funded' ? 'already_paid' : 'wrong_status', { status: e.status });
+    const live = await tx.select().from(paymentIntents)
+      .where(and(eq(paymentIntents.errandId, e.id), eq(paymentIntents.purpose, 'escrow_funding'), inArray(paymentIntents.status, ['created', 'pending', 'succeeded'])));
+    const current = live[0];
+    if (current?.status === 'succeeded') throw new PaymentError('already_paid');
+    if (current && current.provider === input.provider && current.checkoutUrl) return { intent: current, reuse: true };
+    if (current) await tx.update(paymentIntents).set({ status: 'expired', failureReason: 'superseded' }).where(eq(paymentIntents.id, current.id));
+    const [m] = await tx.select({ minorUnit: markets.currencyMinorUnit, rounding: markets.roundingMode }).from(markets).where(eq(markets.id, e.marketId));
+    const [f] = await tx.select().from(marketFeeSchedules).where(eq(marketFeeSchedules.id, e.feeScheduleId!));
+    const q = quote({
+      currency: e.currency, minorUnit: m!.minorUnit, rounding: m!.rounding as RoundingMode, errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor,
+      fees: { id: f!.id, commissionBps: f!.commissionBps, serviceFeeBps: f!.serviceFeeBps, serviceFeeFixedMinor: f!.serviceFeeFixedMinor, serviceFeeMinMinor: f!.serviceFeeMinMinor, serviceFeeMaxMinor: f!.serviceFeeMaxMinor },
+      taxRules: [],
+    });
+    const [intent] = await tx.insert(paymentIntents).values({
+      id: uuidv7(), marketId: e.marketId, errandId: e.id, customerId: e.customerId, purpose: 'escrow_funding', provider: input.provider,
+      amountMinor: q.customerTotalMinor, currency: e.currency, quote: freezeQuote(q),
+    }).returning();
+    return { intent: intent!, reuse: false };
+  });
+}
+
+export async function attachCheckout(db: Db, intentId: string, r: { providerRef: string; checkoutUrl: string }) {
+  await asSystem(db, 'payments.attachCheckout', (tx) => tx.update(paymentIntents)
+    .set({ providerRef: r.providerRef, checkoutUrl: r.checkoutUrl, status: 'pending' }).where(and(eq(paymentIntents.id, intentId), eq(paymentIntents.status, 'created'))));
+}
+
+export async function abandonIntent(db: Db, intentId: string, reason: string) {
+  await asSystem(db, 'payments.abandonIntent', (tx) => tx.update(paymentIntents)
+    .set({ status: 'failed', failureReason: reason.slice(0, 200) }).where(and(eq(paymentIntents.id, intentId), inArray(paymentIntents.status, ['created', 'pending']))));
+}
+
+// ── Applying provider truth ──────────────────────────────────────────────────
+export type Funded = { errandId: string; marketId: string; customerId: string; runnerId: string | null; title: string };
+export type ApplyResult = { funded: Funded | null; refundIds: string[] };
+
+/**
+ * A payment succeeded (verified). Posts escrow_funded and moves the errand to `funded`. If the errand
+ * moved on meanwhile (cancelled, Runner backed out) or the amount doesn't match, the money is held and
+ * refunded in full instead — never silently kept.
+ */
+export async function applyPaymentSucceeded(tx: Tx, ev: { intentId: string; providerRef: string; amount: Money; fee?: Money }, now = new Date()): Promise<ApplyResult> {
+  const [intent] = await tx.select().from(paymentIntents).where(eq(paymentIntents.id, ev.intentId)).for('update');
+  if (!intent) throw new PaymentError('unknown_intent', { intentId: ev.intentId });
+  if (intent.status === 'succeeded') return { funded: null, refundIds: [] }; // replay
+  const [e] = await tx.select().from(errands).where(eq(errands.id, intent.errandId)).for('update');
+  const received = ev.amount.amountMinor;
+  const matches = ev.amount.currency === intent.currency && received === intent.amountMinor;
+  if (ev.amount.currency !== intent.currency) throw new PaymentError('currency_mismatch'); // no FX: can't even post it
+
+  await tx.update(paymentIntents).set({ status: 'succeeded', providerRef: ev.providerRef, succeededAt: now, providerFeeMinor: ev.fee?.amountMinor ?? null, failureReason: null })
+    .where(eq(paymentIntents.id, intent.id));
+  await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'escrow_funded', idempotencyKey: `escrow_funded:${intent.id}`,
+    errandId: intent.errandId, paymentIntentId: intent.id, legs: escrowFunded({ errandId: intent.errandId, provider: intent.provider, amountMinor: received }) });
+  if (ev.fee && ev.fee.amountMinor > 0n) {
+    await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'provider_fee', idempotencyKey: `provider_fee:${intent.id}`,
+      errandId: intent.errandId, paymentIntentId: intent.id, legs: providerFee({ provider: intent.provider, amountMinor: ev.fee.amountMinor }) });
+  }
+  if (e && e.status === 'offer_accepted' && matches) {
+    await tx.update(errands).set({ status: 'funded', fundedAt: now, version: e.version + 1 }).where(eq(errands.id, e.id));
+    await recordEvent(tx, e.id, 'offer_accepted', 'funded', 'payment_confirmed', 'provider', null, { provider: intent.provider, intentId: intent.id });
+    return { funded: { errandId: e.id, marketId: e.marketId, customerId: e.customerId, runnerId: e.runnerId, title: e.title }, refundIds: [] };
+  }
+  // Late or wrong payment: give it all back.
+  const reason = matches ? 'late_payment' : 'amount_mismatch';
+  const refundId = await refundAll(tx, intent, received, reason);
+  if (e) await recordEvent(tx, e.id, e.status, e.status, 'payment_refunded_unused', 'system', null, { intentId: intent.id, reason });
+  return { funded: null, refundIds: [refundId] };
+}
+
+export async function applyPaymentFailed(tx: Tx, ev: { intentId: string; reason?: string }) {
+  await tx.update(paymentIntents).set({ status: 'failed', failureReason: (ev.reason ?? 'failed').slice(0, 200) })
+    .where(and(eq(paymentIntents.id, ev.intentId), inArray(paymentIntents.status, ['created', 'pending'])));
+}
+
+/**
+ * Store a verified payment webhook (deduplicated by provider + event id) and apply it. Succeeded events
+ * must already carry provider truth (the server layer re-queries the provider where it can).
+ */
+export async function ingestPaymentWebhook(db: Db, input: {
+  providerKey: string; marketId: string; verified: Extract<WebhookResult<PaymentEvent>, { valid: true }>; rawPayload: unknown; now?: Date;
+}): Promise<{ outcome: 'processed' | 'duplicate'; results: ApplyResult[] }> {
+  const now = input.now ?? new Date();
+  return asSystem(db, `payments.webhook ${input.providerKey}`, async (tx) => {
+    const inserted = await tx.insert(providerWebhookEvents).values({
+      provider: input.providerKey, marketId: input.marketId, eventId: input.verified.eventId, eventType: input.verified.eventType,
+      signatureValid: true, payload: redactPayment(input.rawPayload),
+    }).onConflictDoNothing().returning({ id: providerWebhookEvents.id });
+    let rowId = inserted[0]?.id;
+    if (!rowId) {
+      const [existing] = await tx.select().from(providerWebhookEvents)
+        .where(and(eq(providerWebhookEvents.provider, input.providerKey), eq(providerWebhookEvents.eventId, input.verified.eventId))).for('update');
+      if (!existing || existing.status === 'processed' || existing.status === 'ignored') return { outcome: 'duplicate' as const, results: [] };
+      rowId = existing.id;
+    }
+    const results: ApplyResult[] = [];
+    let applied = false;
+    for (const ev of input.verified.events) {
+      if (ev.type === 'payment.succeeded') { results.push(await applyPaymentSucceeded(tx, ev, now)); applied = true; }
+      else if (ev.type === 'payment.failed') { await applyPaymentFailed(tx, ev); applied = true; }
+      else if (ev.type === 'refund.succeeded' || ev.type === 'refund.failed') { await applyRefundOutcome(tx, ev, now); applied = true; }
+    }
+    await tx.update(providerWebhookEvents).set({ status: applied ? 'processed' : 'ignored', processedAt: now, attempts: sql`${providerWebhookEvents.attempts} + 1` })
+      .where(eq(providerWebhookEvents.id, rowId));
+    return { outcome: 'processed' as const, results };
+  });
+}
+
+/** Keep what's needed to investigate; drop personal fields providers include (email, card, customer). */
+function redactPayment(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object') return {};
+  const o = raw as Record<string, unknown>;
+  const d = (o.data && typeof o.data === 'object' ? o.data : o) as Record<string, unknown>;
+  const keep = ['event', 'type', 'id', 'reference', 'amount', 'currency', 'status', 'fees', 'intentId', 'transaction_reference', 'gateway_response'];
+  return { event: o.event ?? o.type ?? null, data: Object.fromEntries(Object.entries(d).filter(([k]) => keep.includes(k))) };
+}
+
+// ── Escrow outcomes (called inside fulfilment transactions) ──────────────────
+async function fundingIntent(tx: Tx, errandId: string) {
+  const [i] = await tx.select().from(paymentIntents)
+    .where(and(eq(paymentIntents.errandId, errandId), eq(paymentIntents.purpose, 'escrow_funding'), eq(paymentIntents.status, 'succeeded')));
+  return i ?? null;
+}
+const escrowHeld = (tx: Tx, e: { id: string; marketId: string; currency: string }) =>
+  balanceOf(tx, { marketId: e.marketId, currency: e.currency, purpose: 'customer_escrow', owner: { type: 'errand', id: e.id } });
+
+/** Confirmation (by customer, auto-release or dispute): pay the Runner, refund any unspent item money. */
+export async function releaseEscrow(tx: Tx, e: ErrandRow, actorId: string | null) {
+  const intent = await fundingIntent(tx, e.id);
+  if (!intent) throw new PaymentError('not_funded');
+  const r = escrowReleased({ errandId: e.id, runnerId: e.runnerId!, quote: thawQuote(intent.quote), itemActualMinor: e.requiresPurchase ? e.itemActualMinor : null });
+  await post(tx, { marketId: e.marketId, currency: e.currency, kind: 'escrow_released', idempotencyKey: `escrow_released:${e.id}`, errandId: e.id,
+    paymentIntentId: intent.id, createdBy: actorId, legs: r.legs, memo: { shortfallMinor: r.shortfallMinor.toString() } });
+  const refundIds = r.refundMinor > 0n ? [await createRefund(tx, intent, r.refundMinor, 'unspent_items')] : [];
+  return { refundIds, runnerMinor: r.runnerMinor, shortfallMinor: r.shortfallMinor };
+}
+
+/** Customer cancels after paying (Q5): the fixed fee (if configured) to the Runner, the rest refunded. */
+export async function settleCancellation(tx: Tx, e: ErrandRow, actorId: string) {
+  const intent = await fundingIntent(tx, e.id);
+  if (!intent) throw new PaymentError('not_funded');
+  const held = await escrowHeld(tx, e);
+  const [f] = await tx.select({ fee: marketFeeSchedules.cancellationFeeMinor }).from(marketFeeSchedules).where(eq(marketFeeSchedules.id, e.feeScheduleId!));
+  const r = cancellationSettled({ errandId: e.id, runnerId: e.runnerId!, totalMinor: held, feeMinor: f?.fee ?? 0n });
+  await post(tx, { marketId: e.marketId, currency: e.currency, kind: 'cancellation_settled', idempotencyKey: `cancellation_settled:${e.id}`, errandId: e.id,
+    paymentIntentId: intent.id, createdBy: actorId, legs: r.legs });
+  const refundIds = r.refundMinor > 0n ? [await createRefund(tx, intent, r.refundMinor, 'customer_cancelled')] : [];
+  return { refundIds, feeMinor: r.runnerMinor };
+}
+
+/** Everything held goes back (dispute refund). */
+export async function refundEscrow(tx: Tx, e: ErrandRow, reason: string) {
+  const intent = await fundingIntent(tx, e.id);
+  if (!intent) throw new PaymentError('not_funded');
+  const held = await escrowHeld(tx, e);
+  return held > 0n ? [await refundAll(tx, intent, held, reason)] : [];
+}
+
+async function refundAll(tx: Tx, intent: IntentRow, amountMinor: bigint, reason: string) {
+  await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'refund_initiated', idempotencyKey: `refund_initiated:${intent.id}:${reason}`,
+    errandId: intent.errandId, paymentIntentId: intent.id, legs: fullRefundInitiated({ errandId: intent.errandId, amountMinor }) });
+  return createRefund(tx, intent, amountMinor, reason);
+}
+
+async function createRefund(tx: Tx, intent: IntentRow, amountMinor: bigint, reason: string) {
+  const id = uuidv7();
+  await tx.insert(refunds).values({ id, marketId: intent.marketId, errandId: intent.errandId, paymentIntentId: intent.id, amountMinor, currency: intent.currency,
+    reasonCode: reason, provider: intent.provider });
+  return id;
+}
+
+// ── Refund execution ─────────────────────────────────────────────────────────
+/**
+ * Send a requested refund to the provider (outside any transaction), then record the outcome.
+ * Safe to call repeatedly: only `requested` refunds are sent, and the row is claimed first.
+ */
+export async function executeRefund(db: Db, refundId: string, provider: PaymentProvider, ctx: ProviderContext, now = new Date()) {
+  const claimed = await asSystem(db, 'payments.refund claim', async (tx) => {
+    const [r] = await tx.select().from(refunds).where(eq(refunds.id, refundId)).for('update');
+    if (!r || r.status !== 'requested') return null;
+    const [i] = await tx.select().from(paymentIntents).where(eq(paymentIntents.id, r.paymentIntentId));
+    await tx.update(refunds).set({ status: 'pending', updatedAt: now }).where(eq(refunds.id, r.id));
+    return { r, paymentRef: i!.providerRef ?? i!.id };
+  });
+  if (!claimed) return null;
+  const { r } = claimed;
+  if (!provider.capabilities.refundsViaApi) {
+    await asSystem(db, 'payments.refund manual', (tx) => tx.update(refunds).set({ status: 'manual_required', updatedAt: now }).where(eq(refunds.id, r.id)));
+    return 'manual_required' as const;
+  }
+  try {
+    const out = await provider.refund(ctx, { paymentRef: claimed.paymentRef, refundId: r.id, amount: { amountMinor: r.amountMinor, currency: r.currency }, reason: r.reasonCode });
+    return asSystem(db, 'payments.refund result', async (tx) => {
+      await tx.update(refunds).set({ providerRef: out.providerRef, status: out.status === 'manual_required' ? 'manual_required' : 'pending', updatedAt: now }).where(eq(refunds.id, r.id));
+      if (out.status === 'succeeded') await settleRefund(tx, r.id, now);
+      return out.status;
+    });
+  } catch (err) {
+    // Back to `requested` so the sweeper retries; keep the reason for admins.
+    await asSystem(db, 'payments.refund error', (tx) => tx.update(refunds).set({ status: 'requested', failureReason: String(err).slice(0, 300), updatedAt: now }).where(eq(refunds.id, r.id)));
+    return 'error' as const;
+  }
+}
+
+/** Provider says a refund finished. Matches by our refund id, the provider's refund ref, or the payment + amount. */
+async function applyRefundOutcome(tx: Tx, ev: Extract<PaymentEvent, { type: 'refund.succeeded' | 'refund.failed' }>, now: Date) {
+  let [r] = ev.refundId ? await tx.select().from(refunds).where(eq(refunds.id, ev.refundId)).for('update') : [];
+  if (!r && ev.providerRef) [r] = await tx.select().from(refunds).where(eq(refunds.providerRef, ev.providerRef)).for('update');
+  if (!r && ev.paymentRef) {
+    [r] = await tx.select({ refunds }).from(refunds).innerJoin(paymentIntents, eq(paymentIntents.id, refunds.paymentIntentId))
+      .where(and(eq(paymentIntents.providerRef, ev.paymentRef), eq(refunds.amountMinor, ev.amount.amountMinor), eq(refunds.status, 'pending')))
+      .orderBy(asc(refunds.createdAt)).limit(1).for('update').then((rows) => rows.map((x) => x.refunds));
+  }
+  if (!r) throw new PaymentError('unknown_refund', { providerRef: ev.providerRef });
+  if (ev.type === 'refund.succeeded') await settleRefund(tx, r.id, now);
+  else if (r.status !== 'succeeded') await tx.update(refunds).set({ status: 'failed', failureReason: ev.reason ?? 'failed', updatedAt: now }).where(eq(refunds.id, r.id));
+}
+
+async function settleRefund(tx: Tx, refundId: string, now: Date) {
+  const [r] = await tx.select().from(refunds).where(eq(refunds.id, refundId)).for('update');
+  if (!r || r.status === 'succeeded') return;
+  await tx.update(refunds).set({ status: 'succeeded', settledAt: now, updatedAt: now }).where(eq(refunds.id, r.id));
+  await post(tx, { marketId: r.marketId, currency: r.currency, kind: 'refund_settled', idempotencyKey: `refund_settled:${r.id}`, errandId: r.errandId,
+    refundId: r.id, legs: refundSettled({ provider: r.provider, amountMinor: r.amountMinor }) });
+  // A cancelled errand becomes `refunded` once nothing is left to give back.
+  const [e] = await tx.select().from(errands).where(eq(errands.id, r.errandId)).for('update');
+  if (e?.status === 'cancelled') {
+    const open = await tx.select({ id: refunds.id }).from(refunds).where(and(eq(refunds.errandId, e.id), inArray(refunds.status, ['requested', 'pending', 'manual_required', 'failed'])));
+    if (!open.length) {
+      await tx.update(errands).set({ status: 'refunded', version: e.version + 1 }).where(eq(errands.id, e.id));
+      await recordEvent(tx, e.id, 'cancelled', 'refunded', 'refund_settled', 'provider', null, { refundId: r.id });
+    }
+  }
+}
+
+/** Admin marks a manual (back-office) refund as done. */
+export async function markManualRefundDone(db: Db, input: { adminId: string; adminScope: 'all' | string[]; refundId: string }, now = new Date()) {
+  return asSystem(db, 'payments.manualRefund (admin, scope checked)', async (tx) => {
+    const [r] = await tx.select().from(refunds).where(eq(refunds.id, input.refundId)).for('update');
+    if (!r) throw new PaymentError('not_found');
+    if (input.adminScope !== 'all' && !input.adminScope.includes(r.marketId)) throw new PaymentError('out_of_scope');
+    if (r.status !== 'manual_required' && r.status !== 'failed') throw new PaymentError('wrong_status');
+    await settleRefund(tx, r.id, now);
+    await tx.execute(sql`insert into admin_audit_log (actor_id, market_id, action, subject_type, subject_id, data)
+      values (${input.adminId}, ${r.marketId}, 'refund.marked_done', 'refund', ${r.id}, '{}'::jsonb)`);
+  });
+}
+
+/** Refunds waiting to be sent (sweeper retries). */
+export async function refundsToSend(db: Db, limit = 50) {
+  return db.select({ id: refunds.id, marketId: refunds.marketId }).from(refunds).where(eq(refunds.status, 'requested')).orderBy(asc(refunds.createdAt)).limit(limit);
+}
+
+// ── Reads ────────────────────────────────────────────────────────────────────
+/** What the customer paid and got back on one errand (RLS: the payer and admins). */
+export async function paymentsForErrand(db: Db, claims: JwtClaims, errandId: string) {
+  return asUser(db, claims, async (tx) => ({
+    intents: await tx.select().from(paymentIntents).where(eq(paymentIntents.errandId, errandId)).orderBy(desc(paymentIntents.createdAt)),
+    refunds: await tx.select().from(refunds).where(eq(refunds.errandId, errandId)).orderBy(asc(refunds.createdAt)),
+  }));
+}
+
+/** Server-side status re-check after the customer returns from checkout (never trusts the redirect). */
+export async function intentForRecheck(db: Db, intentId: string) {
+  const [i] = await db.select().from(paymentIntents).where(eq(paymentIntents.id, intentId));
+  return i ?? null;
+}
+
+export async function applyVerifiedPayment(db: Db, ev: { intentId: string; providerRef: string; amount: Money; fee?: Money }) {
+  return asSystem(db, 'payments.applyVerified (status query)', (tx) => applyPaymentSucceeded(tx, ev));
+}

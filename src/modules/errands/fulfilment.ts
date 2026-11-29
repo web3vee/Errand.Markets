@@ -4,8 +4,9 @@
  * confirming at the same moment as the auto-release job can't both succeed. The Postgres trigger
  * app.errand_transition_allowed rejects anything outside the state machine.
  *
- * Money (escrow, refunds, payouts, item reconciliation) is Stage 6. Until then, the only way to reach
- * `funded` is the SANDBOX payment, which callers must allow only in sandbox provider mode.
+ * Money: reaching `funded` happens in payments/service (verified provider payment). Confirming,
+ * cancelling after payment and resolving disputes post to the ledger in the SAME transaction as the
+ * status change, and return refund ids for the caller to send to the provider after commit.
  */
 import { and, asc, desc, eq, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/client';
@@ -15,6 +16,7 @@ import {
   CANCELLABLE_BY_CUSTOMER, checkComplete, DISPUTABLE_STATUSES, DISPUTE_REASONS, partyOf, ratingWindowOpen, remindersDue, type DisputeReason, type Party,
 } from './domain/fulfilment';
 import { ErrandError, marketplaceConfig, recordEvent } from './service';
+import { refundEscrow, releaseEscrow, settleCancellation } from '../payments/service';
 
 type ErrandRow = typeof errands.$inferSelect;
 
@@ -34,20 +36,6 @@ async function feeScheduleOf(tx: Tx, e: ErrandRow) {
     if (f) return f;
   }
   return (await marketplaceConfig(tx, e.marketId)).fees;
-}
-
-// ── Payment (sandbox stand-in until Stage 6) ─────────────────────────────────
-/** SANDBOX ONLY: the customer "pays" → funded. Unlocks exact locations for the Runner (RLS). */
-export async function sandboxPay(db: Db, customerId: string, errandId: string, opts: { sandbox: boolean }, now = new Date()) {
-  if (!opts.sandbox) throw new ErrandError('payments_unavailable');
-  return asSystem(db, 'fulfilment.sandboxPay (owner checked, sandbox only)', async (tx) => {
-    const e = await lock(tx, errandId);
-    if (e.customerId !== customerId) throw new ErrandError('not_found');
-    requireStatus(e, 'offer_accepted');
-    await tx.update(errands).set({ status: 'funded', fundedAt: now, version: e.version + 1 }).where(eq(errands.id, e.id));
-    await recordEvent(tx, e.id, 'offer_accepted', 'funded', 'payment_confirmed', 'provider', null, { provider: 'sandbox' });
-    return summary(e);
-  });
 }
 
 // ── Runner: start, complete ──────────────────────────────────────────────────
@@ -100,8 +88,9 @@ export async function confirmErrand(db: Db, customerId: string, errandId: string
     if (e.customerId !== customerId) throw new ErrandError('not_found');
     requireStatus(e, 'completed_pending_confirmation');
     await tx.update(errands).set({ status: 'confirmed', confirmedAt: now, autoReleaseAt: null, version: e.version + 1 }).where(eq(errands.id, e.id));
-    await recordEvent(tx, e.id, 'completed_pending_confirmation', 'confirmed', 'confirmed', 'customer', customerId);
-    return summary(e);
+    const money = await releaseEscrow(tx, e, customerId);
+    await recordEvent(tx, e.id, 'completed_pending_confirmation', 'confirmed', 'confirmed', 'customer', customerId, { runnerMinor: money.runnerMinor.toString() });
+    return { ...summary(e), refundIds: money.refundIds };
   });
 }
 
@@ -115,8 +104,9 @@ export async function autoReleaseDue(db: Db, now = new Date()) {
       const e = await lock(tx, id);
       if (e.status !== 'completed_pending_confirmation' || !e.autoReleaseAt || e.autoReleaseAt > now) continue;
       await tx.update(errands).set({ status: 'confirmed', confirmedAt: now, autoReleaseAt: null, version: e.version + 1 }).where(eq(errands.id, e.id));
-      await recordEvent(tx, e.id, 'completed_pending_confirmation', 'confirmed', 'auto_released', 'system', null);
-      out.push(summary(e));
+      const money = await releaseEscrow(tx, e, null);
+      await recordEvent(tx, e.id, 'completed_pending_confirmation', 'confirmed', 'auto_released', 'system', null, { runnerMinor: money.runnerMinor.toString() });
+      out.push({ ...summary(e), refundIds: money.refundIds });
     }
     return out;
   });
@@ -141,17 +131,24 @@ export async function confirmRemindersDue(db: Db, now = new Date()) {
   });
 }
 
-// ── Cancel / withdraw before payment (free; paid cancellations need Stage 6) ──
+// ── Cancel / withdraw ────────────────────────────────────────────────────────
+/**
+ * Customer cancels. Free before payment. After payment (Q5): the market's fixed cancellation fee
+ * (if configured) goes to the Runner and the rest is refunded. Once a Runner has started a SHOPPING
+ * errand they may already have bought items, so the customer reports a problem instead.
+ */
 export async function cancelByCustomer(db: Db, customerId: string, errandId: string, reasonCode: string | null, now = new Date()) {
   return asSystem(db, 'fulfilment.cancel (owner checked)', async (tx) => {
     const e = await lock(tx, errandId);
     if (e.customerId !== customerId) throw new ErrandError('not_found');
-    if (!CANCELLABLE_BY_CUSTOMER.includes(e.status)) throw new ErrandError(DISPUTABLE_STATUSES.includes(e.status) ? 'cancel_after_payment' : 'wrong_status', { status: e.status });
+    const paid = e.status === 'funded' || (e.status === 'in_progress' && !e.requiresPurchase);
+    if (!CANCELLABLE_BY_CUSTOMER.includes(e.status) && !paid) throw new ErrandError(DISPUTABLE_STATUSES.includes(e.status) ? 'cancel_after_payment' : 'wrong_status', { status: e.status });
     await tx.update(errands).set({ status: 'cancelled', cancelledAt: now, cancelledBy: customerId, cancelReasonCode: reasonCode ?? 'customer_cancelled', autoReleaseAt: null, version: e.version + 1 })
       .where(eq(errands.id, e.id));
-    await recordEvent(tx, e.id, e.status, 'cancelled', 'cancelled', 'customer', customerId, { reason: reasonCode });
+    const money = paid ? await settleCancellation(tx, e, customerId) : null;
+    await recordEvent(tx, e.id, e.status, 'cancelled', 'cancelled', 'customer', customerId, { reason: reasonCode, ...(money ? { feeMinor: money.feeMinor.toString() } : {}) });
     await tx.update(conversations).set({ status: 'read_only' }).where(eq(conversations.errandId, e.id));
-    return { ...summary(e), wasAccepted: e.status === 'offer_accepted' };
+    return { ...summary(e), wasAccepted: e.status !== 'draft' && e.status !== 'open', refundIds: money?.refundIds ?? [], feeMinor: money?.feeMinor ?? 0n };
   });
 }
 
@@ -205,10 +202,12 @@ export async function resolveDispute(db: Db, input: { adminId: string; adminScop
     await tx.update(disputes).set({ status: 'resolved', outcome: input.outcome, resolvedBy: input.adminId, resolvedAt: now, resolutionNote: note }).where(eq(disputes.id, d.id));
     const to = input.outcome === 'release_runner' ? 'confirmed' : 'refunded';
     await tx.update(errands).set({ status: to, ...(to === 'confirmed' ? { confirmedAt: now } : {}), version: e.version + 1 }).where(eq(errands.id, e.id));
+    // Release pays the Runner (and refunds unspent item money); refund returns everything still held.
+    const refundIds = to === 'confirmed' ? (await releaseEscrow(tx, e, input.adminId)).refundIds : await refundEscrow(tx, e, 'dispute_refund');
     await recordEvent(tx, e.id, 'disputed', to, 'dispute_resolved', 'admin', input.adminId, { disputeId: d.id, outcome: input.outcome });
     await tx.execute(sql`insert into admin_audit_log (actor_id, market_id, action, subject_type, subject_id, data)
       values (${input.adminId}, ${e.marketId}, ${'dispute.' + input.outcome}, 'dispute', ${d.id}, ${JSON.stringify({ errandId: e.id, note })}::jsonb)`);
-    return { ...summary(e), outcome: input.outcome, raisedBy: d.raisedBy };
+    return { ...summary(e), outcome: input.outcome, raisedBy: d.raisedBy, refundIds };
   });
 }
 

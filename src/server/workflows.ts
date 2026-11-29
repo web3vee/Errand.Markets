@@ -102,7 +102,9 @@ export async function sweep(now = new Date()) {
     await send([e.customerId], e.marketId, 'errand_expired', { title: e.title, errandId: e.id, url: path(m?.slug, `/errands/${e.id}`) });
   }
   const released = await autoReleaseDue(db, now);
+  const { retryRefunds, sendRefunds } = await import('./payments');
   for (const f of released) {
+    await sendRefunds(f.refundIds);
     await send([f.customerId, ...(f.runnerId ? [f.runnerId] : [])], f.marketId, 'errand_auto_confirmed', { title: f.title, errandId: f.errandId, url: await errandUrl(f) });
   }
   const reminders = await confirmRemindersDue(db, now);
@@ -111,7 +113,8 @@ export async function sweep(now = new Date()) {
     const when = f.autoReleaseAt && m ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: m.timezone }).format(f.autoReleaseAt) : '';
     await send([f.customerId], f.marketId, 'confirm_reminder', { title: f.title, errandId: f.errandId, when, url: await errandUrl(f) });
   }
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length };
+  const refundsRetried = await retryRefunds();
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, refundsRetried };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));

@@ -1,0 +1,142 @@
+import 'server-only';
+import { eq } from 'drizzle-orm';
+import { asSystem } from '../../db/client';
+import { providerWebhookEvents, refunds, users } from '../../db/schema';
+import {
+  abandonIntent, applyPaymentFailed, applyVerifiedPayment, attachCheckout, beginFunding, executeRefund, ingestPaymentWebhook, intentForRecheck,
+  PaymentError, refundsToSend, type ApplyResult,
+} from '@/modules/payments/service';
+import type { MarketRecord } from '@/modules/markets/source';
+import { participantNames } from '@/modules/messaging/service';
+import { paymentWebhookKey, ProviderUnavailableError } from '@/providers/registry';
+import type { PaymentEvent } from '@/providers/types';
+import { defaultDb, getMarket, getMarketById, providersFor } from './context';
+
+type Market = MarketRecord & { id: string };
+const MAX_BODY = 1_000_000;
+
+/** Start (or resume) checkout for an accepted errand. Returns the provider's checkout URL. */
+export async function startCheckout(market: Market, locale: string, customer: { id: string; phoneE164: string }, errandId: string) {
+  const db = defaultDb();
+  const { ctx, payment } = providersFor(market, locale);
+  let provider;
+  try {
+    provider = payment();
+  } catch (e) {
+    if (e instanceof ProviderUnavailableError) throw new PaymentError('payments_unavailable');
+    throw e;
+  }
+  const { intent, reuse } = await beginFunding(db, { customerId: customer.id, errandId, provider: provider.key });
+  if (reuse && intent.checkoutUrl) return intent.checkoutUrl;
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? '';
+  try {
+    const out = await provider.createCheckout(ctx, {
+      intentId: intent.id, amount: { amountMinor: intent.amountMinor, currency: intent.currency }, customer: { id: customer.id, phoneE164: customer.phoneE164, email: null },
+      returnUrl: `${base}/${locale}/${market.slug}/pay/return?i=${intent.id}`, description: `Errand ${errandId}`,
+    });
+    await attachCheckout(db, intent.id, out);
+    return out.checkoutUrl;
+  } catch (e) {
+    await abandonIntent(db, intent.id, String(e));
+    console.error(JSON.stringify({ level: 'error', msg: 'checkout.failed', market: market.code, intentId: intent.id, error: String(e) }));
+    throw new PaymentError('checkout_failed');
+  }
+}
+
+/** After any money change: tell the Runner it's paid, and send refunds to the provider. */
+async function afterApply(results: ApplyResult[]) {
+  for (const r of results) {
+    if (r.funded) {
+      const { onFulfilment } = await import('./workflows'); // lazy: workflows imports this module
+      const n = await participantNames(defaultDb(), [r.funded.customerId, ...(r.funded.runnerId ? [r.funded.runnerId] : [])]);
+      await onFulfilment('paid', r.funded, { customer: n.get(r.funded.customerId) ?? '', runner: r.funded.runnerId ? n.get(r.funded.runnerId) ?? '' : '' });
+    }
+    await sendRefunds(r.refundIds);
+  }
+}
+
+/**
+ * /api/webhooks/{provider}/{market} for payment providers: verify signature → re-query provider truth
+ * (where supported) → dedupe + apply in one transaction → notify and send refunds.
+ */
+export async function handlePaymentWebhook(providerKey: string, marketSlug: string, rawBody: string, headers: Headers): Promise<{ status: number; body: Record<string, unknown> }> {
+  if (rawBody.length > MAX_BODY) return { status: 413, body: { error: 'too_large' } };
+  const market = await getMarket(marketSlug);
+  if (!market?.id || paymentWebhookKey(market) !== providerKey) return { status: 404, body: { error: 'unknown_endpoint' } };
+  const { ctx, payment } = providersFor(market, market.uiLanguages[0] ?? 'en');
+  const provider = payment();
+  let verified;
+  try {
+    verified = await provider.verifyWebhook({ rawBody, headers });
+  } catch {
+    return { status: 400, body: { error: 'unparseable' } };
+  }
+  if (!verified.valid) {
+    console.warn(JSON.stringify({ level: 'warn', msg: 'webhook.rejected', provider: providerKey, market: market.code, reason: verified.reason }));
+    return { status: 401, body: { error: 'invalid_signature' } };
+  }
+  try {
+    // Never trust the webhook body alone for money in: ask the provider when we can.
+    const events: PaymentEvent[] = [];
+    for (const ev of verified.events) {
+      if (ev.type === 'payment.succeeded' && provider.capabilities.statusQuery) {
+        const truth = await provider.getPayment(ctx, ev.intentId);
+        events.push(truth.status === 'succeeded' ? { type: 'payment.succeeded', intentId: truth.intentId, providerRef: truth.providerRef, amount: truth.amount, fee: truth.fee } : { type: 'ignored', raw: `status_${truth.status}` });
+      } else events.push(ev);
+    }
+    const r = await ingestPaymentWebhook(defaultDb(), { providerKey, marketId: market.id, verified: { ...verified, events }, rawPayload: JSON.parse(rawBody) });
+    await afterApply(r.results);
+    return { status: 200, body: { ok: true, outcome: r.outcome } };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    console.error(JSON.stringify({ level: 'error', msg: 'webhook.failed', provider: providerKey, market: market.code, eventId: verified.eventId, error: message }));
+    await asSystem(defaultDb(), 'record failed webhook', (tx) => tx.insert(providerWebhookEvents).values({
+      provider: providerKey, marketId: market.id, eventId: verified.eventId, eventType: verified.eventType, signatureValid: true, payload: {}, status: 'failed', attempts: 1, error: message.slice(0, 500),
+    }).onConflictDoUpdate({ target: [providerWebhookEvents.provider, providerWebhookEvents.eventId], set: { status: 'failed', error: message.slice(0, 500) } })).catch(() => {});
+    return { status: 500, body: { error: 'processing_failed' } };
+  }
+}
+
+/**
+ * The customer came back from checkout. The redirect proves nothing: re-query the provider (where it
+ * can be queried). Sandbox payments are confirmed by their signed webhook before the redirect happens.
+ */
+export async function recheckOnReturn(intentId: string) {
+  const db = defaultDb();
+  const intent = await intentForRecheck(db, intentId);
+  if (!intent) return null;
+  if (intent.status !== 'pending' && intent.status !== 'created') return intent;
+  const market = await getMarketById(intent.marketId);
+  if (!market?.id) return intent;
+  const { ctx, payment } = providersFor(market, market.uiLanguages[0] ?? 'en');
+  const provider = payment();
+  if (!provider.capabilities.statusQuery) return intent;
+  const truth = await provider.getPayment(ctx, intent.id).catch(() => null);
+  if (truth?.status === 'succeeded') await afterApply([await applyVerifiedPayment(db, { intentId: intent.id, providerRef: truth.providerRef, amount: truth.amount, fee: truth.fee })]);
+  else if (truth?.status === 'failed') await asSystem(db, 'payments.recheck failed', (tx) => applyPaymentFailed(tx, { intentId: intent.id, reason: truth.reason }));
+  return intentForRecheck(db, intentId);
+}
+
+/** Send requested refunds to the provider (after the transaction that created them has committed). */
+export async function sendRefunds(refundIds: string[]) {
+  const db = defaultDb();
+  for (const id of refundIds) {
+    const [r] = await db.select({ marketId: refunds.marketId }).from(refunds).where(eq(refunds.id, id));
+    const market = r ? await getMarketById(r.marketId) : null;
+    if (!market?.id) continue;
+    const { ctx, payment } = providersFor(market, market.uiLanguages[0] ?? 'en');
+    await executeRefund(db, id, payment(), ctx).catch((e) => console.error(JSON.stringify({ level: 'error', msg: 'refund.failed', refundId: id, error: String(e) })));
+  }
+}
+
+/** Sweeper: retry refunds that are still waiting to be sent. */
+export async function retryRefunds() {
+  const due = await refundsToSend(defaultDb());
+  await sendRefunds(due.map((d) => d.id));
+  return due.length;
+}
+
+export async function customerPhone(userId: string) {
+  const [u] = await defaultDb().select({ phone: users.phoneE164 }).from(users).where(eq(users.id, userId));
+  return u?.phone ?? '';
+}

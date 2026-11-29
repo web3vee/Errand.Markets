@@ -8,7 +8,7 @@ import { sandboxOutbox } from '../../db/schema';
 import { adminScope, type AdminPermission } from '@/modules/identity/domain/policy';
 import { ensureUser, getAccount, type Account } from '@/modules/identity/service';
 import { marketSource, type MarketRecord } from '@/modules/markets/source';
-import { kycFor, providerContext, smsFor } from '@/providers/registry';
+import { kycFor, paymentFor, providerContext, smsFor } from '@/providers/registry';
 import { auth } from './auth';
 
 export { defaultDb } from '../../db/client';
@@ -30,12 +30,13 @@ export function providerDeps(market: MarketRecord, locale: string) {
         return row!.id;
       }),
     sandboxKycLaunchUrl: (verificationId: string) => `/${locale}/${market.slug}/runner/verify/sandbox?v=${verificationId}`,
+    sandboxCheckoutUrl: (intentId: string) => `/${locale}/${market.slug}/pay/sandbox?i=${intentId}`,
   };
 }
 
 export function providersFor(market: MarketRecord, locale: string) {
   const deps = providerDeps(market, locale);
-  return { ctx: providerContext(market, locale), sms: smsFor(market, deps), kyc: kycFor(market, deps) };
+  return { ctx: providerContext(market, locale), sms: smsFor(market, deps), kyc: kycFor(market, deps), payment: () => paymentFor(market, deps) };
 }
 
 /** SANDBOX ONLY: most recent outbox message to a phone (shown on the code screen so testers can sign in). */

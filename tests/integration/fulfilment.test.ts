@@ -7,10 +7,11 @@ import { becomeRunner, updateRunnerProfile } from '@/modules/identity/service';
 import { acceptErrand, createErrand, type CreateErrandInput } from '@/modules/errands/service';
 import {
   autoReleaseDue, cancelByCustomer, completeErrand, confirmErrand, confirmRemindersDue, fulfilmentMedia, hasRated, raiseDispute, ratingsForErrand,
-  ratingSummary, rateErrand, resolveDispute, sandboxPay, startErrand, withdrawByRunner,
+  ratingSummary, rateErrand, resolveDispute, startErrand, withdrawByRunner,
 } from '@/modules/errands/fulfilment';
 import { storeImage } from '@/modules/media/service';
 import { LocalObjectStore } from '@/providers/storage/local';
+import { fund } from './pay-helpers';
 import { db, expectDbError, makeAdmin, makeUser, market } from './helpers';
 
 const H = 3_600_000;
@@ -54,7 +55,7 @@ async function errandAt(code: Code, stage: 'accepted' | 'funded' | 'in_progress'
   const runner = await verifiedRunner(code, 'Rita');
   const { errandId } = await post(code, customer.id, over);
   await acceptErrand(db(), runner.id, errandId, over.priceMinor ?? 250000n);
-  if (stage !== 'accepted') await sandboxPay(db(), customer.id, errandId, { sandbox: true });
+  if (stage !== 'accepted') await fund(customer.id, errandId);
   if (stage === 'in_progress' || stage === 'completed' || stage === 'confirmed') await startErrand(db(), runner.id, errandId);
   if (stage === 'completed' || stage === 'confirmed') await completeErrand(db(), runner.id, errandId, { proofMediaIds: [await photo(runner.id, code, 'proof')], receiptMediaIds: [], itemActualMinor: null });
   if (stage === 'confirmed') await confirmErrand(db(), customer.id, errandId);
@@ -70,10 +71,9 @@ describe.each(['NG', 'VC'] as const)('fulfilment — %s', (code) => {
     await acceptErrand(db(), runner.id, errandId, 250000n);
     expect(await asUser(db(), runner.claims, (tx) => tx.select().from(places))).toEqual([]);
 
-    // Payment: sandbox only, customer only.
-    await expect(sandboxPay(db(), customer.id, errandId, { sandbox: false })).rejects.toMatchObject({ code: 'payments_unavailable' });
-    await expect(sandboxPay(db(), runner.id, errandId, { sandbox: true })).rejects.toMatchObject({ code: 'not_found' });
-    await sandboxPay(db(), customer.id, errandId, { sandbox: true });
+    // Payment: customer only (provider flow covered in payments.test.ts).
+    await expect(fund(runner.id, errandId)).rejects.toMatchObject({ code: 'not_found' });
+    await fund(customer.id, errandId);
     expect(await status(errandId)).toBe('funded');
     expect((await asUser(db(), runner.claims, (tx) => tx.select().from(places))).map((p) => p.landmark)).toContain('Blue gate opposite the bank');
 
@@ -240,15 +240,15 @@ describe('ratings', () => {
 });
 
 describe('cancel and withdraw before payment', () => {
-  it('the customer can cancel for free until paid, not after', async () => {
+  it('free before payment; a started shopping errand must go through a problem report', async () => {
     const c = await makeUser('NG');
     const { errandId } = await post('NG', c.id);
     const r = await cancelByCustomer(db(), c.id, errandId, null);
     expect(r.wasAccepted).toBe(false);
     expect(await status(errandId)).toBe('cancelled');
-    const paid = await errandAt('NG', 'funded');
-    await expect(cancelByCustomer(db(), paid.customer.id, paid.errandId, null)).rejects.toMatchObject({ code: 'cancel_after_payment' });
-    await expect(cancelByCustomer(db(), paid.runner.id, paid.errandId, null)).rejects.toMatchObject({ code: 'not_found' });
+    const shopping = await errandAt('NG', 'in_progress', { categoryKey: 'shopping', requiresPurchase: true, items: [{ name: 'Rice', qty: 1, estUnitPriceMinor: 4000n }] });
+    await expect(cancelByCustomer(db(), shopping.customer.id, shopping.errandId, null)).rejects.toMatchObject({ code: 'cancel_after_payment' });
+    await expect(cancelByCustomer(db(), shopping.runner.id, shopping.errandId, null)).rejects.toMatchObject({ code: 'not_found' });
   });
   it('a Runner who backs out puts the errand back on the market for others', async () => {
     const { customer, runner, errandId } = await errandAt('VC', 'accepted');

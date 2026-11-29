@@ -355,6 +355,6 @@ export async function feeScheduleFor(db: DbLike, marketId: string, scheduleId: s
   if (!row) throw new Error('fee schedule not found');
   return {
     id: row.id, commissionBps: row.commissionBps, serviceFeeBps: row.serviceFeeBps, serviceFeeFixedMinor: row.serviceFeeFixedMinor,
-    serviceFeeMinMinor: row.serviceFeeMinMinor, serviceFeeMaxMinor: row.serviceFeeMaxMinor,
+    serviceFeeMinMinor: row.serviceFeeMinMinor, serviceFeeMaxMinor: row.serviceFeeMaxMinor, cancellationFeeMinor: row.cancellationFeeMinor,
   };
 }

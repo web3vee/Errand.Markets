@@ -1,6 +1,8 @@
 # 12 — Fulfilment (as built in Stage 5)
 
-Stage 5 takes an errand from "a Runner accepted" to "confirmed", and adds disputes, free cancellation before payment and two-way ratings. **No money moves yet**: escrow, refunds, payouts and item reconciliation are Stage 6.
+Stage 5 takes an errand from "a Runner accepted" to "confirmed", and adds disputes, free cancellation before payment and two-way ratings.
+
+> **Updated in Stage 6:** the sandbox "Mark as paid" button below was replaced by real checkout, and confirming, cancelling and disputes now move money. See [13](./13-payments.md).
 
 ## Flow
 

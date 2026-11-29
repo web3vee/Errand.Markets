@@ -207,7 +207,7 @@
     "back": "Go home"
   },
   "sandbox": {
-    "banner": "Sandbox — no real SMS or identity checks.",
+    "banner": "Sandbox — no real SMS, identity checks or payments.",
     "codeTitle": "Sandbox code",
     "codeBody": "No SMS was sent. Use this code: {code}",
     "kycTitle": "Sandbox identity check",
@@ -673,7 +673,9 @@
       "cancelled": "Cancelled",
       "runner_withdrew": "Runner backed out",
       "dispute_raised": "Problem reported",
-      "dispute_resolved": "Problem resolved"
+      "dispute_resolved": "Problem resolved",
+      "payment_refunded_unused": "Payment refunded (errand had moved on)",
+      "refund_settled": "Refund completed"
     },
     "contact": "Contact"
   },
@@ -795,10 +797,6 @@
     "itemsReimbursed": "+ items reimbursed against the receipt ({amount})"
   },
   "fulfil": {
-    "sandboxPayTitle": "Pay (sandbox)",
-    "sandboxPayLead": "No real payment happens in the sandbox. This marks the errand as paid so you can test what comes next.",
-    "sandboxPay": "Mark as paid (sandbox)",
-    "payLater": "Card payment arrives in the next release.",
     "cancel": "Cancel errand",
     "cancelHelp": "Free until you've paid.",
     "cancelConfirm": "Yes, cancel it",
@@ -869,15 +867,32 @@
       "proof_required": "Add at least one proof photo.",
       "receipt_required": "Add a photo of the receipt.",
       "amount_required": "Enter how much you spent on items.",
-      "payments_unavailable": "Payment isn't available yet.",
+      "payments_unavailable": "Card payment isn't available in this market yet.",
       "cancel_after_payment": "Paid errands can't be cancelled here yet. Report a problem instead.",
       "invalid_reason": "Choose what went wrong.",
       "invalid_stars": "Choose 1 to 5 stars.",
       "already_rated": "You've already rated this errand.",
       "rating_closed": "The rating window has closed.",
-      "upload_failed": "The photo didn't upload. Try again."
+      "upload_failed": "The photo didn't upload. Try again.",
+      "already_paid": "This errand is already paid.",
+      "checkout_failed": "We couldn't open the payment page. Please try again.",
+      "payment_pending": "We haven't received your payment yet. If you paid, it will show up here shortly.",
+      "payment_failed": "The payment didn't go through. You can try again."
     },
-    "panelLabel": "Next steps"
+    "panelLabel": "Next steps",
+    "pay": "Pay {amount}",
+    "payNote": "Your money is held safely and only released to the Runner when you confirm the errand is done.",
+    "paySandboxNote": "Sandbox: no real money. You'll see a test checkout page.",
+    "cancelPaidFee": "You've paid. If you cancel now, {fee} goes to your Runner for their time and the rest is refunded to you.",
+    "cancelPaidFree": "You've paid. If you cancel now, you get a full refund.",
+    "refundsTitle": "Refunds",
+    "refundStatus": {
+      "requested": "Being sent",
+      "pending": "On its way",
+      "succeeded": "Refunded",
+      "failed": "Delayed — our team is on it",
+      "manual_required": "Being processed by our team"
+    }
   },
   "adminDisputes": {
     "nav": "Disputes",
@@ -917,5 +932,16 @@
       "out_of_scope": "This dispute is outside your markets.",
       "wrong_status": "The errand isn't in dispute any more."
     }
+  },
+  "payPage": {
+    "title": "Test checkout",
+    "sandboxLead": "Sandbox: no real money moves. Choose what the payment provider would report.",
+    "amount": "Amount",
+    "for": "For",
+    "pay": "Pay {amount}",
+    "decline": "Decline payment",
+    "returning": "Checking your payment…",
+    "notFound": "Payment not found.",
+    "back": "Back to errand"
   }
 }

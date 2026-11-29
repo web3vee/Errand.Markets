@@ -6,19 +6,22 @@ import { SumsubKyc } from './kyc/sumsub';
 import { SandboxSms } from './sms/sandbox';
 import { TermiiSms } from './sms/termii';
 import { TwilioSms } from './sms/twilio';
+import { PaystackPayments } from './payments/paystack';
+import { SandboxPayments } from './payments/sandbox';
 import { SandboxPush, WebPushProvider } from './push/web-push';
 import { LocalObjectStore } from './storage/local';
 import { SupabaseObjectStore } from './storage/supabase';
-import type { KycProvider, ObjectStore, ProviderContext, ProviderMode, PushProvider, SmsProvider } from './types';
+import type { KycProvider, ObjectStore, PaymentProvider, ProviderContext, ProviderMode, PushProvider, SmsProvider } from './types';
 
 type MarketLike = {
   id: string | null; code: string; slug: string; timezone: string; formatLocale: string;
   currency: { code: string; minorUnit: number };
-  providers: { sms: string; kyc: string };
+  providers: { sms: string; kyc: string; payment: string };
 };
 type Deps = {
   writeOutbox: (m: { to: string; body: string; marketCode: string }) => Promise<number>;
   sandboxKycLaunchUrl: (verificationId: string) => string;
+  sandboxCheckoutUrl: (intentId: string) => string;
 };
 
 const isProductionDeploy = () => process.env.VERCEL_ENV === 'production';
@@ -88,6 +91,30 @@ export function kycFor(m: MarketLike, deps: Deps): KycProvider {
     default:
       throw new Error(`Unknown KYC provider "${m.providers.kyc}" for ${m.code}`);
   }
+}
+
+export class ProviderUnavailableError extends Error {}
+
+/** Payments: sandbox simulator in sandbox mode; otherwise the market's provider (Scotiabank ECom+ isn't built yet). */
+export function paymentFor(m: MarketLike, deps: Deps): PaymentProvider {
+  if (providerMode(m.code) === 'sandbox') {
+    const secret = process.env.SANDBOX_WEBHOOK_SECRET;
+    if (!secret) throw new Error('SANDBOX_WEBHOOK_SECRET is required in sandbox mode');
+    return new SandboxPayments({ secret, checkoutUrl: deps.sandboxCheckoutUrl });
+  }
+  switch (m.providers.payment) {
+    case 'paystack': {
+      const c = creds('PAYSTACK', m.code, { SECRET_KEY: z.string().startsWith('sk_'), CUSTOMER_EMAIL_DOMAIN: z.string().min(3) });
+      return new PaystackPayments({ secretKey: c.SECRET_KEY, customerEmailDomain: c.CUSTOMER_EMAIL_DOMAIN });
+    }
+    default:
+      throw new ProviderUnavailableError(`Payment provider "${m.providers.payment}" for ${m.code} isn't available yet`);
+  }
+}
+
+/** The provider key that payment webhooks for this market arrive under (route segment). */
+export function paymentWebhookKey(m: MarketLike): string {
+  return providerMode(m.code) === 'sandbox' ? 'sandbox-pay' : m.providers.payment;
 }
 
 /** The provider key that webhooks for this market's KYC arrive under (route segment). */

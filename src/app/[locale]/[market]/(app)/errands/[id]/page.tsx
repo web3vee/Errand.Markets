@@ -15,6 +15,8 @@ import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
 import { fulfilmentMedia, hasRated, latestDispute, ratingsForErrand, ratingSummary } from '@/modules/errands/fulfilment';
 import { providerMode } from '@/providers/registry';
+import { paymentsForErrand } from '@/modules/payments/service';
+import { quote } from '@/modules/pricing/domain/quote';
 import { editPriceAction, publishDraftAction } from './actions';
 import { FulfilmentPanel, ProofSection } from './fulfilment-panel';
 import { PriceForm } from './price-form';
@@ -65,6 +67,11 @@ export default async function ErrandDetail({ params, searchParams }: {
   const myRating = visibleRatings.find((r) => r.raterId === account.id) ?? null;
   const theirRating = visibleRatings.find((r) => r.raterId === otherId) ?? null;
   const runnerRep = e.runnerId ? reputation.get(e.runnerId) : undefined;
+  // Stage 6: what the customer pays, the cancellation fee (if set), and refunds.
+  const payTotal = money(market, quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode,
+    errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor, fees, taxRules: [] }).customerTotalMinor);
+  const cancelFee = fees.cancellationFeeMinor ? money(market, fees.cancellationFeeMinor) : null;
+  const refundRows = isCustomer ? (await paymentsForErrand(db, session.claims, id)).refunds.map((r) => ({ id: r.id, amount: money(market, r.amountMinor), status: r.status })) : [];
 
   return (
     <Container className="max-w-[48rem] py-12">
@@ -90,7 +97,8 @@ export default async function ErrandDetail({ params, searchParams }: {
 
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
-          dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()} />
+          dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
+          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} />
       ) : null}
 
       <dl className="mt-8 border-b border-line">

@@ -41,6 +41,15 @@ async function acceptedErrand(browser: import('@playwright/test').Browser, marke
   await expect(runner.getByTestId('errand-status')).toHaveAttribute('data-status', 'offer_accepted');
   return { customer, runner, errandUrl, title, runnerPhone };
 }
+/** Customer pays through the sandbox checkout page (signed webhook → ledger), landing back on the errand. */
+async function pay(customer: import('@playwright/test').Page, errandUrl: string, total: string) {
+  await customer.goto(errandUrl);
+  await customer.getByRole('button', { name: `Pay ${total}` }).click();
+  await expect(customer).toHaveURL(/\/pay\/sandbox\?i=/);
+  await expect(customer.getByTestId('checkout-amount')).toHaveText(total);
+  await customer.getByRole('button', { name: `Pay ${total}` }).click();
+  await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'funded');
+}
 const png = () => sharp({ create: { width: 640, height: 480, channels: 3, background: '#4a7' } }).png().toBuffer();
 
 for (const market of ['ng', 'vc'] as const) {
@@ -50,9 +59,8 @@ for (const market of ['ng', 'vc'] as const) {
     const { customer, runner, errandUrl } = await acceptedErrand(browser, market, { purchase });
 
     // Customer pays (sandbox) → Runner sees the exact location and can start.
-    await customer.goto(errandUrl);
-    await customer.getByRole('button', { name: 'Mark as paid (sandbox)' }).click();
-    await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'funded');
+    // NG: ₦2,500 + 5% = ₦2,625. VC shopping: EC$25 + 5% + EC$10 items = EC$36.25.
+    await pay(customer, errandUrl, market === 'ng' ? '₦2,625.00' : 'EC$36.25');
     await runner.goto(errandUrl);
     await expect(runner.getByText('Blue gate opposite the bank')).toBeVisible();
     await runner.getByRole('button', { name: 'Start errand' }).click();
@@ -99,9 +107,7 @@ for (const market of ['ng', 'vc'] as const) {
 
 test('dispute: customer reports a problem, admin refunds — NG', async ({ browser }) => {
   const { customer, runner, errandUrl, title } = await acceptedErrand(browser, 'ng');
-  await customer.goto(errandUrl);
-  await customer.getByRole('button', { name: 'Mark as paid (sandbox)' }).click();
-  await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'funded');
+  await pay(customer, errandUrl, '₦2,625.00');
   await runner.goto(errandUrl);
   await runner.getByRole('button', { name: 'Start errand' }).click();
   await expect(runner.getByTestId('errand-status')).toHaveAttribute('data-status', 'in_progress');
@@ -136,4 +142,25 @@ test('a Runner who backs out before payment puts the errand back on the market �
   await expect(runner.getByText('The errand is open to other Runners again.')).toBeVisible();
   await customer.goto(errandUrl);
   await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'open');
+});
+
+test('customer cancels after paying and is refunded — VC', async ({ browser }) => {
+  const { customer, errandUrl } = await acceptedErrand(browser, 'vc');
+  await pay(customer, errandUrl, 'EC$26.25');
+  await customer.locator('summary', { hasText: 'Cancel errand' }).click();
+  await expect(customer.getByText('If you cancel now, you get a full refund.')).toBeVisible();
+  await customer.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'refunded');
+  await expect(customer.getByTestId('refunds')).toContainText('EC$26.25');
+  await expect(customer.getByTestId('refunds')).toContainText('Refunded');
+});
+
+test('a declined payment can be retried — NG', async ({ browser }) => {
+  const { customer, errandUrl } = await acceptedErrand(browser, 'ng');
+  await customer.goto(errandUrl);
+  await customer.getByRole('button', { name: 'Pay ₦2,625.00' }).click();
+  await customer.getByRole('button', { name: 'Decline payment' }).click();
+  await expect(customer.getByText("The payment didn't go through. You can try again.")).toBeVisible();
+  await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'offer_accepted');
+  await pay(customer, errandUrl, '₦2,625.00');
 });
