@@ -58,6 +58,17 @@ sequenceDiagram
 - Admins: `admin` role + `admin_grants(market_id NULL = all, permissions)`. Bootstrap with `pnpm admin:grant --phone … --market <CODE>|ALL --perms ops`. Admin pages return 404 to everyone else.
 - A signed-in user opening another market's URL is redirected to the same page in their own market.
 
+## Accepted identity documents
+
+- Each market lists the documents Runners may verify with (`markets.kyc_documents`, e.g. `{nin}` in
+  Nigeria; `{national_id,passport,drivers_licence}` in St Vincent). `runner_id_requirement` says the same
+  in words for the UI.
+- A provider approval on any other document gets the `document_not_accepted` flag: it goes to an admin
+  and is never auto-approved.
+- Each KYC adapter declares what it can verify (`DojahKyc.DOCUMENTS`, `SumsubKyc.DOCUMENTS`); a unit test
+  fails if a market asks its provider for a document it can't check. For Sumsub, the level set in
+  `SUMSUB_LEVEL_NAME_<MARKET>` decides what Runners are asked for, so keep it in step with the list.
+
 ## How access control is layered
 
 1. **Zod** on every action input.

@@ -34,7 +34,7 @@ class DbMarketSource implements MarketConfigSource {
     return rows.map((m) => MarketConfig.parse({
       code: m.code, slug: m.slug, status: m.status, name: m.name, launchRegion: m.launchRegion, runnerIdRequirement: m.runnerIdRequirement,
       currency: { code: m.currencyCode, minorUnit: m.currencyMinorUnit, displaySymbol: m.currencyDisplaySymbol },
-      timezone: m.timezone, phoneRegions: m.phoneRegions, formatLocale: m.formatLocale,
+      timezone: m.timezone, phoneRegions: m.phoneRegions, kycDocuments: m.kycDocuments, formatLocale: m.formatLocale,
       uiLanguages: m.uiLanguages, dataRegion: m.dataRegion,
       providers: { payment: m.paymentProvider, payout: m.payoutProvider, kyc: m.kycProvider, sms: m.smsProvider, maps: m.mapsProvider },
       geoCountries: m.geoCountries,

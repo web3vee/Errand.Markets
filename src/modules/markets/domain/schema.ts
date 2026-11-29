@@ -22,6 +22,11 @@ export type LocalizedText = z.infer<typeof LocalizedText>;
 /** ISO 3166-1 alpha-2 region that libphonenumber knows (so numbers from it can be validated). */
 const PhoneRegion = z.string().regex(/^[A-Z]{2}$/).refine((r): boolean => isSupportedCountry(r), 'not a phone region libphonenumber supports');
 
+/** Identity documents a market can accept for Runner verification (what the KYC result reports). */
+export const KYC_DOCUMENT_TYPES = ['nin', 'national_id', 'passport', 'drivers_licence'] as const;
+export const KycDocument = z.enum(KYC_DOCUMENT_TYPES);
+export type KycDocument = z.infer<typeof KycDocument>;
+
 export const ServiceArea = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
   name: LocalizedText,
@@ -49,8 +54,14 @@ const MarketConfigShape = z.object({
   name: LocalizedText,
   /** Where in the market the service runs today ("Abuja"). */
   launchRegion: LocalizedText,
-  /** What a Runner needs to verify their identity here (depends on the market's KYC provider). */
+  /** What a Runner needs to verify their identity here, in words (matches `kycDocuments`). */
   runnerIdRequirement: LocalizedText,
+  /**
+   * Identity documents accepted for Runner verification here, e.g. ['nin'] or
+   * ['national_id', 'passport', 'drivers_licence']. The market's KYC provider must support each one
+   * (tested); a verification on any other document is flagged for an admin and never auto-approved.
+   */
+  kycDocuments: z.array(KycDocument).min(1),
   currency: z.object({
     code: z.string().regex(/^[A-Z]{3}$/),
     /** digits after the decimal point; NEVER assumed (JPY 0, XCD 2, KWD 3) */
@@ -85,6 +96,7 @@ const MarketConfigShape = z.object({
 
 export const MarketConfig = MarketConfigShape.superRefine((m, ctx) => {
   if (new Set(m.phoneRegions).size !== m.phoneRegions.length) ctx.addIssue({ code: 'custom', path: ['phoneRegions'], message: 'duplicate phone region' });
+  if (new Set(m.kycDocuments).size !== m.kycDocuments.length) ctx.addIssue({ code: 'custom', path: ['kycDocuments'], message: 'duplicate document type' });
   // Every UI language the market offers must have its market text.
   const texts: [string, LocalizedText][] = [
     ['name', m.name], ['launchRegion', m.launchRegion], ['runnerIdRequirement', m.runnerIdRequirement],

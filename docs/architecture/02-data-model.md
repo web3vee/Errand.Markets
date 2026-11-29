@@ -27,6 +27,7 @@ erDiagram
     jsonb name "per UI language: {en: Nigeria}"
     jsonb launch_region "per UI language: {en: Abuja}"
     jsonb runner_id_requirement "per UI language"
+    text_arr kyc_documents "accepted ID documents: {nin} or {national_id,passport,drivers_licence}"
     enum status "draft|active|paused"
     char3 currency_code "NGN, XCD"
     smallint currency_minor_unit "2 (kobo / cents); never assumed"

@@ -26,8 +26,8 @@ export default async function SandboxKyc({ params, searchParams }: { params: Pro
     : [];
   if (!row) notFound();
   const t = await getTranslations();
-  // Document types the market's real provider would offer (Dojah NG: NIN; Sumsub VC: ID card / passport / licence).
-  const docTypes = market.providers.kyc === 'dojah' ? ['nin'] : ['national_id', 'passport', 'drivers_licence'];
+  // The documents this market accepts (market config); any type can be simulated to test the "not accepted" flag.
+  const docTypes = [...market.kycDocuments, ...['nin', 'national_id', 'passport', 'drivers_licence'].filter((d) => !market.kycDocuments.includes(d as never))];
   return (
     <Container className="max-w-[34rem] py-14">
       <h1 className="text-h1">{t('sandbox.kycTitle')}</h1>

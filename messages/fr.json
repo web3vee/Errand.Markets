@@ -378,7 +378,8 @@
       "duplicate_identity": "Pièce d’identité déjà utilisée par un autre compte",
       "name_mismatch": "Nom différent de celui du profil",
       "failed_checks": "Un contrôle a échoué",
-      "missing_date_of_birth": "Aucune date de naissance renvoyée"
+      "missing_date_of_birth": "Aucune date de naissance renvoyée",
+      "document_not_accepted": "Type de document non accepté sur ce marché"
     },
     "decision": "Décision",
     "approve": "Approuver",

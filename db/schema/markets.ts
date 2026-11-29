@@ -21,6 +21,8 @@ export const markets = pgTable('markets', {
   currencyMinorUnit: smallint('currency_minor_unit').notNull(),
   currencyDisplaySymbol: text('currency_display_symbol'),
   timezone: text('timezone').notNull(),
+  /** Identity documents accepted for Runner verification (see kycDocuments in the market schema). */
+  kycDocuments: text('kyc_documents').array().notNull(),
   /** Countries whose numbers can sign up here, primary first (ISO 3166-1 alpha-2). */
   phoneRegions: text('phone_regions').array().notNull(),
   formatLocale: text('format_locale').notNull(),
@@ -37,7 +39,10 @@ export const markets = pgTable('markets', {
   /** Q8: provider approval alone approves the Runner. Off by default (admin approval required). */
   kycAutoApprove: boolean('kyc_auto_approve').notNull().default(false),
   ...timestamps,
-}, (t) => [check('markets_phone_regions_nonempty', sql`cardinality(${t.phoneRegions}) >= 1`)]);
+}, (t) => [
+  check('markets_phone_regions_nonempty', sql`cardinality(${t.phoneRegions}) >= 1`),
+  check('markets_kyc_documents_nonempty', sql`cardinality(${t.kycDocuments}) >= 1`),
+]);
 
 /** Worker rules per market (versioned; current row has effective_to = null). */
 export const runnerRules = pgTable(

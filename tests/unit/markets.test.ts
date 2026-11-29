@@ -3,6 +3,7 @@ import { MARKET_SEED } from '../../db/seed/markets';
 import { MarketConfig } from '@/modules/markets/domain/schema';
 import { resolveMarket } from '@/modules/markets/domain/resolve';
 import { languageForMarket } from '@/modules/markets/domain/language';
+import { KYC_PROVIDER_DOCUMENTS } from '@/providers/registry';
 import { ALL_TEST_MARKETS, TEST_MARKETS } from '../fixtures/markets';
 
 const markets = MARKET_SEED.map((m) => MarketConfig.parse(m));
@@ -101,5 +102,25 @@ describe('languageForMarket', () => {
   it('leaves layout-QA pseudo-locales alone', () => expect(languageForMarket(ng, 'en-XA', ['en-XA', 'ar-XB'])).toBe('en-XA'));
   it('Nigeria and St Vincent are English-only; French is for French-speaking markets', () => {
     for (const code of ['NG', 'VC']) expect(markets.find((m) => m.code === code)?.uiLanguages).toEqual(['en']);
+  });
+});
+
+describe('accepted identity documents', () => {
+  it('every market’s documents can be verified by its KYC provider', () => {
+    for (const m of allMarkets) {
+      const supported = KYC_PROVIDER_DOCUMENTS[m.providers.kyc];
+      expect(supported, `${m.code}: no document list for provider ${m.providers.kyc}`).toBeDefined();
+      for (const d of m.kycDocuments) expect(supported, `${m.code} accepts ${d}`).toContain(d);
+    }
+  });
+  it('launch markets keep their documents: NIN in Nigeria; ID card, passport or licence in St Vincent', () => {
+    expect(markets.find((m) => m.code === 'NG')?.kycDocuments).toEqual(['nin']);
+    expect(markets.find((m) => m.code === 'VC')?.kycDocuments).toEqual(['national_id', 'passport', 'drivers_licence']);
+  });
+  it('rejects empty, unknown or duplicate document lists', () => {
+    const base = TEST_MARKETS[0]!;
+    expect(MarketConfig.safeParse({ ...base, kycDocuments: [] }).success).toBe(false);
+    expect(MarketConfig.safeParse({ ...base, kycDocuments: ['voter_card'] }).success).toBe(false);
+    expect(MarketConfig.safeParse({ ...base, kycDocuments: ['passport', 'passport'] }).success).toBe(false);
   });
 });

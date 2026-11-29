@@ -378,7 +378,8 @@
       "duplicate_identity": "ID already used by another account",
       "name_mismatch": "Name differs from profile",
       "failed_checks": "A check failed",
-      "missing_date_of_birth": "No date of birth returned"
+      "missing_date_of_birth": "No date of birth returned",
+      "document_not_accepted": "Document type not accepted in this market"
     },
     "decision": "Decision",
     "approve": "Approve",

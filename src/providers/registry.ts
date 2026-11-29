@@ -143,6 +143,12 @@ export function paystackCountryShape(m: Pick<MarketLike, 'currency'>) {
   };
 }
 
+/** Identity documents each KYC provider integration can verify (market kycDocuments must be a subset). */
+export const KYC_PROVIDER_DOCUMENTS: Record<string, readonly string[]> = {
+  dojah: DojahKyc.DOCUMENTS,
+  sumsub: SumsubKyc.DOCUMENTS,
+};
+
 /** The provider key that payment webhooks for this market arrive under (route segment). */
 export function paymentWebhookKey(m: MarketLike): string {
   return providerMode(m.code) === 'sandbox' ? 'sandbox-pay' : m.providers.payment;

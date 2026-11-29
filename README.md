@@ -39,7 +39,8 @@ pnpm lint               # includes architecture boundary rules
 ### Adding a market
 
 A market is configuration, not code: add an entry to `db/seed/markets.ts` (currency, timezone, phone countries,
-providers, service areas, and its name / launch region / ID requirement / area names per UI language) and run
+providers, the identity documents Runners may verify with (`kycDocuments`), service areas, and its name /
+launch region / ID requirement / area names per UI language) and run
 `pnpm db:migrate`. Nothing in `messages/*.json` is market-specific. A market can span several countries: list
 them all in `phoneRegions` and `geoCountries`. Providers are chosen by
 name in the market's `providers` and their credentials come from `<PROVIDER>_<SETTING>_<MARKET>`
