@@ -4,11 +4,13 @@ import { join } from 'node:path';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { asUser } from '../../db/client';
-import { media, runnerProfiles, serviceAreas, supportMessages, supportThreads } from '../../db/schema';
+import { conversations, media, runnerProfiles, serviceAreas, supportMessages, supportThreads } from '../../db/schema';
 import { becomeRunner, updateRunnerProfile } from '@/modules/identity/service';
 import { createErrand } from '@/modules/errands/service';
 import { MediaError, resolveMediaForViewer, storeAudio } from '@/modules/media/service';
-import { getThread, sendMessage, startQuestionThread } from '@/modules/messaging/service';
+import { contactGuardFor, getThread, sendMessage, startQuestionThread } from '@/modules/messaging/service';
+import { acceptErrand } from '@/modules/errands/service';
+import { fund } from './pay-helpers';
 import {
   assignSupportThread, getSupportThread, listMySupportThreads, listSupportQueue, openSupportThread, sendSupportMessage, setSupportStatus,
   supportStaffFor, SupportError, unreadSupportCount,
@@ -158,5 +160,38 @@ describe('support chat', () => {
     // Append-only, and clients can't write
     await expectDbError(db().update(supportMessages).set({ body: 'x' }).where(eq(supportMessages.threadId, threadId)), /append-only|not allowed|forbid/i);
     await expectDbError(asUser(db(), u.claims, (tx) => tx.update(supportThreads).set({ status: 'resolved' }).where(eq(supportThreads.id, threadId))), /permission denied/);
+  });
+});
+
+describe('contact details before payment (Q10)', () => {
+  it('refused until the errand is paid for; then allowed for the chosen Runner only', async () => {
+    const c = await makeUser('NG', 'Cust');
+    const asker = await verifiedRunner('NG');
+    const taker = await verifiedRunner('NG');
+    const stranger = await makeUser('NG');
+    const { errandId } = await errandFor('NG', c.id, asker.areaId);
+    const askerConv = await startQuestionThread(db(), asker.id, errandId);
+
+    await expect(sendMessage(db(), asker.id, askerConv, 'call me 0803 123 4567')).rejects.toMatchObject({ code: 'contact_details', kinds: ['phone'] });
+    await expect(sendMessage(db(), c.id, askerConv, 'email ada at gmail dot com')).rejects.toMatchObject({ code: 'contact_details', kinds: ['email'] });
+    await sendMessage(db(), c.id, askerConv, 'It costs ₦2,500,000 and weighs 2 kg'); // not flagged
+    expect((await contactGuardFor(db(), askerConv, c.id))?.on).toBe(true);
+    // Outsiders learn nothing (same error as any unknown thread)
+    await expect(sendMessage(db(), stranger.id, askerConv, '08031234567')).rejects.toMatchObject({ code: 'not_found' });
+    expect(await contactGuardFor(db(), askerConv, stranger.id)).toBeNull();
+
+    // Accepted but not yet paid: still refused
+    await acceptErrand(db(), taker.id, errandId, 250000n);
+    const [tc] = await db().select({ id: conversations.id }).from(conversations).where(and(eq(conversations.errandId, errandId), eq(conversations.runnerId, taker.id)));
+    const takerConv = tc!.id;
+    await expect(sendMessage(db(), taker.id, takerConv, '08031234567')).rejects.toMatchObject({ code: 'contact_details' });
+
+    // Paid: the chosen Runner and the customer can share numbers
+    await fund(c.id, errandId);
+    expect((await contactGuardFor(db(), takerConv, c.id))?.on).toBe(false);
+    await sendMessage(db(), taker.id, takerConv, 'Arriving soon, my number is 0803 123 4567');
+    expect((await getThread(db(), c.claims, takerConv))?.messages.at(-1)?.body).toContain('0803 123 4567');
+    // …but the Runner who wasn't chosen still can't (their thread is closed anyway, guard runs first)
+    expect((await contactGuardFor(db(), askerConv, asker.id))?.on).toBe(true);
   });
 });

@@ -1,12 +1,17 @@
 import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims } from '../../../db/client';
-import { blocks, conversationReads, conversations, errands, media, messages, reports, runnerProfiles, users } from '../../../db/schema';
+import { blocks, conversationReads, conversations, errands, markets, media, messages, reports, runnerProfiles, users } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import { isBlockedEitherWay } from '../errands/service';
+import { FULL_DETAIL_STATUSES } from '../errands/domain/state-machine';
+import { contactGuardApplies, findContactDetails, type ContactKind } from './domain/contact-guard';
 import { MESSAGE_MAX } from './domain/limits';
 
 export class MessagingError extends Error {
-  constructor(public readonly code: 'not_found' | 'not_allowed' | 'read_only' | 'blocked' | 'empty' | 'too_long' | 'not_verified') { super(code); }
+  constructor(
+    public readonly code: 'not_found' | 'not_allowed' | 'read_only' | 'blocked' | 'empty' | 'too_long' | 'not_verified' | 'contact_details',
+    public readonly kinds: ContactKind[] = [],
+  ) { super(code); }
 }
 export { MESSAGE_MAX };
 export const CHAT_MEDIA_KINDS = ['message_photo', 'message_audio'] as const;
@@ -39,6 +44,14 @@ export async function sendMessage(db: Db, senderId: string, conversationId: stri
   const text = body.trim();
   if (!text && !mediaId) throw new MessagingError('empty');
   if (text.length > MESSAGE_MAX) throw new MessagingError('too_long');
+  if (text) {
+    const kinds = await contactDetailsBlocked(db, senderId, conversationId, text);
+    if (kinds.length) {
+      // Never log the message itself: it contains the very details we're keeping private.
+      console.warn(JSON.stringify({ level: 'warn', msg: 'chat.contact_blocked', senderId, conversationId, kinds }));
+      throw new MessagingError('contact_details', kinds);
+    }
+  }
   return asSystem(db, 'messaging.send (participant checked here)', async (tx) => {
     const [c] = await tx.select().from(conversations).where(eq(conversations.id, conversationId));
     if (!c || (c.customerId !== senderId && c.runnerId !== senderId)) throw new MessagingError('not_found');
@@ -71,6 +84,22 @@ export type InboxRow = {
   status: 'open' | 'read_only'; lastMessageAt: Date | null; unread: boolean;
   last: { senderId: string; body: string; media: ChatMediaKind | null } | null;
 };
+
+/** Is the contact-details guard on for this thread right now? (Q10: until the errand is paid for.) */
+export async function contactGuardFor(db: Db, conversationId: string, participantId: string) {
+  const [r] = await asSystem(db, 'messaging.contactGuard (participant checked here)', (tx) => tx.select({
+    status: errands.status, errandRunnerId: errands.runnerId, conversationRunnerId: conversations.runnerId, customerId: conversations.customerId, region: markets.phoneRegion,
+  }).from(conversations).innerJoin(errands, eq(errands.id, conversations.errandId)).innerJoin(markets, eq(markets.id, conversations.marketId))
+    .where(eq(conversations.id, conversationId)));
+  if (!r || (r.customerId !== participantId && r.conversationRunnerId !== participantId)) return null;
+  return { on: contactGuardApplies(r.status, r.conversationRunnerId, r.errandRunnerId, FULL_DETAIL_STATUSES), region: r.region };
+}
+
+async function contactDetailsBlocked(db: Db, senderId: string, conversationId: string, text: string): Promise<ContactKind[]> {
+  const g = await contactGuardFor(db, conversationId, senderId);
+  if (!g?.on) return []; // not a participant: the send below reports not_found
+  return findContactDetails(text, g.region);
+}
 
 /** Inbox for the signed-in user (RLS), newest first, with the latest message as a preview. */
 export async function listConversations(db: Db, claims: JwtClaims): Promise<InboxRow[]> {

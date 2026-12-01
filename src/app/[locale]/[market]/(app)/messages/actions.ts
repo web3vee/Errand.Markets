@@ -23,7 +23,7 @@ export async function sendMessageAction(locale: string, marketSlug: string, conv
   try {
     r = await sendMessage(defaultDb(), account.id, conversationId, body, mediaId);
   } catch (e) {
-    if (e instanceof MessagingError) return { error: t(`chat.errors.${e.code}`) };
+    if (e instanceof MessagingError) return { error: t(`chat.errors.${e.code}`, { kinds: e.kinds.map((k) => t(`chat.contactKinds.${k}`)).join(', ') }) };
     throw e;
   }
   // The message is saved: a failed notification must not make the sender think it wasn't.

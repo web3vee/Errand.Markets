@@ -32,11 +32,13 @@ export const formatDuration = (ms: number) => {
  */
 export function Thread({
   pollUrl, me, initial, initialHasOlder, initialOtherReadAt, initialOtherTyping = false, readOnly, action, names, timeZone, locale,
-  role = null, phase = 'question', perspective = 'sender', otherName, emptyHint,
+  role = null, phase = 'question', perspective = 'sender', otherName, emptyHint, initialContactGuard = false,
 }: {
   pollUrl: string; me: string; initial: ChatMessage[]; initialHasOlder: boolean; initialOtherReadAt: string | null; initialOtherTyping?: boolean;
   readOnly: boolean; action: (s: SendState, f: FormData) => Promise<SendState>; names: Record<string, string>; timeZone: string; locale: string;
   role?: ChatRole | null; phase?: ChatPhase; perspective?: 'sender' | 'user' | 'staff'; otherName: string; emptyHint?: string;
+  /** Errand chats before payment: contact details are refused, so say so up front. Updated by each poll. */
+  initialContactGuard?: boolean;
 }) {
   const t = useTranslations('chat');
   const [msgs, setMsgs] = useState<ChatMessage[]>(initial);
@@ -45,6 +47,7 @@ export function Thread({
   const [otherReadAt, setOtherReadAt] = useState<string | null>(initialOtherReadAt);
   const [otherTyping, setOtherTyping] = useState(initialOtherTyping);
   const [closed, setClosed] = useState(readOnly);
+  const [contactGuard, setContactGuard] = useState(initialContactGuard);
   const [state, formAction] = useActionState(action, null);
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -89,11 +92,12 @@ export function Thread({
       busy = false;
       if (!res?.ok || stop) return;
       sentTyping.current = typingNow;
-      const json = (await res.json()) as { status: string; otherReadAt: string | null; otherTyping: boolean; messages: ChatMessage[] };
+      const json = (await res.json()) as { status: string; otherReadAt: string | null; otherTyping: boolean; contactGuard?: boolean; messages: ChatMessage[] };
       merge(json.messages);
       setOtherReadAt(json.otherReadAt);
       setOtherTyping(json.otherTyping);
       setClosed(json.status !== 'open');
+      if (json.contactGuard !== undefined) setContactGuard(json.contactGuard);
     };
     tickRef.current = tick;
     const h = setInterval(tick, POLL_MS);
@@ -244,6 +248,7 @@ export function Thread({
       {closed ? <div className="mt-6"><Notice>{t('readOnly')}</Notice></div> : (
         <form ref={formRef} action={formAction} className="sticky bottom-0 mt-4 flex flex-col gap-2 border-t border-line bg-bg py-3">
           {state?.error && !state.sentAt ? <Notice tone="danger">{state.error}</Notice> : null}
+          {contactGuard ? <p className="text-micro text-ink-3" data-testid="contact-guard">{t('contactGuardNote')}</p> : null}
           {uploadError ? <Notice tone="danger">{uploadError}</Notice> : null}
           {quick.length && !recording ? (
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t('quickReplies')}>
