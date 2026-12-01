@@ -9,7 +9,7 @@ import {
   acceptErrand, browseOpenErrands, createErrand, editPrice, ErrandError, expireDueErrands, getErrandForParticipant, openErrandForRunner, reviewHeldErrand, type CreateErrandInput,
 } from '@/modules/errands/service';
 import { resolveMediaForViewer, sanitizeImage, storeImage } from '@/modules/media/service';
-import { blockUser, getThread, listConversations, MessagingError, sendMessage, startQuestionThread } from '@/modules/messaging/service';
+import { blockUser, getThread, listConversations, MessagingError, previewText, sendMessage, startQuestionThread, unreadConversationCount } from '@/modules/messaging/service';
 import { listNotifications, markAllRead, notify, unreadCount } from '@/modules/notifications/service';
 import { LocalObjectStore } from '@/providers/storage/local';
 import { ALL_MARKET_CODES, firstAreaSlug } from '../fixtures/markets';
@@ -218,6 +218,46 @@ describe('messaging & trust', () => {
     const takerConv = (await listConversations(db(), c.claims)).find((x) => x.runnerId === taker.id)!.id;
     await blockUser(db(), c.id, taker.id);
     await expect(sendMessage(db(), taker.id, takerConv, 'hello')).rejects.toBeInstanceOf(MessagingError);
+  });
+
+  it('inbox previews, unread counts, read receipts and older-history paging', async () => {
+    const c = await makeUser('VC', 'Cust');
+    const r = await verifiedRunner('VC', 'kingstown', 'Runner');
+    const { errandId } = await post('VC', c.id);
+    const conv = await startQuestionThread(db(), r.id, errandId);
+
+    // Sender gets the stored message back (the UI shows it at once) and no unread for themselves.
+    const sent = await sendMessage(db(), r.id, conv, '  Is the  box heavy?  ');
+    expect(sent.message).toMatchObject({ senderId: r.id, body: 'Is the  box heavy?', mediaId: null });
+    expect(await unreadConversationCount(db(), r.claims)).toBe(0);
+    expect(await unreadConversationCount(db(), c.claims)).toBe(1);
+    const [row] = (await listConversations(db(), c.claims)).filter((x) => x.id === conv);
+    expect(row).toMatchObject({ unread: true, last: { senderId: r.id, body: 'Is the box heavy?', media: null } });
+
+    // Not seen until the customer opens the thread.
+    expect((await getThread(db(), r.claims, conv))?.otherReadAt).toBeNull();
+    await getThread(db(), c.claims, conv);
+    expect(await unreadConversationCount(db(), c.claims)).toBe(0);
+    const seenAt = (await getThread(db(), r.claims, conv))?.otherReadAt;
+    expect(seenAt && seenAt >= sent.message.createdAt).toBe(true);
+
+    // Latest message wins the preview.
+    await sendMessage(db(), c.id, conv, 'No, 2 kg');
+    expect((await listConversations(db(), r.claims)).find((x) => x.id === conv)?.last?.body).toBe('No, 2 kg');
+
+    // Paging: newest page + hasOlder, then the older page.
+    for (let i = 0; i < 5; i++) await sendMessage(db(), r.id, conv, `m${i}`);
+    const page = await getThread(db(), r.claims, conv, { limit: 3 });
+    expect(page?.messages.map((m) => m.body)).toEqual(['m2', 'm3', 'm4']);
+    expect(page?.hasOlder).toBe(true);
+    const older = await getThread(db(), r.claims, conv, { beforeId: page!.messages[0]!.id, limit: 10 });
+    expect(older?.messages.map((m) => m.body)).toEqual(['Is the  box heavy?', 'No, 2 kg', 'm0', 'm1']);
+    expect(older?.hasOlder).toBe(false);
+  });
+
+  it('previews are single-line and capped', () => {
+    expect(previewText('a\n\n b')).toBe('a b');
+    expect(previewText('x'.repeat(200), 10)).toBe(`${'x'.repeat(9)}…`);
   });
 });
 

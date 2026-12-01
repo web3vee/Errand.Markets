@@ -25,6 +25,10 @@
     "messages": "Messages",
     "notifications": "Notifications",
     "notificationsCount": "Notifications ({count, plural, one {# non lue} other {# non lues}})",
+    "messagesCount": "Messages ({count, plural, one {# non lu} other {# non lus}})",
+    "menuUnread": "Menu ({count, plural, one {# non lu} other {# non lus}})",
+    "help": "Aide",
+    "helpCount": "Aide ({count, plural, one {# réponse non lue} other {# réponses non lues}})",
     "language": "Langue"
   },
   "market": {
@@ -552,6 +556,18 @@
     "topup_paid": {
       "title": "Complément payé",
       "body": "Le client a ajouté {amount} pour les articles de « {title} ». Vous pouvez les acheter maintenant."
+    },
+    "support_reply": {
+      "title": "L’assistance a répondu",
+      "body": "{preview}"
+    },
+    "support_new": {
+      "title": "Nouvelle demande d’assistance",
+      "body": "{sender} : {preview}"
+    },
+    "support_message": {
+      "title": "Assistance : nouveau message",
+      "body": "{sender} : {preview}"
     }
   },
   "errandStatus": {
@@ -791,7 +807,50 @@
       "not_verified": "Vérifiez d’abord votre identité.",
       "rate_limited": "Vous envoyez des messages trop rapidement."
     },
-    "photo": "Photo"
+    "photo": "Photo",
+    "emptyHint": "Quand un Runner pose une question sur votre mission, ou quand vous en prenez une, votre conversation apparaît ici.",
+    "noMessages": "Pas encore de messages",
+    "unreadSummary": "{count, plural, one {# conversation non lue} other {# conversations non lues}}",
+    "closed": "Fermée",
+    "roleRunner": "Runner",
+    "roleCustomer": "Client",
+    "startHint": "Dites bonjour. Gardez les paiements et les coordonnées sur Errand.markets pour votre protection.",
+    "older": "Afficher les messages précédents",
+    "sent": "Envoyé",
+    "seen": "Vu",
+    "uploadFailed": "Cette photo n’a pas pu être envoyée. Essayez-en une autre.",
+    "removePhoto": "Supprimer",
+    "changePhoto": "Changer de photo",
+    "quickReplies": "Réponses rapides",
+    "quick": {
+      "canDoToday": "Je peux le faire aujourd’hui.",
+      "moreDetails": "Pourriez-vous donner un peu plus de détails ?",
+      "whenNeeded": "Pour quand en avez-vous besoin ?",
+      "onMyWay": "J’arrive.",
+      "arrived": "Je suis arrivé.",
+      "runningLate": "J’ai quelques minutes de retard, désolé.",
+      "pickedUp": "C’est récupéré. J’arrive chez vous.",
+      "allDone": "C’est fait !",
+      "yesStillNeeded": "Oui, j’en ai toujours besoin.",
+      "letMeCheck": "Bonne question, je vérifie.",
+      "thanks": "Merci !",
+      "whereAreYou": "Vous êtes à quelle distance ?",
+      "ready": "Je suis prêt quand vous voulez.",
+      "leaveAtDoor": "Merci de le laisser devant la porte."
+    },
+    "voiceNote": "Message vocal",
+    "voiceNoteLength": "Message vocal, {length}",
+    "recordVoice": "Enregistrer un message vocal",
+    "recording": "Enregistrement d’un message vocal",
+    "stopRecording": "Arrêter",
+    "cancel": "Annuler",
+    "secondsLeft": "{count, plural, one {# seconde restante} other {# secondes restantes}}",
+    "captionOptional": "Ajouter un message (facultatif)",
+    "micDenied": "Nous ne pouvons pas utiliser votre micro. Autorisez-le dans les réglages de votre navigateur et réessayez.",
+    "voiceFailed": "Ce message vocal n’a pas pu être envoyé. Réessayez.",
+    "voiceTooShort": "C’était trop court. Maintenez un peu plus longtemps.",
+    "typing": "{name} écrit…",
+    "staffName": "Assistance · {name}"
   },
   "notificationsPage": {
     "title": "Notifications",
@@ -1114,6 +1173,76 @@
       "amount_mismatch": "Montant différent de celui du prestataire",
       "payment_missing_at_provider": "Nous avons enregistré un paiement que le prestataire ne liste pas"
     }
+  },
+  "support": {
+    "title": "Aide",
+    "intro": "Contactez l’équipe Errand.markets au sujet d’une mission, d’un paiement, de votre compte ou de votre sécurité. Nous répondons ici et nous vous prévenons.",
+    "team": "Assistance Errand.markets",
+    "yourConversations": "Vos conversations",
+    "newTitle": "Démarrer une conversation",
+    "newHint": "Expliquez ce qui s’est passé. Vous pourrez ajouter des photos ou un message vocal une fois la conversation lancée.",
+    "topicLabel": "De quoi s’agit-il ?",
+    "errandLabel": "Quelle mission ? (facultatif)",
+    "errandHint": "Indiquer la mission nous aide à vous aider plus vite.",
+    "noErrand": "Pas une mission en particulier",
+    "messageLabel": "Votre message",
+    "messagePlaceholder": "Décrivez le problème",
+    "start": "Envoyer à l’assistance",
+    "waiting": "Nous avons bien reçu votre message. Quelqu’un de l’équipe va vous répondre rapidement.",
+    "resolvedHint": "Nous avons marqué cette demande comme résolue. Écrivez à nouveau si vous avez encore besoin d’aide, et elle sera rouverte.",
+    "errandPrompt": "Un problème avec cette mission ?",
+    "errandLink": "Contacter l’assistance",
+    "inboxPrompt": "Besoin de l’aide de notre équipe ?",
+    "inboxLink": "Contacter l’assistance",
+    "topics": {
+      "errand": "Une mission",
+      "payment": "Un paiement ou un remboursement",
+      "payout": "Gains ou versement de Runner",
+      "account": "Mon compte",
+      "safety": "Sécurité",
+      "other": "Autre chose"
+    },
+    "statuses": {
+      "open": "Ouverte",
+      "resolved": "Résolue"
+    },
+    "errors": {
+      "not_found": "Conversation introuvable.",
+      "not_allowed": "Vous ne pouvez pas envoyer cela ici.",
+      "empty": "Écrivez d’abord un message.",
+      "too_long": "Les messages sont limités à 2 000 caractères.",
+      "bad_errand": "Choisissez l’une de vos propres missions.",
+      "rate_limited": "Vous avez déjà démarré plusieurs conversations. Merci de continuer dans l’une d’elles."
+    }
+  },
+  "adminSupport": {
+    "nav": "Assistance",
+    "title": "Boîte de réception de l’assistance",
+    "waiting": "{count, plural, one {# conversation attend une réponse} other {# conversations attendent une réponse}}",
+    "status": "Statut",
+    "show": "Afficher",
+    "everyone": "Toutes",
+    "assignedToMe": "Qui me sont attribuées",
+    "statuses": {
+      "open": "Ouvertes",
+      "resolved": "Résolues",
+      "all": "Toutes"
+    },
+    "empty": "Rien ici.",
+    "needsReply": "Réponse attendue",
+    "unassigned": "Non attribuée",
+    "you": "Vous",
+    "topic": "Sujet",
+    "market": "Marché",
+    "phone": "Téléphone",
+    "role": "Rôle",
+    "runnerKyc": "Runner (vérification : {status})",
+    "errand": "Mission",
+    "assigned": "Attribuée à",
+    "assignMe": "M’attribuer",
+    "unassign": "Retirer l’attribution",
+    "resolve": "Marquer comme résolue",
+    "reopen": "Rouvrir"
   },
   "phoneLink": {
     "title": "Ajoutez votre numéro de mobile",

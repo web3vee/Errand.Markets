@@ -3,11 +3,18 @@ import { asSystem, asUser, type Db, type JwtClaims } from '../../../db/client';
 import { blocks, conversationReads, conversations, errands, media, messages, reports, runnerProfiles, users } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import { isBlockedEitherWay } from '../errands/service';
+import { MESSAGE_MAX } from './domain/limits';
 
 export class MessagingError extends Error {
   constructor(public readonly code: 'not_found' | 'not_allowed' | 'read_only' | 'blocked' | 'empty' | 'too_long' | 'not_verified') { super(code); }
 }
-export const MESSAGE_MAX = 2000;
+export { MESSAGE_MAX };
+export const CHAT_MEDIA_KINDS = ['message_photo', 'message_audio'] as const;
+export type ChatMediaKind = 'photo' | 'audio';
+/** How long a typing heartbeat counts as "typing…" (the client sends one with each poll while typing). */
+export const TYPING_TTL_MS = 6_000;
+export const isTyping = (at: Date | null | undefined, now = Date.now()) => !!at && now - at.getTime() < TYPING_TTL_MS;
+export const mediaKindOf = (k: string | null): ChatMediaKind | null => (k === 'message_audio' ? 'audio' : k ? 'photo' : null);
 
 /** A verified Runner asks about an OPEN errand (Q10). Idempotent: returns the existing thread. */
 export async function startQuestionThread(db: Db, runnerId: string, errandId: string) {
@@ -38,59 +45,120 @@ export async function sendMessage(db: Db, senderId: string, conversationId: stri
     if (c.status !== 'open') throw new MessagingError('read_only');
     const recipientId = c.customerId === senderId ? c.runnerId : c.customerId;
     if (await isBlockedEitherWay(tx, senderId, recipientId)) throw new MessagingError('blocked');
+    let attached: { kind: ChatMediaKind; durationMs: number | null } | null = null;
     if (mediaId) {
-      const att = await tx.update(media).set({ conversationId }).where(and(eq(media.id, mediaId), eq(media.ownerId, senderId), eq(media.kind, 'message_photo'), isNull(media.conversationId))).returning({ id: media.id });
+      const att = await tx.update(media).set({ conversationId })
+        .where(and(eq(media.id, mediaId), eq(media.ownerId, senderId), inArray(media.kind, CHAT_MEDIA_KINDS), isNull(media.conversationId), isNull(media.supportThreadId)))
+        .returning({ kind: media.kind, durationMs: media.durationMs });
       if (!att.length) throw new MessagingError('not_allowed');
+      attached = { kind: att[0]!.kind === 'message_audio' ? 'audio' : 'photo', durationMs: att[0]!.durationMs };
     }
     const id = uuidv7();
     const now = new Date();
     await tx.insert(messages).values({ id, conversationId, senderId, body: text, mediaId, createdAt: now });
     await tx.update(conversations).set({ lastMessageAt: now }).where(eq(conversations.id, conversationId));
-    await tx.insert(conversationReads).values({ conversationId, userId: senderId, lastReadAt: now })
-      .onConflictDoUpdate({ target: [conversationReads.conversationId, conversationReads.userId], set: { lastReadAt: now } });
-    return { messageId: id, recipientId, marketId: c.marketId, errandId: c.errandId };
+    await tx.insert(conversationReads).values({ conversationId, userId: senderId, lastReadAt: now, typingAt: null })
+      .onConflictDoUpdate({ target: [conversationReads.conversationId, conversationReads.userId], set: { lastReadAt: now, typingAt: null } });
+    return {
+      messageId: id, recipientId, marketId: c.marketId, errandId: c.errandId,
+      message: { id, senderId, body: text, mediaId, mediaKind: attached?.kind ?? null, durationMs: attached?.durationMs ?? null, createdAt: now },
+    };
   });
 }
 
-/** Inbox for the signed-in user (RLS). */
-export async function listConversations(db: Db, claims: JwtClaims) {
-  return asUser(db, claims, async (tx) => {
+export type InboxRow = {
+  id: string; errandId: string; errandTitle: string; customerId: string; runnerId: string;
+  status: 'open' | 'read_only'; lastMessageAt: Date | null; unread: boolean;
+  last: { senderId: string; body: string; media: ChatMediaKind | null } | null;
+};
+
+/** Inbox for the signed-in user (RLS), newest first, with the latest message as a preview. */
+export async function listConversations(db: Db, claims: JwtClaims): Promise<InboxRow[]> {
+  const found = await asUser(db, claims, async (tx) => {
     const rows = await tx.select({
-      id: conversations.id, errandId: conversations.errandId, errandTitle: errands.title, customerId: conversations.customerId, runnerId: conversations.runnerId,
+      id: conversations.id, errandId: conversations.errandId, customerId: conversations.customerId, runnerId: conversations.runnerId,
       status: conversations.status, lastMessageAt: conversations.lastMessageAt,
-    }).from(conversations).innerJoin(errands, eq(errands.id, conversations.errandId))
+    }).from(conversations)
       .where(or(eq(conversations.customerId, claims.sub), eq(conversations.runnerId, claims.sub)))
       .orderBy(sql`${conversations.lastMessageAt} desc nulls last`).limit(100);
     if (!rows.length) return [];
-    const reads = await tx.select().from(conversationReads).where(and(eq(conversationReads.userId, claims.sub), inArray(conversationReads.conversationId, rows.map((r) => r.id))));
+    const ids = rows.map((r) => r.id);
+    const reads = await tx.select().from(conversationReads).where(and(eq(conversationReads.userId, claims.sub), inArray(conversationReads.conversationId, ids)));
+    // Latest message per thread (ids are UUIDv7, so the max id is the newest).
+    const lastRows = await tx.selectDistinctOn([messages.conversationId], {
+      conversationId: messages.conversationId, senderId: messages.senderId, body: messages.body, mediaKind: media.kind,
+    }).from(messages).leftJoin(media, eq(media.id, messages.mediaId))
+      .where(inArray(messages.conversationId, ids)).orderBy(messages.conversationId, desc(messages.id));
+    const lastBy = new Map(lastRows.map((m) => [m.conversationId, m]));
     return rows.map((r) => {
       const readAt = reads.find((x) => x.conversationId === r.id)?.lastReadAt;
-      return { ...r, unread: !!r.lastMessageAt && (!readAt || readAt < r.lastMessageAt) };
+      const m = lastBy.get(r.id);
+      return {
+        ...r,
+        unread: !!r.lastMessageAt && (!readAt || readAt < r.lastMessageAt) && m?.senderId !== claims.sub,
+        last: m ? { senderId: m.senderId, body: previewText(m.body), media: mediaKindOf(m.mediaKind) } : null,
+      };
     });
   });
+  if (!found.length) return [];
+  // Titles only. RLS hides an open errand from a Runner who is just asking about it, but they are
+  // a participant in its thread (rows above came through RLS), so its title is theirs to see.
+  const titles = await asSystem(db, 'messaging.inbox titles (thread participant)', (tx) =>
+    tx.select({ id: errands.id, title: errands.title }).from(errands).where(inArray(errands.id, [...new Set(found.map((r) => r.errandId))])));
+  const titleBy = new Map(titles.map((x) => [x.id, x.title]));
+  return found.map((r) => ({ ...r, errandTitle: titleBy.get(r.errandId) ?? '' }));
 }
 
-/** Thread + messages (newest page, or those after a cursor for polling). Marks as read. */
-export async function getThread(db: Db, claims: JwtClaims, conversationId: string, opts: { afterId?: string | null; beforeId?: string | null; limit?: number } = {}) {
+/** Number of threads with messages the caller hasn't seen (for the nav badge). */
+export async function unreadConversationCount(db: Db, claims: JwtClaims) {
+  return (await listConversations(db, claims)).filter((c) => c.unread).length;
+}
+
+export function previewText(body: string, max = 90) {
+  const one = body.replace(/\s+/g, ' ').trim();
+  return one.length > max ? `${one.slice(0, max - 1).trimEnd()}…` : one;
+}
+
+/**
+ * Thread + messages: the newest page, the ones after a cursor (polling) or before one (older history).
+ * Marks the thread read for a participant and returns when the other participant last read it,
+ * so the sender can see "Seen".
+ */
+export async function getThread(db: Db, claims: JwtClaims, conversationId: string, opts: { afterId?: string | null; beforeId?: string | null; limit?: number; typing?: boolean } = {}) {
+  const limit = Math.min(opts.limit ?? 50, 100);
   const thread = await asUser(db, claims, async (tx) => {
     const [c] = await tx.select().from(conversations).where(eq(conversations.id, conversationId));
     if (!c) return null;
     const conds = [eq(messages.conversationId, conversationId)];
     if (opts.afterId) conds.push(gt(messages.id, opts.afterId));
     if (opts.beforeId) conds.push(lt(messages.id, opts.beforeId));
-    const limit = Math.min(opts.limit ?? 50, 100);
-    const rows = opts.afterId
-      ? await tx.select().from(messages).where(and(...conds)).orderBy(asc(messages.id)).limit(limit)
-      : (await tx.select().from(messages).where(and(...conds)).orderBy(desc(messages.id)).limit(limit)).reverse();
-    return { conversation: c, messages: rows };
+    // Fetch one extra row to know whether older history exists.
+    const cols = { id: messages.id, senderId: messages.senderId, body: messages.body, mediaId: messages.mediaId, createdAt: messages.createdAt, mediaKind: media.kind, durationMs: media.durationMs };
+    const q = () => tx.select(cols).from(messages).leftJoin(media, eq(media.id, messages.mediaId)).where(and(...conds));
+    const raw = opts.afterId
+      ? await q().orderBy(asc(messages.id)).limit(limit)
+      : (await q().orderBy(desc(messages.id)).limit(limit + 1)).reverse();
+    const rows = raw.map((m) => ({ ...m, mediaKind: mediaKindOf(m.mediaKind) }));
+    const hasOlder = !opts.afterId && rows.length > limit;
+    return { conversation: c, messages: hasOlder ? rows.slice(1) : rows, hasOlder };
   });
   if (!thread) return null;
   const c = thread.conversation;
+  let other: { readAt: Date | null; typing: boolean } = { readAt: null, typing: false };
   if (c.customerId === claims.sub || c.runnerId === claims.sub) {
-    await asSystem(db, 'messaging.markRead (participant)', (tx) => tx.insert(conversationReads).values({ conversationId, userId: claims.sub, lastReadAt: new Date() })
-      .onConflictDoUpdate({ target: [conversationReads.conversationId, conversationReads.userId], set: { lastReadAt: new Date() } }));
+    const otherId = c.customerId === claims.sub ? c.runnerId : c.customerId;
+    const now = new Date();
+    // `typing`: the caller is composing (heartbeat sent with the poll); the other side shows "typing…".
+    const mine = opts.typing === undefined ? { lastReadAt: now } : { lastReadAt: now, typingAt: opts.typing ? now : null };
+    other = await asSystem(db, 'messaging.markRead + receipts/typing (participant)', async (tx) => {
+      await tx.insert(conversationReads).values({ conversationId, userId: claims.sub, ...mine })
+        .onConflictDoUpdate({ target: [conversationReads.conversationId, conversationReads.userId], set: mine });
+      const [r] = await tx.select({ at: conversationReads.lastReadAt, typingAt: conversationReads.typingAt }).from(conversationReads)
+        .where(and(eq(conversationReads.conversationId, conversationId), eq(conversationReads.userId, otherId)));
+      return { readAt: r?.at ?? null, typing: isTyping(r?.typingAt) };
+    });
   }
-  return thread;
+  return { ...thread, otherReadAt: other.readAt, otherTyping: other.typing };
 }
 
 export async function participantNames(db: Db, ids: string[]) {

@@ -202,6 +202,13 @@ export default async function ErrandDetail({ params, searchParams }: {
         </section>
       ) : null}
 
+      {isCustomer || isRunner ? (
+        <p className="mt-10 text-small text-ink-2">
+          {t('support.errandPrompt')}{' '}
+          <Link href={`/${locale}/${slug}/support?errand=${id}`} className="underline" data-testid="errand-help">{t('support.errandLink')}</Link>
+        </p>
+      ) : null}
+
       <section className="mt-10" aria-labelledby="tl-h">
         <h2 id="tl-h" className="text-h3">{t('errands.timeline')}</h2>
         <ol className="mt-2 border-b border-line">

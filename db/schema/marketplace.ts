@@ -96,7 +96,7 @@ export const errandItems = pgTable('errand_items', {
   notes: text('notes'),
 });
 
-/** Uploaded images (EXIF/GPS stripped, re-encoded). Bytes live in object storage. */
+/** Uploaded images (EXIF/GPS stripped, re-encoded) and voice notes. Bytes live in object storage. */
 export const media = pgTable(
   'media',
   {
@@ -106,15 +106,18 @@ export const media = pgTable(
     kind: mediaKind('kind').notNull(),
     errandId: uuid('errand_id').references(() => errands.id),
     conversationId: uuid('conversation_id'),
+    supportThreadId: uuid('support_thread_id'),
     storageKey: text('storage_key').notNull(),
     contentType: text('content_type').notNull(),
     bytes: integer('bytes').notNull(),
     width: integer('width').notNull(),
     height: integer('height').notNull(),
+    /** Voice notes only (as reported by the recorder; display only). */
+    durationMs: integer('duration_ms'),
     sha256: char('sha256', { length: 64 }).notNull(),
     createdAt,
   },
-  (t) => [index('media_errand').on(t.errandId), index('media_conversation').on(t.conversationId)],
+  (t) => [index('media_errand').on(t.errandId), index('media_conversation').on(t.conversationId), index('media_support_thread').on(t.supportThreadId)],
 );
 
 /** Acceptances (customer-price mode) and, when enabled per market, counter-offers. */

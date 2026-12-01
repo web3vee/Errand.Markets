@@ -5,6 +5,7 @@ import { expireDueErrands, runnersForAreas, stopAreas, type acceptErrand, type r
 import { autoReleaseDue, confirmRemindersDue, releaseUnpaidAcceptances } from '@/modules/errands/fulfilment';
 import { refundHeldOnExpiry } from '@/modules/payments/service';
 import { notify, type NotificationType } from '@/modules/notifications/service';
+import { supportStaffFor } from '@/modules/messaging/support';
 import { defaultDb, getMarketById } from './context';
 import { deliverNotification } from './deliver-notification';
 import { enqueue, registerInline } from './jobs';
@@ -49,6 +50,19 @@ export async function onMessage(m: { recipientId: string; marketId: string; conv
   await send([m.recipientId], m.marketId, 'new_message', {
     sender: m.senderName, preview: m.preview.slice(0, 80), conversationId: m.conversationId, url: path(market?.slug, `/messages/${m.conversationId}`),
   }, `conversation:${m.conversationId}`);
+}
+
+/** Support chat: staff replied → the user; the user wrote → whoever is on it, or every support admin of the market. */
+export async function onSupportMessage(m: { threadId: string; marketId: string; userId: string; assignedTo: string | null; fromStaff: boolean; senderName: string; preview: string; isNew: boolean }) {
+  const market = await getMarketById(m.marketId);
+  if (m.fromStaff) {
+    await send([m.userId], m.marketId, 'support_reply', { preview: m.preview.slice(0, 80), threadId: m.threadId, url: path(market?.slug, `/support/${m.threadId}`) }, `support:${m.threadId}`);
+    return;
+  }
+  const staff = m.assignedTo ? [m.assignedTo] : await supportStaffFor(defaultDb(), m.marketId);
+  await send(staff.filter((id) => id !== m.userId), m.marketId, m.isNew ? 'support_new' : 'support_message', {
+    sender: m.senderName, preview: m.preview.slice(0, 80), threadId: m.threadId, url: `/en/admin/support/${m.threadId}`,
+  }, `support-staff:${m.threadId}`);
 }
 
 export async function onReviewed(r: Awaited<ReturnType<typeof reviewHeldErrand>>, errandId: string) {
