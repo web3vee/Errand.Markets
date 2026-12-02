@@ -7,10 +7,10 @@ import { formatMoney } from '@/lib/money';
 import { parseMarketPhone } from '@/lib/phone';
 import { zonedLocalToUtc } from '@/lib/time';
 import { parseAmountToMinor } from '@/modules/errands/domain/amount';
-import { createErrand, ErrandError, type StopInput } from '@/modules/errands/service';
+import { ErrandError, type StopInput } from '@/modules/errands/service';
 import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireAccount } from '@/server/context';
-import { onErrandPublished } from '@/server/workflows';
+import { postErrand } from '@/server/errand-steps';
 
 export type PostState = { error?: string; field?: string } | null;
 
@@ -76,7 +76,7 @@ export async function postErrandAction(locale: string, marketSlug: string, _prev
 
   let outcome;
   try {
-    outcome = await createErrand(defaultDb(), {
+    outcome = await postErrand({
       customerId: account.id, marketId: market.id, categoryKey: p.categoryKey, title: p.title, description: p.description, priceMinor,
       requiresPurchase: p.requiresPurchase, items, stops, windowKind: p.windowKind, windowEnd, mediaIds: p.mediaIds, publish: p.publish,
     });
@@ -92,6 +92,5 @@ export async function postErrandAction(locale: string, marketSlug: string, _prev
     }
     throw e;
   }
-  if (outcome.status === 'open') await onErrandPublished(outcome.errandId);
   redirect(`/${locale}/${marketSlug}/errands/${outcome.errandId}?${outcome.heldForReview ? 'held=1' : outcome.status === 'open' ? 'posted=1' : 'draft=1'}`);
 }

@@ -3,20 +3,18 @@
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { parseAmountToMinor } from '@/modules/errands/domain/amount';
-import {
-  cancelByCustomer, completeErrand, confirmErrand, raiseDispute, rateErrand, startErrand, withdrawByRunner,
-} from '@/modules/errands/fulfilment';
 import { ErrandError } from '@/modules/errands/service';
-import { participantNames } from '@/modules/messaging/service';
-import { declineTopup, PaymentError, requestTopup } from '@/modules/payments/service';
-import { defaultDb, requireAccount } from '@/server/context';
-import { sendRefunds, startCheckout, startTopupCheckout } from '@/server/payments';
-import { payRunnerIfAutomated } from '@/server/payouts';
-import { onDispute, onFulfilment, onRated, onTopup } from '@/server/workflows';
+import { PaymentError } from '@/modules/payments/service';
+import { requireAccount } from '@/server/context';
+import {
+  cancelErrandStep, completeErrandStep, confirmErrandStep, declineTopupStep, raiseDisputeStep, rateErrandStep, requestTopupStep, startErrandStep, withdrawErrandStep,
+} from '@/server/errand-steps';
+import { startCheckout, startTopupCheckout } from '@/server/payments';
 
 /**
  * Fulfilment steps on the errand page. Each one re-checks the actor and status inside the service
- * (row lock), then notifies the other party. Errors come back as ?ferr=<code> on the errand page.
+ * (row lock); server/errand-steps runs what follows (refunds, notifications, payouts).
+ * Errors come back as ?ferr=<code> on the errand page.
  */
 type Ctx = { locale: string; slug: string; id: string };
 const errandPath = (c: Ctx, q = '') => `/${c.locale}/${c.slug}/errands/${c.id}${q}`;
@@ -31,11 +29,6 @@ async function run(c: Ctx, step: (accountId: string) => Promise<string>) {
     q = `?ferr=${encodeURIComponent(e.code)}`;
   }
   redirect(errandPath(c, q));
-}
-
-async function names(f: { customerId: string; runnerId: string | null }) {
-  const n = await participantNames(defaultDb(), [f.customerId, ...(f.runnerId ? [f.runnerId] : [])]);
-  return { customer: n.get(f.customerId) ?? '', runner: f.runnerId ? n.get(f.runnerId) ?? '' : '' };
 }
 
 /** Customer pays: create/resume the payment intent and go to the provider's checkout page. */
@@ -53,8 +46,7 @@ export async function payAction(locale: string, slug: string, id: string) {
 
 export async function startAction(locale: string, slug: string, id: string) {
   await run({ locale, slug, id }, async (me) => {
-    const f = await startErrand(defaultDb(), me, id);
-    await onFulfilment('started', f, await names(f));
+    await startErrandStep(me, id);
     return 'started';
   });
 }
@@ -70,8 +62,7 @@ export async function completeAction(locale: string, slug: string, id: string, _
   const spent = spentRaw ? parseAmountToMinor(spentRaw, market.currency.minorUnit, market.formatLocale) : null;
   if (spentRaw && spent === null) return { error: t('post.errors.amount') };
   try {
-    const f = await completeErrand(defaultDb(), account.id, id, { proofMediaIds: ids('proof'), receiptMediaIds: ids('receipt'), itemActualMinor: spent });
-    await onFulfilment('completed', f, await names(f));
+    await completeErrandStep(account.id, id, { proofMediaIds: ids('proof'), receiptMediaIds: ids('receipt'), itemActualMinor: spent });
   } catch (e) {
     if (e instanceof ErrandError) return { error: t.has(`fulfil.errors.${e.code}`) ? t(`fulfil.errors.${e.code}` as never) : t('common.error') };
     throw e;
@@ -81,20 +72,14 @@ export async function completeAction(locale: string, slug: string, id: string, _
 
 export async function confirmAction(locale: string, slug: string, id: string) {
   await run({ locale, slug, id }, async (me) => {
-    const f = await confirmErrand(defaultDb(), me, id);
-    await sendRefunds(f.refundIds);
-    await onFulfilment('confirmed', f, await names(f));
-    await payRunnerIfAutomated(f.runnerId, f.marketId);
+    await confirmErrandStep(me, id);
     return 'confirmed';
   });
 }
 
 export async function cancelAction(locale: string, slug: string, id: string) {
   await run({ locale, slug, id }, async (me) => {
-    const f = await cancelByCustomer(defaultDb(), me, id, null);
-    await sendRefunds(f.refundIds);
-    if (f.wasAccepted) await onFulfilment('cancelled', f, await names(f));
-    if (f.feeMinor > 0n) await payRunnerIfAutomated(f.runnerId, f.marketId);
+    await cancelErrandStep(me, id);
     return 'cancelled';
   });
 }
@@ -102,8 +87,7 @@ export async function cancelAction(locale: string, slug: string, id: string) {
 export async function withdrawAction(locale: string, slug: string, id: string) {
   const { account } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
   try {
-    const f = await withdrawByRunner(defaultDb(), account.id, id);
-    await onFulfilment(f.afterPayment ? 'withdrew_paid' : 'withdrew', f, await names(f));
+    await withdrawErrandStep(account.id, id);
   } catch (e) {
     if (!(e instanceof ErrandError)) throw e;
     redirect(errandPath({ locale, slug, id }, `?ferr=${encodeURIComponent(e.code)}`));
@@ -114,16 +98,14 @@ export async function withdrawAction(locale: string, slug: string, id: string) {
 
 export async function disputeAction(locale: string, slug: string, id: string, form: FormData) {
   await run({ locale, slug, id }, async (me) => {
-    const f = await raiseDispute(defaultDb(), me, id, { reasonCode: String(form.get('reason') ?? ''), details: String(form.get('details') ?? '') });
-    await onDispute(f);
+    await raiseDisputeStep(me, id, { reasonCode: String(form.get('reason') ?? ''), details: String(form.get('details') ?? '') });
     return 'disputed';
   });
 }
 
 export async function rateAction(locale: string, slug: string, id: string, form: FormData) {
   await run({ locale, slug, id }, async (me) => {
-    const f = await rateErrand(defaultDb(), me, id, { stars: Number(form.get('stars')), comment: String(form.get('comment') ?? '') });
-    await onRated(f);
+    await rateErrandStep(me, id, { stars: Number(form.get('stars')), comment: String(form.get('comment') ?? '') });
     return 'rated';
   });
 }
@@ -135,8 +117,7 @@ export async function requestTopupAction(locale: string, slug: string, id: strin
   let q = '?f=topup_requested';
   try {
     if (amount === null) throw new PaymentError('invalid_amount');
-    const r = await requestTopup(defaultDb(), account.id, id, { amountMinor: amount, note: String(form.get('note') ?? '') });
-    await onTopup('requested', { ...r, amountMinor: amount });
+    await requestTopupStep(account.id, id, { amountMinor: amount, note: String(form.get('note') ?? '') });
   } catch (e) {
     if (!(e instanceof PaymentError)) throw e;
     q = `?ferr=${encodeURIComponent(e.code)}`;
@@ -160,7 +141,7 @@ export async function declineTopupAction(locale: string, slug: string, id: strin
   const { account } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
   let q = '';
   try {
-    await onTopup('declined', await declineTopup(defaultDb(), account.id, topupId));
+    await declineTopupStep(account.id, topupId);
   } catch (e) {
     if (!(e instanceof PaymentError)) throw e;
     q = `?ferr=${encodeURIComponent(e.code)}`;

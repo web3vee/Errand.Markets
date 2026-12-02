@@ -7,7 +7,6 @@ import {
   PaymentError, refundsToSend, type ApplyResult,
 } from '@/modules/payments/service';
 import type { MarketRecord } from '@/modules/markets/source';
-import { participantNames } from '@/modules/messaging/service';
 import { paymentWebhookKey, ProviderUnavailableError } from '@/providers/registry';
 import type { PaymentEvent } from '@/providers/types';
 import { defaultDb, getMarket, getMarketById, providersFor } from './context';
@@ -58,9 +57,8 @@ async function checkout(market: Market, locale: string, customer: { id: string; 
 async function afterApply(results: ApplyResult[]) {
   for (const r of results) {
     if (r.funded) {
-      const { onFulfilment } = await import('./workflows'); // lazy: workflows imports this module
-      const n = await participantNames(defaultDb(), [r.funded.customerId, ...(r.funded.runnerId ? [r.funded.runnerId] : [])]);
-      await onFulfilment('paid', r.funded, { customer: n.get(r.funded.customerId) ?? '', runner: r.funded.runnerId ? n.get(r.funded.runnerId) ?? '' : '' });
+      const { namesOf, onFulfilment } = await import('./workflows'); // lazy: workflows imports this module
+      await onFulfilment('paid', r.funded, await namesOf(r.funded));
     }
     await sendRefunds(r.refundIds);
     if (r.topup?.runnerId) {

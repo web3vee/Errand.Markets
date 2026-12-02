@@ -3,10 +3,10 @@
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { parseAmountToMinor } from '@/modules/errands/domain/amount';
-import { editPrice, ErrandError, publishDraft } from '@/modules/errands/service';
+import { editPrice, ErrandError } from '@/modules/errands/service';
 import { defaultDb, requireAccount } from '@/server/context';
 import { money } from '@/server/format';
-import { onErrandPublished } from '@/server/workflows';
+import { publishErrandDraft } from '@/server/errand-steps';
 
 export type SimpleState = { error?: string; ok?: string } | null;
 
@@ -34,9 +34,8 @@ export async function publishDraftAction(locale: string, marketSlug: string, err
   const { account } = await requireAccount(locale, marketSlug, `/${locale}/${marketSlug}/errands/${errandId}`);
   let q = 'posted=1';
   try {
-    const r = await publishDraft(defaultDb(), account.id, errandId);
+    const r = await publishErrandDraft(account.id, errandId);
     if (r.heldForReview) q = 'held=1';
-    else await onErrandPublished(errandId);
   } catch (e) {
     if (!(e instanceof ErrandError)) throw e;
     q = `error=${encodeURIComponent(e.code)}`;

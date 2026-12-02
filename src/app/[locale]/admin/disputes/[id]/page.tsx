@@ -2,13 +2,11 @@ import Link from 'next/link';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
 import { ErrandError, getErrandForParticipant } from '@/modules/errands/service';
-import { fulfilmentMedia, getDispute, resolveDispute, type DisputeOutcome } from '@/modules/errands/fulfilment';
+import { fulfilmentMedia, getDispute, type DisputeOutcome } from '@/modules/errands/fulfilment';
 import { participantNames } from '@/modules/messaging/service';
 import { defaultDb, getMarketById, requireAdmin } from '@/server/context';
 import { money } from '@/server/format';
-import { sendRefunds } from '@/server/payments';
-import { payRunnerIfAutomated } from '@/server/payouts';
-import { onDisputeResolved } from '@/server/workflows';
+import { resolveDisputeStep } from '@/server/errand-steps';
 import { Notice, Radio, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { Badge } from '@/ui/primitives/badge';
@@ -26,10 +24,7 @@ async function resolve(locale: string, disputeId: string, form: FormData) {
   const outcome = String(form.get('outcome') ?? '') as DisputeOutcome;
   let q = 'done=1';
   try {
-    const r = await resolveDispute(defaultDb(), { adminId: account.id, adminScope: scope, disputeId, outcome, note: String(form.get('note') ?? '') });
-    await sendRefunds(r.refundIds);
-    await onDisputeResolved(r);
-    if (r.outcome === 'release_runner') await payRunnerIfAutomated(r.runnerId, r.marketId);
+    await resolveDisputeStep({ adminId: account.id, adminScope: scope, disputeId, outcome, note: String(form.get('note') ?? '') });
   } catch (e) {
     if (!(e instanceof ErrandError)) throw e;
     q = `error=${encodeURIComponent(e.code)}`;

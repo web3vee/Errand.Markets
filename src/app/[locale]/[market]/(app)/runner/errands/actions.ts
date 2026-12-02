@@ -2,12 +2,12 @@
 
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { acceptErrand, ErrandError, marketplaceConfig } from '@/modules/errands/service';
+import { ErrandError, marketplaceConfig } from '@/modules/errands/service';
 import { MessagingError, startQuestionThread } from '@/modules/messaging/service';
 import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireAccount } from '@/server/context';
 import { money } from '@/server/format';
-import { onAccepted } from '@/server/workflows';
+import { acceptErrandAsRunner } from '@/server/errand-steps';
 
 export type AcceptState = { error?: string } | null;
 
@@ -18,9 +18,8 @@ export async function acceptAction(locale: string, marketSlug: string, errandId:
   if (!/^\d+$/.test(seen)) return { error: t('common.error') };
   const limit = await hitRateLimit(defaultDb(), `accept:${account.id}`, 30, 3600);
   if (!limit.allowed) return { error: t('auth.errors.rate_limited', { minutes: Math.ceil(limit.retryAfterSeconds / 60) }) };
-  let result;
   try {
-    result = await acceptErrand(defaultDb(), account.id, errandId, BigInt(seen));
+    await acceptErrandAsRunner(account, errandId, BigInt(seen));
   } catch (e) {
     if (e instanceof ErrandError) {
       const { rules } = await marketplaceConfig(defaultDb(), market.id);
@@ -29,7 +28,6 @@ export async function acceptAction(locale: string, marketSlug: string, errandId:
     }
     throw e;
   }
-  await onAccepted(result, account.displayName ?? '');
   redirect(`/${locale}/${marketSlug}/errands/${errandId}?accepted=1`);
 }
 

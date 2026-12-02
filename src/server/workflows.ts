@@ -5,6 +5,7 @@ import { expireDueErrands, runnersForAreas, stopAreas, type acceptErrand, type r
 import { autoReleaseDue, confirmRemindersDue, releaseUnpaidAcceptances } from '@/modules/errands/fulfilment';
 import { refundHeldOnExpiry } from '@/modules/payments/service';
 import { notify, type NotificationType } from '@/modules/notifications/service';
+import { participantNames } from '@/modules/messaging/service';
 import { supportStaffFor } from '@/modules/messaging/support';
 import { defaultDb, getMarketById } from './context';
 import { deliverNotification } from './deliver-notification';
@@ -80,6 +81,12 @@ export async function onKycDecision(userId: string, marketId: string, runnerStat
 
 // ── Stage 5: fulfilment ──────────────────────────────────────────────────────
 type Fulfilment = { errandId: string; marketId: string; customerId: string; runnerId: string | null; title: string };
+
+/** Display names of an errand's customer and Runner, for notification text. */
+export async function namesOf(f: { customerId: string; runnerId: string | null }) {
+  const n = await participantNames(defaultDb(), [f.customerId, ...(f.runnerId ? [f.runnerId] : [])]);
+  return { customer: n.get(f.customerId) ?? '', runner: f.runnerId ? n.get(f.runnerId) ?? '' : '' };
+}
 const errandUrl = async (f: Fulfilment) => marketLink((await getMarketById(f.marketId))?.slug, `/errands/${f.errandId}`);
 
 /** Each step tells the other party (and only them) what happened. */
