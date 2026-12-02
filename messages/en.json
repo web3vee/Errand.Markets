@@ -802,7 +802,8 @@
       "prohibited_item": "Prohibited item",
       "unsafe": "Safety concern",
       "no_show": "Didn't show up",
-      "other": "Other"
+      "other": "Other",
+      "contact_details": "Sharing contact details before payment"
     },
     "errors": {
       "not_found": "Conversation not found.",
@@ -1258,5 +1259,68 @@
     "unassign": "Unassign",
     "resolve": "Mark resolved",
     "reopen": "Reopen"
+  },
+  "adminReports": {
+    "nav": "Reports",
+    "title": "Reports",
+    "openCount": "{count, plural, one {# open report} other {# open reports}}",
+    "status": "Status",
+    "statuses": {
+      "open": "Open",
+      "actioned": "Action taken",
+      "dismissed": "Dismissed",
+      "all": "All"
+    },
+    "empty": "No reports here.",
+    "automatic": "Flagged automatically",
+    "reportedBy": "Reported by {name}",
+    "openOnPerson": "{count, plural, one {# open report on this person} other {# open reports on this person}}",
+    "what": "What was reported",
+    "noDetails": "The reporter didn't add details.",
+    "autoContact": "Tried {count} times in a day to share contact details before payment ({kinds}). The messages were blocked and never delivered.",
+    "resolvedBy": "{outcome} by {name}, {when}",
+    "person": "Reported person",
+    "name": "Name",
+    "account": "Account",
+    "accountStatuses": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "banned": "Banned",
+      "deleted": "Deleted"
+    },
+    "joined": "Joined",
+    "otherReports": "Other reports",
+    "suspendHint": "Suspending takes effect straight away: they can't post or accept errands, send messages or use their account until reinstated. Payouts already owed to them are not stopped.",
+    "reinstateHint": "This account is suspended. Reinstating lets them use Errand.markets again.",
+    "reasonNote": "Reason (kept in the audit log)",
+    "suspend": "Suspend account",
+    "reinstate": "Reinstate account",
+    "decision": "Decision",
+    "resolveNote": "Note",
+    "resolveHint": "What you found and what you did. Other staff will see this.",
+    "markActioned": "Action taken",
+    "dismiss": "Dismiss",
+    "chat": "Conversation",
+    "history": "Other reports about this person",
+    "audit": {
+      "user": {
+        "suspended": "Suspended",
+        "reinstated": "Reinstated"
+      }
+    },
+    "done": {
+      "actioned": "Report closed: action taken.",
+      "dismissed": "Report dismissed.",
+      "reopened": "Report reopened.",
+      "assigned": "Assigned to you.",
+      "unassigned": "Unassigned.",
+      "suspended": "Account suspended.",
+      "active": "Account reinstated."
+    },
+    "errors": {
+      "not_found": "That report or account isn't in your markets.",
+      "note_required": "Add a note first.",
+      "not_allowed": "You can't change this account (your own, an admin's, or a banned/deleted one)."
+    }
   }
 }
