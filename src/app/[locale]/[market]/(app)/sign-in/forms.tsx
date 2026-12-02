@@ -4,19 +4,20 @@ import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { describedBy, Field, Input, Notice } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
+import { submitWithoutReset } from '@/ui/forms/submit-without-reset';
 import type { FormState } from './actions';
 
 export function PhoneForm({ action, next, example }: { action: (s: FormState, f: FormData) => Promise<FormState>; next: string | null; example: string }) {
   const t = useTranslations('auth');
-  const [state, formAction] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(action, null);
   return (
-    <form action={formAction} className="mt-8 flex flex-col gap-5" noValidate>
+    <form action={formAction} onSubmit={submitWithoutReset(formAction)} className="mt-8 flex flex-col gap-5" noValidate>
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <Field id="phone" label={t('phoneLabel')} hint={t('phoneHint', { example })} error={state?.error}>
         <Input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required defaultValue={state?.values?.phone}
           aria-invalid={Boolean(state?.error)} aria-describedby={describedBy('phone', true, state?.error)} dir="ltr" className="text-start" />
       </Field>
-      <SubmitButton size="lg">{t('sendCode')}</SubmitButton>
+      <SubmitButton size="lg" disabled={pending}>{t('sendCode')}</SubmitButton>
     </form>
   );
 }

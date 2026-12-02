@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { Checkbox, Field, Input, Notice, Radio, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
+import { submitWithoutReset } from '@/ui/forms/submit-without-reset';
 import type { FormState } from '../../sign-in/actions';
 
 type Props = {
@@ -14,9 +15,9 @@ type Props = {
 
 export function RunnerProfileForm({ action, areas, initial }: Props) {
   const t = useTranslations('runnerOnboarding');
-  const [state, formAction] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(action, null);
   return (
-    <form action={formAction} className="mt-8 flex flex-col gap-8">
+    <form action={formAction} onSubmit={submitWithoutReset(formAction)} className="mt-8 flex flex-col gap-8">
       {state?.error ? <Notice tone="danger">{state.error}</Notice> : null}
       <fieldset>
         <legend className="text-small font-medium">{t('areas')}</legend>
@@ -41,7 +42,7 @@ export function RunnerProfileForm({ action, areas, initial }: Props) {
         <Field id="emergencyName" label={t('emergencyName')}><Input id="emergencyName" name="emergencyName" maxLength={60} defaultValue={initial.emergencyName ?? ''} autoComplete="off" /></Field>
         <Field id="emergencyPhone" label={t('emergencyPhone')}><Input id="emergencyPhone" name="emergencyPhone" type="tel" inputMode="tel" dir="ltr" className="text-start" defaultValue={initial.emergencyPhone ?? ''} /></Field>
       </fieldset>
-      <SubmitButton size="lg">{t('save')}</SubmitButton>
+      <SubmitButton size="lg" disabled={pending}>{t('save')}</SubmitButton>
     </form>
   );
 }

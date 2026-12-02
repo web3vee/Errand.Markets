@@ -4,14 +4,15 @@ import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { Field, Notice, Radio, Select, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
+import { submitWithoutReset } from '@/ui/forms/submit-without-reset';
 import type { DecisionState } from '../../actions';
 
 export function DecisionForm({ action, allowed, reasons }: { action: (s: DecisionState, f: FormData) => Promise<DecisionState>; allowed: string[]; reasons: readonly string[] }) {
   const t = useTranslations('admin');
-  const [state, formAction] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(action, null);
   const label = { approve: t('approve'), reject: t('reject'), request_resubmission: t('requestResubmission') } as Record<string, string>;
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} onSubmit={submitWithoutReset(formAction)} className="flex flex-col gap-5">
       {state?.error ? <Notice tone="danger">{state.error}</Notice> : null}
       <fieldset>
         <legend className="text-small font-medium">{t('decision')}</legend>
@@ -24,7 +25,7 @@ export function DecisionForm({ action, allowed, reasons }: { action: (s: Decisio
         </Select>
       </Field>
       <Field id="note" label={t('note')}><Textarea id="note" name="note" maxLength={500} /></Field>
-      <SubmitButton size="lg" variant="ink" className="self-start">{t('submit')}</SubmitButton>
+      <SubmitButton size="lg" variant="ink" className="self-start" disabled={pending}>{t('submit')}</SubmitButton>
     </form>
   );
 }
