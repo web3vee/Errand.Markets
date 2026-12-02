@@ -6,6 +6,7 @@ import { isBlockedEitherWay } from '../errands/service';
 import { FULL_DETAIL_STATUSES } from '../errands/domain/state-machine';
 import { contactGuardApplies, findContactDetails, type ContactKind } from './domain/contact-guard';
 import { MESSAGE_MAX } from './domain/limits';
+import { flagRepeatedContactAttempts } from './reports';
 
 export class MessagingError extends Error {
   constructor(
@@ -49,6 +50,7 @@ export async function sendMessage(db: Db, senderId: string, conversationId: stri
     if (kinds.length) {
       // Never log the message itself: it contains the very details we're keeping private.
       console.warn(JSON.stringify({ level: 'warn', msg: 'chat.contact_blocked', senderId, conversationId, kinds }));
+      await flagRepeatedContactAttempts(db, senderId, conversationId, kinds);
       throw new MessagingError('contact_details', kinds);
     }
   }
@@ -205,8 +207,11 @@ export async function unblockUser(db: Db, blockerId: string, blockedId: string) 
   await asSystem(db, 'trust.unblock (self-service)', (tx) => tx.delete(blocks).where(and(eq(blocks.blockerId, blockerId), eq(blocks.blockedId, blockedId))));
 }
 export const REPORT_REASONS = ['harassment', 'scam', 'prohibited_item', 'unsafe', 'no_show', 'other'] as const;
-export async function reportUser(db: Db, input: { reporterId: string; marketId: string; subjectType: 'user' | 'errand' | 'message'; subjectId: string; reasonCode: (typeof REPORT_REASONS)[number]; details: string | null }) {
-  await asSystem(db, 'trust.report (self-service)', (tx) => tx.insert(reports).values({ id: uuidv7(), ...input }));
+export async function reportUser(db: Db, input: {
+  reporterId: string; marketId: string; subjectType: 'user' | 'errand' | 'message'; subjectId: string; reasonCode: (typeof REPORT_REASONS)[number];
+  details: string | null; conversationId?: string | null;
+}) {
+  await asSystem(db, 'trust.report (self-service)', (tx) => tx.insert(reports).values({ id: uuidv7(), source: 'user', ...input }));
 }
 export async function hasBlocked(db: Db, blockerId: string, blockedId: string) {
   const r = await asSystem(db, 'trust.hasBlocked', (tx) => tx.select().from(blocks).where(and(eq(blocks.blockerId, blockerId), eq(blocks.blockedId, blockedId))));

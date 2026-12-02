@@ -52,7 +52,7 @@ export async function reportAction(locale: string, marketSlug: string, conversat
   const p = await otherParty(conversationId, account.id);
   if (p && (REPORT_REASONS as readonly string[]).includes(reason)) {
     const limit = await hitRateLimit(defaultDb(), `report:${account.id}`, 10, 3600);
-    if (limit.allowed) await reportUser(defaultDb(), { reporterId: account.id, marketId: p.marketId, subjectType: 'user', subjectId: p.other, reasonCode: reason as never, details });
+    if (limit.allowed) await reportUser(defaultDb(), { reporterId: account.id, marketId: p.marketId, subjectType: 'user', subjectId: p.other, reasonCode: reason as never, details, conversationId });
   }
   redirect(`/${locale}/${marketSlug}/messages/${conversationId}?reported=1`);
 }

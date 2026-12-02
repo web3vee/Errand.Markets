@@ -142,14 +142,21 @@ export const reports = pgTable(
   {
     id: uuid('id').primaryKey(),
     marketId: uuid('market_id').notNull().references(() => markets.id),
-    reporterId: uuid('reporter_id').notNull().references(() => users.id),
+    /** Null for reports the system files itself (`source = 'system'`). */
+    reporterId: uuid('reporter_id').references(() => users.id),
+    source: text('source').notNull().default('user'),
     subjectType: text('subject_type').notNull(),
     subjectId: uuid('subject_id').notNull(),
+    /** The chat the report was filed from, so reviewers can read it. */
+    conversationId: uuid('conversation_id').references(() => conversations.id),
     reasonCode: text('reason_code').notNull(),
     details: text('details'),
     status: reportStatus('status').notNull().default('open'),
     assignedTo: uuid('assigned_to'),
+    resolutionNote: text('resolution_note'),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
     createdAt,
   },
-  (t) => [index('reports_market_status').on(t.marketId, t.status)],
+  (t) => [index('reports_market_status').on(t.marketId, t.status), index('reports_subject').on(t.subjectType, t.subjectId)],
 );
