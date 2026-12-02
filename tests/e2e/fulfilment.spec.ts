@@ -187,6 +187,12 @@ test('payouts NG: Runner adds a bank account and is paid automatically', async (
   await runner.goto('/en/ng/runner/earnings');
   await expect(runner.getByTestId('earnings-available')).toHaveText('₦2,500.00');
   await runner.getByLabel('Bank', { exact: true }).selectOption({ label: 'Sandbox Bank A' });
+  // A server-side error keeps what was entered (no React form reset)
+  await runner.getByLabel('Account number').fill('12345');
+  await runner.getByRole('button', { name: 'Save bank account' }).click();
+  await expect(runner.getByRole('main').getByRole('alert')).toBeVisible();
+  await expect(runner.getByLabel('Bank', { exact: true })).not.toHaveValue('');
+  await expect(runner.getByLabel('Account number')).toHaveValue('12345');
   await runner.getByLabel('Account number').fill('0123456789');
   await runner.getByRole('button', { name: 'Save bank account' }).click();
   await expect(runner.getByText('Bank account saved.')).toBeVisible();

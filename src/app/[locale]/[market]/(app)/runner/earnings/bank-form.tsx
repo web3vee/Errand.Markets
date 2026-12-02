@@ -4,14 +4,15 @@ import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { Field, Input, Notice, Select } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
+import { submitWithoutReset } from '@/ui/forms/submit-without-reset';
 import type { BankState } from './actions';
 
 export function BankForm({ action, banks }: { action: (s: BankState, f: FormData) => Promise<BankState>; banks: { code: string; name: string }[] }) {
   const t = useTranslations('earnings');
-  const [state, formAction] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(action, null);
   const picker = banks.length > 0;
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} onSubmit={submitWithoutReset(formAction)} className="flex flex-col gap-4">
       {picker ? (
         <Field id="bankCode" label={t('bank')}>
           <Select id="bankCode" name="bankCode" required defaultValue="">
@@ -31,7 +32,7 @@ export function BankForm({ action, banks }: { action: (s: BankState, f: FormData
         <Field id="accountName" label={t('accountName')}><Input id="accountName" name="accountName" required maxLength={120} /></Field>
       )}
       {state?.error ? <Notice tone="danger">{state.error}</Notice> : null}
-      <SubmitButton className="self-start">{t('save')}</SubmitButton>
+      <SubmitButton className="self-start" disabled={pending}>{t('save')}</SubmitButton>
     </form>
   );
 }
