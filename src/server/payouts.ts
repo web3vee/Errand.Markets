@@ -54,8 +54,3 @@ export async function payoutSweep(now = new Date()) {
   }
   return { payoutsStarted: paid, batchesCreated: batches };
 }
-
-export async function hasPayoutAccount(userId: string) {
-  const [a] = await defaultDb().select({ id: payoutAccounts.id }).from(payoutAccounts).where(eq(payoutAccounts.userId, userId)).limit(1);
-  return !!a;
-}

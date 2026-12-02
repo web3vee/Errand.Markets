@@ -188,16 +188,6 @@ export async function getReview(db: Db, claims: JwtClaims, verificationId: strin
   });
 }
 
-/** The Runner's own latest verification (status page). */
-export async function myLatestVerification(db: Db, claims: JwtClaims) {
-  return asUser(db, claims, async (tx) => {
-    const [v] = await tx.select({ id: kycVerifications.id, status: kycVerifications.status, reviewReasonCode: kycVerifications.reviewReasonCode, createdAt: kycVerifications.createdAt })
-      .from(kycVerifications).where(and(eq(kycVerifications.userId, claims.sub), ne(kycVerifications.status, 'cancelled')))
-      .orderBy(desc(kycVerifications.createdAt)).limit(1);
-    return v ?? null;
-  });
-}
-
 /** Keep ID numbers, names and dates of birth out of the stored webhook payload. */
 export function redact(payload: unknown): unknown {
   const SENSITIVE = /(id_?number|idnumber|nin|bvn|number|dob|date_?of_?birth|first_?name|last_?name|surname|name|image|photo|selfie|base64|address|phone)/i;

@@ -2,9 +2,8 @@ import 'server-only';
 import { asc, eq } from 'drizzle-orm';
 import { cache } from 'react';
 import { defaultDb, hasDatabase } from '../../../db/client';
-import { errandCategories, markets, runnerRules, serviceAreas } from '../../../db/schema';
+import { errandCategories, markets, serviceAreas } from '../../../db/schema';
 import { MARKET_SEED } from '../../../db/seed/markets';
-import { and, isNull } from 'drizzle-orm';
 import { MarketConfig } from './domain/schema';
 
 export type MarketRecord = MarketConfig & { id: string | null; kycAutoApprove: boolean; roundingMode: 'half_up' | 'half_even' };
@@ -49,13 +48,6 @@ class DbMarketSource implements MarketConfigSource {
 
 export function marketSource(): MarketConfigSource {
   return hasDatabase() ? new DbMarketSource() : new SeedMarketSource();
-}
-
-/** Current runner rules for a market (DB only). */
-export async function currentRunnerRules(marketId: string) {
-  const [r] = await defaultDb().select().from(runnerRules)
-    .where(and(eq(runnerRules.marketId, marketId), isNull(runnerRules.effectiveTo)));
-  return r ?? null;
 }
 
 export { activeMarketRouting, uiLanguages } from './static-routing';

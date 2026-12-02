@@ -1,7 +1,7 @@
 import 'server-only';
 import { eq } from 'drizzle-orm';
 import { asSystem } from '../../db/client';
-import { providerWebhookEvents, refunds, users } from '../../db/schema';
+import { providerWebhookEvents, refunds } from '../../db/schema';
 import {
   abandonIntent, applyPaymentFailed, applyVerifiedPayment, attachCheckout, beginFunding, beginTopupFunding, executeRefund, ingestPaymentWebhook, intentForRecheck,
   PaymentError, refundsToSend, type ApplyResult,
@@ -153,9 +153,4 @@ export async function retryRefunds() {
   const due = await refundsToSend(defaultDb());
   await sendRefunds(due.map((d) => d.id));
   return due.length;
-}
-
-export async function customerPhone(userId: string) {
-  const [u] = await defaultDb().select({ phone: users.phoneE164 }).from(users).where(eq(users.id, userId));
-  return u?.phone ?? '';
 }
