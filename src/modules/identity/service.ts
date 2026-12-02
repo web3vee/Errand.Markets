@@ -2,6 +2,9 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims } from '../../../db/client';
 import { adminGrants, customerProfiles, runnerProfiles, runnerServiceAreas, serviceAreas, userRoles, users } from '../../../db/schema';
 import type { AdminGrant, RoleRow } from './domain/policy';
+import { DomainError } from '@/lib/errors';
+
+export class IdentityError extends DomainError<'invalid_service_area'> {}
 
 export type Account = {
   id: string; marketId: string; phoneE164: string; displayName: string | null; locale: string; status: string;
@@ -80,7 +83,7 @@ export async function updateRunnerProfile(db: Db, claims: JwtClaims, input: Runn
       ? await tx.select({ id: serviceAreas.id }).from(serviceAreas)
           .where(and(eq(serviceAreas.marketId, rp.marketId), eq(serviceAreas.active, true), inArray(serviceAreas.id, input.serviceAreaIds)))
       : [];
-    if (valid.length !== input.serviceAreaIds.length) throw new Error('invalid_service_area');
+    if (valid.length !== input.serviceAreaIds.length) throw new IdentityError('invalid_service_area');
     await tx.update(runnerProfiles).set({
       bio: input.bio, vehicle: input.vehicle, emergencyContactName: input.emergencyContactName, emergencyContactPhone: input.emergencyContactPhone,
     }).where(eq(runnerProfiles.userId, claims.sub));

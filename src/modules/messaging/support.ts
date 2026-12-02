@@ -4,6 +4,7 @@ import { adminGrants, errands, media, supportMessages, supportThreads, userRoles
 import { uuidv7 } from '@/lib/ids';
 import { MESSAGE_MAX } from './domain/limits';
 import { CHAT_MEDIA_KINDS, isTyping, mediaKindOf, previewText, type ChatMediaKind } from './service';
+import { DomainError } from '@/lib/errors';
 
 /**
  * Help desk: a user (customer or Runner) talks to the support team of their market.
@@ -15,9 +16,7 @@ export type SupportTopic = (typeof SUPPORT_TOPICS)[number];
 /** 'all' or the market ids an admin's `support` permission covers (from `adminScope`). */
 export type StaffScope = 'all' | string[];
 
-export class SupportError extends Error {
-  constructor(public readonly code: 'not_found' | 'not_allowed' | 'empty' | 'too_long' | 'bad_errand') { super(code); }
-}
+export class SupportError extends DomainError<'not_found' | 'not_allowed' | 'empty' | 'too_long' | 'bad_errand'> {}
 
 const covers = (scope: StaffScope, marketId: string) => scope === 'all' || scope.includes(marketId);
 

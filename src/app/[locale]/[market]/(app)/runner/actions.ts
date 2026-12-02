@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 import { parseMarketPhone } from '@/lib/phone';
-import { becomeRunner, updateRunnerProfile } from '@/modules/identity/service';
+import { becomeRunner, IdentityError, updateRunnerProfile } from '@/modules/identity/service';
 import { KycError, ownVerification, startVerification } from '@/modules/kyc/service';
 import { SANDBOX_SIGNATURE_HEADER, SandboxKycPayload, signSandboxPayload } from '@/providers/kyc/sandbox';
 import { providerMode } from '@/providers/registry';
@@ -51,7 +51,7 @@ export async function saveRunnerProfile(locale: string, marketSlug: string, _pre
       emergencyContactName: parsed.data.emergencyName, emergencyContactPhone: emergencyPhone,
     });
   } catch (e) {
-    return { error: t(e instanceof Error && e.message === 'invalid_service_area' ? 'runnerOnboarding.errors.invalid_service_area' : 'common.error') };
+    return { error: t(e instanceof IdentityError && e.code === 'invalid_service_area' ? 'runnerOnboarding.errors.invalid_service_area' : 'common.error') };
   }
   redirect(`/${locale}/${marketSlug}/runner/verify`);
 }

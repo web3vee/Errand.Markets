@@ -6,12 +6,11 @@ import { isBlockedEitherWay } from '../errands/service';
 import { FULL_DETAIL_STATUSES } from '../errands/domain/state-machine';
 import { contactGuardApplies, findContactDetails, type ContactKind } from './domain/contact-guard';
 import { MESSAGE_MAX } from './domain/limits';
+import { DomainError } from '@/lib/errors';
 
-export class MessagingError extends Error {
-  constructor(
-    public readonly code: 'not_found' | 'not_allowed' | 'read_only' | 'blocked' | 'empty' | 'too_long' | 'not_verified' | 'contact_details',
-    public readonly kinds: ContactKind[] = [],
-  ) { super(code); }
+export class MessagingError extends DomainError<'not_found' | 'not_allowed' | 'read_only' | 'blocked' | 'empty' | 'too_long' | 'not_verified' | 'contact_details'> {
+  /** For `contact_details`: what kind of contact detail was found. */
+  constructor(code: MessagingError['code'], public readonly kinds: ContactKind[] = []) { super(code); }
 }
 export { MESSAGE_MAX };
 export const CHAT_MEDIA_KINDS = ['message_photo', 'message_audio'] as const;

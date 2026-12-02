@@ -12,10 +12,9 @@ import { ACTIVE_RUNNER_STATUSES, assertTransition, checkAccept } from './domain/
 import { checkPrice, itemEstimateTotal, windowEndValid } from './domain/posting-rules';
 import { toFeeSchedule } from '../pricing/domain/errand-quote';
 import { moveErrand, recordEvent } from './transition';
+import { DomainError } from '@/lib/errors';
 
-export class ErrandError extends Error {
-  constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
-}
+export class ErrandError extends DomainError {}
 
 // ── Config ───────────────────────────────────────────────────────────────────
 export async function marketplaceConfig(db: DbLike, marketId: string) {

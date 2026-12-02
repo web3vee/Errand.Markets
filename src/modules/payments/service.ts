@@ -19,10 +19,9 @@ import { cancellationSettled, escrowFunded, escrowReleased, freezeQuote, fullRef
 import { balanceOf, post } from './ledger';
 import { applyPayoutOutcome } from './payouts';
 import { openChargeback } from './oversight';
+import { DomainError } from '@/lib/errors';
 
-export class PaymentError extends Error {
-  constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
-}
+export class PaymentError extends DomainError {}
 type ErrandRow = typeof errands.$inferSelect;
 type IntentRow = typeof paymentIntents.$inferSelect;
 

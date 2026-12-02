@@ -20,10 +20,9 @@ import { assertTransition } from '../errands/domain/state-machine';
 import { recordEvent } from '../errands/transition';
 import { payoutFailed, payoutInitiated, payoutReversed, payoutSettled, type PayoutSource } from './domain/postings';
 import { balanceOf, post } from './ledger';
+import { DomainError } from '@/lib/errors';
 
-export class PayoutError extends Error {
-  constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
-}
+export class PayoutError extends DomainError {}
 type PayoutRow = typeof payouts.$inferSelect;
 const IN_FLIGHT = ['pending', 'in_batch', 'processing'] as const;
 const sourceFor = (p: { provider: string }): PayoutSource => (p.provider === 'bank_batch' ? { type: 'bank' } : { type: 'provider', key: p.provider });

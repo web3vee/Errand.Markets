@@ -6,12 +6,11 @@ import { errands, media, runnerProfiles, users } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import type { ObjectStore } from '@/providers/types';
 import { acceptDuration, AUDIO_POLICY, audioExtension, sniffAudio } from './domain/audio';
+import { DomainError } from '@/lib/errors';
 
 export const MEDIA_POLICY = { maxInputBytes: 8 * 1024 * 1024, maxEdge: 1600, quality: 72, maxPixels: 50_000_000 } as const;
 export type MediaKind = 'errand_reference' | 'message_photo' | 'proof' | 'receipt' | 'avatar' | 'message_audio';
-export class MediaError extends Error {
-  constructor(public readonly code: 'too_large' | 'unsupported' | 'not_found') { super(code); }
-}
+export class MediaError extends DomainError<'too_large' | 'unsupported' | 'not_found'> {}
 
 /**
  * Normalise an uploaded image: verify it really is JPEG/PNG/WebP (by decoding, not by name),

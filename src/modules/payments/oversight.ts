@@ -10,10 +10,9 @@ import { moveErrand, recordEvent } from '../errands/transition';
 import { DISPUTABLE_STATUSES } from '../errands/domain/fulfilment';
 import { balanceOf, post, trialBalance } from './ledger';
 import type { Leg } from './domain/postings';
+import { DomainError } from '@/lib/errors';
 
-export class OversightError extends Error {
-  constructor(public readonly code: string) { super(code); }
-}
+export class OversightError extends DomainError {}
 type Scope = 'all' | string[];
 const inScope = (scope: Scope, marketId: string) => scope === 'all' || scope.includes(marketId);
 

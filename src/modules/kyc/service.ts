@@ -5,12 +5,11 @@ import { uuidv7 } from '@/lib/ids';
 import type { KycEvent, KycLaunch, KycProvider, ProviderContext, WebhookResult } from '@/providers/types';
 import { allowedDecisions, applyProviderResult, computeFlags, hashIdNumber, type AdminDecision, type RejectReason, type VerificationStatus } from './domain/rules';
 import { isNull } from 'drizzle-orm';
+import { DomainError } from '@/lib/errors';
 
 type MarketRef = { id: string; code: string; kycAutoApprove: boolean };
 
-export class KycError extends Error {
-  constructor(public readonly code: 'not_a_runner' | 'already_approved' | 'in_review' | 'not_found' | 'decision_not_allowed' | 'out_of_scope') { super(code); }
-}
+export class KycError extends DomainError<'not_a_runner' | 'already_approved' | 'in_review' | 'not_found' | 'decision_not_allowed' | 'out_of_scope'> {}
 
 /** Start (or restart) identity verification for a Runner. */
 export async function startVerification(db: Db, deps: { kyc: KycProvider; ctx: ProviderContext; market: MarketRef }, input: {
