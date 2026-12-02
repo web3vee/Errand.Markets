@@ -195,3 +195,22 @@ describe('contact details before payment (Q10)', () => {
     expect((await contactGuardFor(db(), askerConv, asker.id))?.on).toBe(true);
   });
 });
+
+describe('contact details in errand posts (Q10)', () => {
+  it('refused in the title, details and item names; stop contact phone and prices are fine', async () => {
+    const c = await makeUser('NG', 'Cust');
+    const r = await verifiedRunner('NG');
+    const m = await market('NG');
+    const base = {
+      customerId: c.id, marketId: m.id, categoryKey: 'delivery', title: 'Deliver a parcel', description: 'Small box', priceMinor: 250000n,
+      requiresPurchase: false, items: [], windowKind: 'asap' as const, windowEnd: null, mediaIds: [], publish: true,
+      stops: [{ kind: 'dropoff' as const, serviceAreaId: r.areaId, lat: null, lng: null, pinSource: 'area_center' as const, landmark: 'Gate', contactName: 'Ada', contactPhoneE164: '+2348031234567', instructions: 'Call 0803 123 4567 at the gate' }],
+    };
+    await expect(createErrand(db(), { ...base, title: 'Call 08031234567 for parcel' })).rejects.toMatchObject({ code: 'contact_details', detail: { field: 'title', kinds: ['phone'] } });
+    await expect(createErrand(db(), { ...base, description: 'Details on wa.me/2348031234567' })).rejects.toMatchObject({ code: 'contact_details', detail: { field: 'description' } });
+    await expect(createErrand(db(), { ...base, description: 'Email ada at gmail dot com' })).rejects.toMatchObject({ code: 'contact_details', detail: { kinds: ['email'] } });
+    // Prices and ordinary numbers pass; the stop's own contact phone and instructions are private until payment, so they're allowed
+    const ok = await createErrand(db(), { ...base, description: 'Budget ₦2,500,000, box 2 kg, flat 12B' });
+    expect(ok.status).toBe('open');
+  });
+});

@@ -1,13 +1,13 @@
 import { and, asc, desc, eq, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/client';
 import {
-  blocks, conversations, errandCategories, errandEvents, errandItems, errands, errandStops, marketFeeSchedules, media, offers, places,
-  prohibitedItems, runnerProfiles, runnerRules, runnerServiceAreas, serviceAreas, userRoles, users,
+  blocks, conversations, errandCategories, errandEvents, errandItems, errandStops, errands, marketFeeSchedules, markets, media, offers, places, prohibitedItems, runnerProfiles, runnerRules, runnerServiceAreas, serviceAreas, userRoles, users,
 } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import { attachErrandMedia } from '../media/service';
 import { areaContaining, isValidLatLng, pointInGeometry, type AreaGeometry } from './domain/geo';
 import { screenText } from './domain/screening';
+import { findContactDetails } from '../messaging/domain/contact-guard';
 import { ACTIVE_RUNNER_STATUSES, checkAccept, type ErrandStatus } from './domain/state-machine';
 
 export class ErrandError extends Error {
@@ -53,6 +53,13 @@ export async function createErrand(db: Db, input: CreateErrandInput, now = new D
     const itemEstimate = items.reduce((s, i) => s + i.estUnitPriceMinor * BigInt(i.qty), 0n);
     if (fees.maxItemCostMinor !== null && itemEstimate > fees.maxItemCostMinor) throw new ErrandError('items_over_cap', { max: fees.maxItemCostMinor });
     if (!input.stops.some((s) => s.kind === 'dropoff')) throw new ErrandError('dropoff_required');
+    // Q10: Runners see the title, details and item names before they're hired, so no contact details there.
+    // (Each stop has its own contact-phone field, which stays private until the errand is paid for.)
+    const [mk] = await tx.select({ region: markets.phoneRegion }).from(markets).where(eq(markets.id, input.marketId));
+    for (const [field, text] of [['title', input.title], ['description', input.description], ['items', items.map((i) => i.name).join('\n')]] as const) {
+      const kinds = findContactDetails(text, mk!.region);
+      if (kinds.length) throw new ErrandError('contact_details', { field, kinds });
+    }
     if (input.windowKind === 'by_time') {
       const w = input.windowEnd?.getTime() ?? 0;
       if (w < now.getTime() + 15 * 60_000 || w > now.getTime() + 30 * 86_400_000) throw new ErrandError('invalid_window');

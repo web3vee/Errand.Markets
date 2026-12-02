@@ -663,7 +663,8 @@
       "landmark": "Add a landmark or directions (3–200 characters).",
       "phone": "Enter a valid phone number or leave it empty.",
       "amount": "Enter a valid amount.",
-      "upload": "That photo couldn't be uploaded. Use a JPG, PNG or WebP under 8 MB."
+      "upload": "That photo couldn't be uploaded. Use a JPG, PNG or WebP under 8 MB.",
+      "contact_details": "Please take out {kinds}: Runners see the title, details and items before they're hired. Put the contact number on the stop instead. It's shared with your Runner once the errand is paid for."
     },
     "heldForReview": "Thanks — your errand is being reviewed before it goes live. We'll notify you.",
     "posted": "Your errand is live. We'll tell you when a Runner accepts.",

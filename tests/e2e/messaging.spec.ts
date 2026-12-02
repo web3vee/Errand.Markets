@@ -27,6 +27,11 @@ test('typing indicator, voice notes, and support chat with an admin — NG', asy
   await customer.locator('#dropoff-area').selectOption({ label: m.area });
   await customer.locator('#dropoff-landmark').fill('Blue gate');
   await customer.getByLabel(/^Your price/).fill('2,500');
+  // A number in the details is refused (Runners see details before they're hired)
+  await customer.getByLabel('Details').fill('Small parcel. Call me on 0803 123 4567');
+  await customer.getByRole('button', { name: 'Post errand' }).click();
+  await expect(customer.getByRole('alert').filter({ hasText: 'Please take out a phone number' })).toBeVisible();
+  await customer.getByLabel('Details').fill('Small parcel.');
   await customer.getByRole('button', { name: 'Post errand' }).click();
   await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'open');
   const errandUrl = customer.url().split('?')[0]!;

@@ -7,6 +7,7 @@ import { Checkbox, Field, Input, Notice, Radio, Select, Textarea } from '@/ui/fo
 import { uploadImage } from '@/ui/forms/image-upload';
 import { emptyLocation, LocationFields, type AreaOption, type LocationValue } from '@/ui/forms/location-fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
+import { submitWithoutReset } from '@/ui/forms/submit-without-reset';
 import { parseAmountToMinor } from '@/modules/errands/domain/amount';
 import { deserializeFees, PriceSummary, rateLabel, type SerializedFees } from '@/ui/pricing/price-summary';
 import type { RoundingMode } from '@/modules/pricing/domain/quote';
@@ -24,7 +25,7 @@ type Item = { name: string; qty: number; price: string };
 export function PostErrandForm(p: Props) {
   const t = useTranslations('post');
   const tp = useTranslations('pricing');
-  const [state, formAction] = useActionState(p.action, null);
+  const [state, formAction, pending] = useActionState(p.action, null);
   const [priceInput, setPriceInput] = useState('');
   const [categoryKey, setCategoryKey] = useState(p.initialCategory ?? '');
   const category = p.categories.find((c) => c.key === categoryKey);
@@ -80,7 +81,7 @@ export function PostErrandForm(p: Props) {
   return (
     <form
       action={formAction}
-      onSubmit={(e) => { (e.currentTarget.elements.namedItem('payload') as HTMLInputElement).value = buildPayload(e.currentTarget); }}
+      onSubmit={submitWithoutReset(formAction, (form) => { (form.elements.namedItem('payload') as HTMLInputElement).value = buildPayload(form); })}
       className="mt-8 flex flex-col gap-10"
     >
       <input type="hidden" name="payload" />
@@ -197,8 +198,8 @@ export function PostErrandForm(p: Props) {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <SubmitButton size="lg" onClick={() => setPublish(true)} disabled={uploading}>{t('submit')}</SubmitButton>
-        <SubmitButton size="lg" variant="ghost" onClick={() => setPublish(false)} disabled={uploading}>{t('saveDraft')}</SubmitButton>
+        <SubmitButton size="lg" onClick={() => setPublish(true)} disabled={uploading || pending}>{t('submit')}</SubmitButton>
+        <SubmitButton size="lg" variant="ghost" onClick={() => setPublish(false)} disabled={uploading || pending}>{t('saveDraft')}</SubmitButton>
       </div>
     </form>
   );
