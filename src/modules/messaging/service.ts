@@ -88,17 +88,17 @@ export type InboxRow = {
 /** Is the contact-details guard on for this thread right now? (Q10: until the errand is paid for.) */
 export async function contactGuardFor(db: Db, conversationId: string, participantId: string) {
   const [r] = await asSystem(db, 'messaging.contactGuard (participant checked here)', (tx) => tx.select({
-    status: errands.status, errandRunnerId: errands.runnerId, conversationRunnerId: conversations.runnerId, customerId: conversations.customerId, region: markets.phoneRegion,
+    status: errands.status, errandRunnerId: errands.runnerId, conversationRunnerId: conversations.runnerId, customerId: conversations.customerId, regions: markets.phoneRegions,
   }).from(conversations).innerJoin(errands, eq(errands.id, conversations.errandId)).innerJoin(markets, eq(markets.id, conversations.marketId))
     .where(eq(conversations.id, conversationId)));
   if (!r || (r.customerId !== participantId && r.conversationRunnerId !== participantId)) return null;
-  return { on: contactGuardApplies(r.status, r.conversationRunnerId, r.errandRunnerId, FULL_DETAIL_STATUSES), region: r.region };
+  return { on: contactGuardApplies(r.status, r.conversationRunnerId, r.errandRunnerId, FULL_DETAIL_STATUSES), regions: r.regions };
 }
 
 async function contactDetailsBlocked(db: Db, senderId: string, conversationId: string, text: string): Promise<ContactKind[]> {
   const g = await contactGuardFor(db, conversationId, senderId);
   if (!g?.on) return []; // not a participant: the send below reports not_found
-  return findContactDetails(text, g.region);
+  return findContactDetails(text, g.regions);
 }
 
 /** Inbox for the signed-in user (RLS), newest first, with the latest message as a preview. */

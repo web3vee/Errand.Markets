@@ -657,7 +657,8 @@
       "landmark": "Ajoutez un point de repère ou des indications (3 à 200 caractères).",
       "phone": "Saisissez un numéro de téléphone valide ou laissez le champ vide.",
       "amount": "Saisissez un montant valide.",
-      "upload": "Cette photo n’a pas pu être envoyée. Utilisez un JPG, PNG ou WebP de moins de 8 Mo."
+      "upload": "Cette photo n’a pas pu être envoyée. Utilisez un JPG, PNG ou WebP de moins de 8 Mo.",
+      "contact_details": "Merci de retirer {kinds} : les Runners voient le titre, les détails et les articles avant d’être choisis. Indiquez plutôt le numéro du contact sur l’arrêt. Il est communiqué à votre Runner une fois la mission payée."
     },
     "heldForReview": "Merci — votre mission est en cours d’examen avant sa mise en ligne. Nous vous préviendrons.",
     "posted": "Votre mission est en ligne. Nous vous préviendrons quand un Runner l’acceptera.",
@@ -805,7 +806,8 @@
       "empty": "Écrivez d’abord un message.",
       "too_long": "Les messages sont limités à 2 000 caractères.",
       "not_verified": "Vérifiez d’abord votre identité.",
-      "rate_limited": "Vous envoyez des messages trop rapidement."
+      "rate_limited": "Vous envoyez des messages trop rapidement.",
+      "contact_details": "Pour votre sécurité, les coordonnées ne peuvent pas être partagées avant que la mission soit payée (détecté : {kinds}). Continuez à discuter et à payer sur Errand.markets. Après le paiement, le Runner voit l’adresse et les coordonnées."
     },
     "photo": "Photo",
     "emptyHint": "Quand un Runner pose une question sur votre mission, ou quand vous en prenez une, votre conversation apparaît ici.",
@@ -850,7 +852,14 @@
     "voiceFailed": "Ce message vocal n’a pas pu être envoyé. Réessayez.",
     "voiceTooShort": "C’était trop court. Maintenez un peu plus longtemps.",
     "typing": "{name} écrit…",
-    "staffName": "Assistance · {name}"
+    "staffName": "Assistance · {name}",
+    "contactKinds": {
+      "phone": "un numéro de téléphone",
+      "email": "une adresse e-mail",
+      "link": "un lien de messagerie ou de réseau social",
+      "bank": "des coordonnées bancaires"
+    },
+    "contactGuardNote": "Les numéros de téléphone, e-mails et coordonnées bancaires ne peuvent pas être partagés ici avant que la mission soit payée. Ne payez jamais en dehors de l’application."
   },
   "notificationsPage": {
     "title": "Notifications",
