@@ -10,6 +10,7 @@ import { screenText } from './domain/screening';
 import { findContactDetails } from '../messaging/domain/contact-guard';
 import { ACTIVE_RUNNER_STATUSES, assertTransition, checkAccept } from './domain/state-machine';
 import { checkPrice, itemEstimateTotal, windowEndValid } from './domain/posting-rules';
+import { toFeeSchedule } from '../pricing/domain/errand-quote';
 import { moveErrand, recordEvent } from './transition';
 
 export class ErrandError extends Error {
@@ -372,8 +373,5 @@ export async function feeScheduleFor(db: DbLike, marketId: string, scheduleId: s
     ? await db.select().from(marketFeeSchedules).where(eq(marketFeeSchedules.id, scheduleId))
     : await db.select().from(marketFeeSchedules).where(and(eq(marketFeeSchedules.marketId, marketId), isNull(marketFeeSchedules.effectiveTo)));
   if (!row) throw new Error('fee schedule not found');
-  return {
-    id: row.id, commissionBps: row.commissionBps, serviceFeeBps: row.serviceFeeBps, serviceFeeFixedMinor: row.serviceFeeFixedMinor,
-    serviceFeeMinMinor: row.serviceFeeMinMinor, serviceFeeMaxMinor: row.serviceFeeMaxMinor, cancellationFeeMinor: row.cancellationFeeMinor,
-  };
+  return { ...toFeeSchedule(row), cancellationFeeMinor: row.cancellationFeeMinor };
 }

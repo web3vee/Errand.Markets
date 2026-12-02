@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
 import { feeScheduleFor, openErrandForRunner } from '@/modules/errands/service';
-import { quote } from '@/modules/pricing/domain/quote';
+import { pricingContextOf, runnerTakeHomeMinor } from '@/modules/pricing/domain/errand-quote';
 import { defaultDb } from '@/server/context';
 import { money } from '@/server/format';
 import { requireVerifiedRunner } from '@/server/runner-guard';
@@ -36,8 +36,7 @@ export default async function OpenErrand({ params, searchParams }: { params: Pro
   }
   const err = (await searchParams).error;
   // What the Runner takes home (price − commission; commission is 0 at launch). Items are reimbursed separately.
-  const earns = quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode, errandFeeMinor: e.priceMinor,
-    itemEstimateMinor: 0n, fees: await feeScheduleFor(defaultDb(), market.id, e.feeScheduleId), taxRules: [] }).runnerEarningsMinor;
+  const earns = runnerTakeHomeMinor(pricingContextOf(market), e.priceMinor, await feeScheduleFor(defaultDb(), market.id, e.feeScheduleId));
   return (
     <Container className="max-w-[44rem] py-12">
       <Link href={`/${locale}/${slug}/runner/errands`} className="inline-flex min-h-11 items-center text-small underline">{t('common.back')}</Link>

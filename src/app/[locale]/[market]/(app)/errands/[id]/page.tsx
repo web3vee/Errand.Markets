@@ -16,7 +16,7 @@ import { Container } from '@/ui/primitives/container';
 import { fulfilmentMedia, hasRated, latestDispute, ratingsForErrand, ratingSummary } from '@/modules/errands/fulfilment';
 import { providerMode } from '@/providers/registry';
 import { paymentsForErrand, topupsForErrand } from '@/modules/payments/service';
-import { quote } from '@/modules/pricing/domain/quote';
+import { customerTotalMinor, pricingContextOf } from '@/modules/pricing/domain/errand-quote';
 import { editPriceAction, publishDraftAction } from './actions';
 import { FulfilmentPanel, ProofSection } from './fulfilment-panel';
 import { PriceForm } from './price-form';
@@ -68,8 +68,7 @@ export default async function ErrandDetail({ params, searchParams }: {
   const theirRating = visibleRatings.find((r) => r.raterId === otherId) ?? null;
   const runnerRep = e.runnerId ? reputation.get(e.runnerId) : undefined;
   // Stage 6: what the customer pays, the cancellation fee (if set), and refunds.
-  const payTotal = money(market, quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode,
-    errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor, fees, taxRules: [] }).customerTotalMinor);
+  const payTotal = money(market, customerTotalMinor(pricingContextOf(market), { priceMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor }, fees));
   const cancelFee = fees.cancellationFeeMinor ? money(market, fees.cancellationFeeMinor) : null;
   const topups = role && e.requiresPurchase ? (await topupsForErrand(db, session.claims, id)).map((x) => ({ id: x.id, status: x.status, amount: money(market, x.amountMinor), note: x.note })) : [];
   const heldPayment = isCustomer && e.status === 'open' ? await holdsPayment(db, id) : false;

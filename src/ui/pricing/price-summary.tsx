@@ -1,5 +1,6 @@
 import { formatMoney, type CurrencySpec } from '@/lib/money';
-import { quote, type FeeSchedule, type RoundingMode } from '@/modules/pricing/domain/quote';
+import { quoteErrand } from '@/modules/pricing/domain/errand-quote';
+import type { FeeSchedule, RoundingMode } from '@/modules/pricing/domain/quote';
 
 export type SerializedFees = { id: string; commissionBps: number; serviceFeeBps: number | null; serviceFeeFixedMinor: string | null; serviceFeeMinMinor: string | null; serviceFeeMaxMinor: string | null };
 const big = (v: string | null) => (v === null ? null : BigInt(v));
@@ -24,7 +25,7 @@ export function PriceSummary({ errandFeeMinor, itemEstimateMinor, fees, currency
   labels: { title: string; errandFee: string; serviceFee: string; items: string; total: string; note?: string }; testId?: string;
 }) {
   if (errandFeeMinor <= 0n) return null;
-  const q = quote({ currency: currency.code, minorUnit: currency.minorUnit, rounding, errandFeeMinor, itemEstimateMinor, fees, taxRules: [] });
+  const q = quoteErrand({ currency: currency.code, minorUnit: currency.minorUnit, rounding }, { priceMinor: errandFeeMinor, itemEstimateMinor }, fees);
   const fmt = (m: bigint) => formatMoney(m, currency, formatLocale);
   const label = { errand_fee: labels.errandFee, service_fee: labels.serviceFee, item_estimate: labels.items };
   return (

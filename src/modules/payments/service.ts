@@ -12,7 +12,8 @@ import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/
 import { errands, marketFeeSchedules, markets, paymentIntents, providerWebhookEvents, refunds, topupRequests } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import type { Money, PaymentEvent, PaymentProvider, ProviderContext, WebhookResult } from '@/providers/types';
-import { quote, type RoundingMode } from '../pricing/domain/quote';
+import { quoteErrand, toFeeSchedule } from '../pricing/domain/errand-quote';
+import type { RoundingMode } from '../pricing/domain/quote';
 import { moveErrand, recordEvent } from '../errands/transition';
 import { cancellationSettled, escrowFunded, escrowReleased, freezeQuote, fullRefundInitiated, providerFee, refundSettled, thawQuote } from './domain/postings';
 import { balanceOf, post } from './ledger';
@@ -43,11 +44,8 @@ export async function beginFunding(db: Db, input: { customerId: string; errandId
     if (current) await tx.update(paymentIntents).set({ status: 'expired', failureReason: 'superseded' }).where(eq(paymentIntents.id, current.id));
     const [m] = await tx.select({ minorUnit: markets.currencyMinorUnit, rounding: markets.roundingMode }).from(markets).where(eq(markets.id, e.marketId));
     const [f] = await tx.select().from(marketFeeSchedules).where(eq(marketFeeSchedules.id, e.feeScheduleId!));
-    const q = quote({
-      currency: e.currency, minorUnit: m!.minorUnit, rounding: m!.rounding as RoundingMode, errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor,
-      fees: { id: f!.id, commissionBps: f!.commissionBps, serviceFeeBps: f!.serviceFeeBps, serviceFeeFixedMinor: f!.serviceFeeFixedMinor, serviceFeeMinMinor: f!.serviceFeeMinMinor, serviceFeeMaxMinor: f!.serviceFeeMaxMinor },
-      taxRules: [],
-    });
+    const q = quoteErrand({ currency: e.currency, minorUnit: m!.minorUnit, rounding: m!.rounding as RoundingMode },
+      { priceMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor }, toFeeSchedule(f!));
     const [intent] = await tx.insert(paymentIntents).values({
       id: uuidv7(), marketId: e.marketId, errandId: e.id, customerId: e.customerId, purpose: 'escrow_funding', provider: input.provider,
       amountMinor: q.customerTotalMinor, currency: e.currency, quote: freezeQuote(q),
