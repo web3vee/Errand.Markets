@@ -27,6 +27,11 @@ test('typing indicator, voice notes, and support chat with an admin — NG', asy
   await customer.locator('#dropoff-area').selectOption({ label: m.area });
   await customer.locator('#dropoff-landmark').fill('Blue gate');
   await customer.getByLabel(/^Your price/).fill('2,500');
+  // A number in the details is refused (Runners see details before they're hired)
+  await customer.getByLabel('Details').fill('Small parcel. Call me on 0803 123 4567');
+  await customer.getByRole('button', { name: 'Post errand' }).click();
+  await expect(customer.getByRole('alert').filter({ hasText: 'Please take out a phone number' })).toBeVisible();
+  await customer.getByLabel('Details').fill('Small parcel.');
   await customer.getByRole('button', { name: 'Post errand' }).click();
   await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'open');
   const errandUrl = customer.url().split('?')[0]!;
@@ -38,6 +43,16 @@ test('typing indicator, voice notes, and support chat with an admin — NG', asy
   await runner.getByRole('button', { name: 'Send' }).click();
   await expect(runner.getByTestId('messages')).toContainText('Hello!');
   const threadUrl = runner.url();
+
+  // ── Contact details are refused before payment, with an explanation; prices pass
+  await expect(runner.getByTestId('contact-guard')).toBeVisible();
+  await runner.getByLabel('Write a message').fill('WhatsApp me on 0803 123 4567');
+  await runner.getByRole('button', { name: 'Send' }).click();
+  await expect(runner.getByRole('alert').filter({ hasText: "contact details can't be shared" })).toContainText('a phone number');
+  await expect(runner.getByTestId('messages')).not.toContainText('0803');
+  await runner.getByLabel('Write a message').fill('I can do it for ₦2,500,000');
+  await runner.getByRole('button', { name: 'Send' }).click();
+  await expect(runner.getByTestId('messages')).toContainText('₦2,500,000');
 
   // ── Typing indicator: shown while the customer types, gone once they stop
   await customer.goto(threadUrl);

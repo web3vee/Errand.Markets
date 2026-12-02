@@ -4,11 +4,13 @@ import { join } from 'node:path';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { asUser } from '../../db/client';
-import { media, runnerProfiles, serviceAreas, supportMessages, supportThreads } from '../../db/schema';
+import { conversations, media, runnerProfiles, serviceAreas, supportMessages, supportThreads } from '../../db/schema';
 import { becomeRunner, updateRunnerProfile } from '@/modules/identity/service';
 import { createErrand } from '@/modules/errands/service';
 import { MediaError, resolveMediaForViewer, storeAudio } from '@/modules/media/service';
-import { getThread, sendMessage, startQuestionThread } from '@/modules/messaging/service';
+import { contactGuardFor, getThread, sendMessage, startQuestionThread } from '@/modules/messaging/service';
+import { acceptErrand } from '@/modules/errands/service';
+import { fund } from './pay-helpers';
 import {
   assignSupportThread, getSupportThread, listMySupportThreads, listSupportQueue, openSupportThread, sendSupportMessage, setSupportStatus,
   supportStaffFor, SupportError, unreadSupportCount,
@@ -158,5 +160,57 @@ describe('support chat', () => {
     // Append-only, and clients can't write
     await expectDbError(db().update(supportMessages).set({ body: 'x' }).where(eq(supportMessages.threadId, threadId)), /append-only|not allowed|forbid/i);
     await expectDbError(asUser(db(), u.claims, (tx) => tx.update(supportThreads).set({ status: 'resolved' }).where(eq(supportThreads.id, threadId))), /permission denied/);
+  });
+});
+
+describe('contact details before payment (Q10)', () => {
+  it('refused until the errand is paid for; then allowed for the chosen Runner only', async () => {
+    const c = await makeUser('NG', 'Cust');
+    const asker = await verifiedRunner('NG');
+    const taker = await verifiedRunner('NG');
+    const stranger = await makeUser('NG');
+    const { errandId } = await errandFor('NG', c.id, asker.areaId);
+    const askerConv = await startQuestionThread(db(), asker.id, errandId);
+
+    await expect(sendMessage(db(), asker.id, askerConv, 'call me 0803 123 4567')).rejects.toMatchObject({ code: 'contact_details', kinds: ['phone'] });
+    await expect(sendMessage(db(), c.id, askerConv, 'email ada at gmail dot com')).rejects.toMatchObject({ code: 'contact_details', kinds: ['email'] });
+    await sendMessage(db(), c.id, askerConv, 'It costs ₦2,500,000 and weighs 2 kg'); // not flagged
+    expect((await contactGuardFor(db(), askerConv, c.id))?.on).toBe(true);
+    // Outsiders learn nothing (same error as any unknown thread)
+    await expect(sendMessage(db(), stranger.id, askerConv, '08031234567')).rejects.toMatchObject({ code: 'not_found' });
+    expect(await contactGuardFor(db(), askerConv, stranger.id)).toBeNull();
+
+    // Accepted but not yet paid: still refused
+    await acceptErrand(db(), taker.id, errandId, 250000n);
+    const [tc] = await db().select({ id: conversations.id }).from(conversations).where(and(eq(conversations.errandId, errandId), eq(conversations.runnerId, taker.id)));
+    const takerConv = tc!.id;
+    await expect(sendMessage(db(), taker.id, takerConv, '08031234567')).rejects.toMatchObject({ code: 'contact_details' });
+
+    // Paid: the chosen Runner and the customer can share numbers
+    await fund(c.id, errandId);
+    expect((await contactGuardFor(db(), takerConv, c.id))?.on).toBe(false);
+    await sendMessage(db(), taker.id, takerConv, 'Arriving soon, my number is 0803 123 4567');
+    expect((await getThread(db(), c.claims, takerConv))?.messages.at(-1)?.body).toContain('0803 123 4567');
+    // …but the Runner who wasn't chosen still can't (their thread is closed anyway, guard runs first)
+    expect((await contactGuardFor(db(), askerConv, asker.id))?.on).toBe(true);
+  });
+});
+
+describe('contact details in errand posts (Q10)', () => {
+  it('refused in the title, details and item names; stop contact phone and prices are fine', async () => {
+    const c = await makeUser('NG', 'Cust');
+    const r = await verifiedRunner('NG');
+    const m = await market('NG');
+    const base = {
+      customerId: c.id, marketId: m.id, categoryKey: 'delivery', title: 'Deliver a parcel', description: 'Small box', priceMinor: 250000n,
+      requiresPurchase: false, items: [], windowKind: 'asap' as const, windowEnd: null, mediaIds: [], publish: true,
+      stops: [{ kind: 'dropoff' as const, serviceAreaId: r.areaId, lat: null, lng: null, pinSource: 'area_center' as const, landmark: 'Gate', contactName: 'Ada', contactPhoneE164: '+2348031234567', instructions: 'Call 0803 123 4567 at the gate' }],
+    };
+    await expect(createErrand(db(), { ...base, title: 'Call 08031234567 for parcel' })).rejects.toMatchObject({ code: 'contact_details', detail: { field: 'title', kinds: ['phone'] } });
+    await expect(createErrand(db(), { ...base, description: 'Details on wa.me/2348031234567' })).rejects.toMatchObject({ code: 'contact_details', detail: { field: 'description' } });
+    await expect(createErrand(db(), { ...base, description: 'Email ada at gmail dot com' })).rejects.toMatchObject({ code: 'contact_details', detail: { kinds: ['email'] } });
+    // Prices and ordinary numbers pass; the stop's own contact phone and instructions are private until payment, so they're allowed
+    const ok = await createErrand(db(), { ...base, description: 'Budget ₦2,500,000, box 2 kg, flat 12B' });
+    expect(ok.status).toBe('open');
   });
 });

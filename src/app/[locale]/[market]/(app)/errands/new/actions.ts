@@ -83,8 +83,12 @@ export async function postErrandAction(locale: string, marketSlug: string, _prev
   } catch (e) {
     if (e instanceof ErrandError) {
       const d = e.detail ?? {};
-      const values = { amount: d.min !== undefined ? fmt(d.min as bigint) : d.max !== undefined ? fmt(d.max as bigint) : '', labels: Array.isArray(d.labels) ? (d.labels as string[]).join(', ') : '' };
-      return { error: t.has(`post.errors.${e.code}`) ? t(`post.errors.${e.code}` as never, values as never) : t('common.error') };
+      const values = {
+        amount: d.min !== undefined ? fmt(d.min as bigint) : d.max !== undefined ? fmt(d.max as bigint) : '', labels: Array.isArray(d.labels) ? (d.labels as string[]).join(', ') : '',
+        kinds: Array.isArray(d.kinds) ? (d.kinds as string[]).map((k) => t(`chat.contactKinds.${k}` as never)).join(', ') : '',
+      };
+      const field = d.field === 'title' || d.field === 'description' || d.field === 'items' ? (d.field as string) : undefined;
+      return { error: t.has(`post.errors.${e.code}`) ? t(`post.errors.${e.code}` as never, values as never) : t('common.error'), ...(field ? { field } : {}) };
     }
     throw e;
   }

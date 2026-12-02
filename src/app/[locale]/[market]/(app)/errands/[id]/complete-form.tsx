@@ -5,6 +5,7 @@ import { useActionState, useRef, useState } from 'react';
 import { Field, Input, Notice } from '@/ui/forms/fields';
 import { uploadImage } from '@/ui/forms/image-upload';
 import { SubmitButton } from '@/ui/forms/submit-button';
+import { submitWithoutReset } from '@/ui/forms/submit-without-reset';
 import { Button } from '@/ui/primitives/button';
 import type { CompleteState } from './fulfil-actions';
 
@@ -59,11 +60,11 @@ export function CompleteForm({ action, requiresPurchase, estimateLabel, symbol }
   action: (s: CompleteState, f: FormData) => Promise<CompleteState>; requiresPurchase: boolean; estimateLabel: string; symbol: string;
 }) {
   const t = useTranslations('fulfil');
-  const [state, formAction] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(action, null);
   const [uploads, setUploads] = useState(0);
   const onBusy = (b: boolean) => setUploads((n) => n + (b ? 1 : -1));
   return (
-    <form action={formAction} className="flex flex-col gap-6" aria-labelledby="complete-h">
+    <form action={formAction} onSubmit={submitWithoutReset(formAction)} className="flex flex-col gap-6" aria-labelledby="complete-h">
       <h3 id="complete-h" className="text-h3">{t('completeTitle')}</h3>
       <PhotoPicker name="proof" kind="proof" label={t('proof')} hint={t('proofHelp')} onBusy={onBusy} />
       {requiresPurchase ? (
@@ -75,7 +76,7 @@ export function CompleteForm({ action, requiresPurchase, estimateLabel, symbol }
         </>
       ) : null}
       {state?.error ? <Notice tone="danger">{state.error}</Notice> : null}
-      <SubmitButton size="lg" className="self-start" disabled={uploads > 0}>{t('complete')}</SubmitButton>
+      <SubmitButton size="lg" className="self-start" disabled={uploads > 0 || pending}>{t('complete')}</SubmitButton>
     </form>
   );
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getThread } from '@/modules/messaging/service';
+import { contactGuardFor, getThread } from '@/modules/messaging/service';
 import { markReadByKey } from '@/modules/notifications/service';
 import { chatMessageJson, parseChatPoll } from '@/server/chat-poll';
 import { defaultDb, getSession } from '@/server/context';
@@ -24,6 +24,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     status: thread.conversation.status,
     otherReadAt: thread.otherReadAt?.toISOString() ?? null,
     otherTyping: thread.otherTyping,
+    contactGuard: (await contactGuardFor(defaultDb(), id, session.claims.sub))?.on ?? false,
     hasOlder: thread.hasOlder,
     messages: thread.messages.map(chatMessageJson),
   }, { headers: { 'cache-control': 'private, no-store' } });

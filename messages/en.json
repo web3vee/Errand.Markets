@@ -657,7 +657,8 @@
       "landmark": "Add a landmark or directions (3–200 characters).",
       "phone": "Enter a valid phone number or leave it empty.",
       "amount": "Enter a valid amount.",
-      "upload": "That photo couldn't be uploaded. Use a JPG, PNG or WebP under 8 MB."
+      "upload": "That photo couldn't be uploaded. Use a JPG, PNG or WebP under 8 MB.",
+      "contact_details": "Please take out {kinds}: Runners see the title, details and items before they're hired. Put the contact number on the stop instead. It's shared with your Runner once the errand is paid for."
     },
     "heldForReview": "Thanks — your errand is being reviewed before it goes live. We'll notify you.",
     "posted": "Your errand is live. We'll tell you when a Runner accepts.",
@@ -805,7 +806,8 @@
       "empty": "Write a message first.",
       "too_long": "Messages can be up to 2,000 characters.",
       "not_verified": "Verify your identity first.",
-      "rate_limited": "You're sending messages too quickly."
+      "rate_limited": "You're sending messages too quickly.",
+      "contact_details": "For your safety, contact details can't be shared until the errand is paid for (found: {kinds}). Keep chatting and paying on Errand.markets. After payment, the Runner sees the address and contact details."
     },
     "photo": "Photo",
     "emptyHint": "When a Runner asks about your errand, or you take one, your conversation shows up here.",
@@ -850,7 +852,14 @@
     "voiceFailed": "That voice note couldn't be sent. Try again.",
     "voiceTooShort": "That was too short. Hold on a little longer.",
     "typing": "{name} is typing…",
-    "staffName": "Support · {name}"
+    "staffName": "Support · {name}",
+    "contactKinds": {
+      "phone": "a phone number",
+      "email": "an email address",
+      "link": "a messaging or social link",
+      "bank": "bank details"
+    },
+    "contactGuardNote": "Phone numbers, emails and bank details can't be shared here until the errand is paid for. Never pay outside the app."
   },
   "notificationsPage": {
     "title": "Notifications",
