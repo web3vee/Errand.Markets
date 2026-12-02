@@ -796,7 +796,8 @@
       "prohibited_item": "Article interdit",
       "unsafe": "Problème de sécurité",
       "no_show": "Ne s’est pas présenté",
-      "other": "Autre"
+      "other": "Autre",
+      "contact_details": "Partage de coordonnées avant le paiement"
     },
     "errors": {
       "not_found": "Conversation introuvable.",
@@ -1252,6 +1253,69 @@
     "unassign": "Retirer l’attribution",
     "resolve": "Marquer comme résolue",
     "reopen": "Rouvrir"
+  },
+  "adminReports": {
+    "nav": "Signalements",
+    "title": "Signalements",
+    "openCount": "{count, plural, one {# signalement ouvert} other {# signalements ouverts}}",
+    "status": "Statut",
+    "statuses": {
+      "open": "Ouverts",
+      "actioned": "Mesure prise",
+      "dismissed": "Classés",
+      "all": "Tous"
+    },
+    "empty": "Aucun signalement ici.",
+    "automatic": "Signalé automatiquement",
+    "reportedBy": "Signalé par {name}",
+    "openOnPerson": "{count, plural, one {# signalement ouvert sur cette personne} other {# signalements ouverts sur cette personne}}",
+    "what": "Ce qui a été signalé",
+    "noDetails": "La personne qui a signalé n’a pas ajouté de détails.",
+    "autoContact": "A tenté {count} fois en une journée de partager des coordonnées avant le paiement ({kinds}). Les messages ont été bloqués et jamais remis.",
+    "resolvedBy": "{outcome} par {name}, {when}",
+    "person": "Personne signalée",
+    "name": "Nom",
+    "account": "Compte",
+    "accountStatuses": {
+      "active": "Actif",
+      "suspended": "Suspendu",
+      "banned": "Banni",
+      "deleted": "Supprimé"
+    },
+    "joined": "Inscription",
+    "otherReports": "Autres signalements",
+    "suspendHint": "La suspension prend effet immédiatement : la personne ne peut plus publier ni accepter de missions, envoyer de messages ni utiliser son compte jusqu’à sa réactivation. Les versements qui lui sont déjà dus ne sont pas bloqués.",
+    "reinstateHint": "Ce compte est suspendu. Le réactiver permet à la personne d’utiliser de nouveau Errand.markets.",
+    "reasonNote": "Motif (conservé dans le journal d’audit)",
+    "suspend": "Suspendre le compte",
+    "reinstate": "Réactiver le compte",
+    "decision": "Décision",
+    "resolveNote": "Note",
+    "resolveHint": "Ce que vous avez constaté et ce que vous avez fait. Les autres membres de l’équipe le verront.",
+    "markActioned": "Mesure prise",
+    "dismiss": "Classer sans suite",
+    "chat": "Conversation",
+    "history": "Autres signalements concernant cette personne",
+    "audit": {
+      "user": {
+        "suspended": "Suspendu",
+        "reinstated": "Réactivé"
+      }
+    },
+    "done": {
+      "actioned": "Signalement clos : mesure prise.",
+      "dismissed": "Signalement classé sans suite.",
+      "reopened": "Signalement rouvert.",
+      "assigned": "Attribué à vous.",
+      "unassigned": "Attribution retirée.",
+      "suspended": "Compte suspendu.",
+      "active": "Compte réactivé."
+    },
+    "errors": {
+      "not_found": "Ce signalement ou ce compte ne fait pas partie de vos marchés.",
+      "note_required": "Ajoutez d’abord une note.",
+      "not_allowed": "Vous ne pouvez pas modifier ce compte (le vôtre, celui d’un administrateur, ou un compte banni ou supprimé)."
+    }
   },
   "phoneLink": {
     "title": "Ajoutez votre numéro de mobile",

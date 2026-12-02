@@ -1,6 +1,6 @@
 {
-  "id": "33044784-b5f1-4b87-93ef-2ebf6457efa6",
-  "prevId": "b86dd840-75b0-4afc-96bf-57cceaa68666",
+  "id": "916ae239-be4a-4f58-b840-2c81648ea6ad",
+  "prevId": "ec0eff38-332b-45cb-b624-8a8320cc0576",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -340,12 +340,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "kyc_documents": {
-          "name": "kyc_documents",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
         "phone_regions": {
           "name": "phone_regions",
           "type": "text[]",
@@ -459,10 +453,6 @@
         "markets_phone_regions_nonempty": {
           "name": "markets_phone_regions_nonempty",
           "value": "cardinality(\"markets\".\"phone_regions\") >= 1"
-        },
-        "markets_kyc_documents_nonempty": {
-          "name": "markets_kyc_documents_nonempty",
-          "value": "cardinality(\"markets\".\"kyc_documents\") >= 1"
         }
       },
       "isRLSEnabled": false
@@ -1460,7 +1450,7 @@
           "name": "phone_e164",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "display_name": {
           "name": "display_name",
@@ -1547,12 +1537,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "users_phone_or_email": {
-          "name": "users_phone_or_email",
-          "value": "\"users\".\"phone_e164\" is not null or \"users\".\"email\" is not null"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.admin_audit_log": {
@@ -4141,7 +4126,14 @@
           "name": "reporter_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'user'"
         },
         "subject_type": {
           "name": "subject_type",
@@ -4154,6 +4146,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "reason_code": {
           "name": "reason_code",
@@ -4178,6 +4176,24 @@
         "assigned_to": {
           "name": "assigned_to",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolution_note": {
+          "name": "resolution_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_by": {
+          "name": "resolved_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -4210,6 +4226,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "reports_subject": {
+          "name": "reports_subject",
+          "columns": [
+            {
+              "expression": "subject_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "subject_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -4232,6 +4269,32 @@
           "tableTo": "users",
           "columnsFrom": [
             "reporter_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reports_conversation_id_conversations_id_fk": {
+          "name": "reports_conversation_id_conversations_id_fk",
+          "tableFrom": "reports",
+          "tableTo": "conversations",
+          "columnsFrom": [
+            "conversation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reports_resolved_by_users_id_fk": {
+          "name": "reports_resolved_by_users_id_fk",
+          "tableFrom": "reports",
+          "tableTo": "users",
+          "columnsFrom": [
+            "resolved_by"
           ],
           "columnsTo": [
             "id"

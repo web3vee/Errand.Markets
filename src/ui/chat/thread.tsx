@@ -7,6 +7,7 @@ import { QUICK_REPLIES, type ChatPhase, type ChatRole } from '@/modules/messagin
 import { Notice, Textarea } from '@/ui/forms/fields';
 import { uploadImage } from '@/ui/forms/image-upload';
 import { SubmitButton } from '@/ui/forms/submit-button';
+import { formatDuration } from './format';
 import type { ChatMessage, SendState } from './types';
 import { uploadAudio, VoiceRecorder } from './voice';
 
@@ -16,10 +17,6 @@ const TYPING_IDLE_MS = 4000;
 
 type Attachment = { kind: 'photo'; id: string; preview: string } | { kind: 'audio'; id: string; preview: string; durationMs: number };
 
-export const formatDuration = (ms: number) => {
-  const s = Math.max(1, Math.round(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
 
 /**
  * Live chat thread, shared by errand chats and support chats.

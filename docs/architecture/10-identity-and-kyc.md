@@ -44,7 +44,7 @@ sequenceDiagram
   App->>App: linkVerifiedPhone (never replaces a number; a number on another account is refused)
 ```
 
-- **Why a phone is still required to transact:** customers and Runners must be able to reach each other, Runner KYC and payouts are tied to the phone, and SMS is our fallback channel. `requireVerifiedPhone` guards posting and every Runner page/action, and DB triggers (migration 0018) refuse errands, Runner roles and Runner profiles for users without `phone_e164`. Users can't write `phone_e164` themselves (column grants); only the verified-OTP path can.
+- **Why a phone is still required to transact:** customers and Runners must be able to reach each other, Runner KYC and payouts are tied to the phone, and SMS is our fallback channel. `requireVerifiedPhone` guards posting and every Runner page/action, and DB triggers (migration 0020) refuse errands, Runner roles and Runner profiles for users without `phone_e164`. Users can't write `phone_e164` themselves (column grants); only the verified-OTP path can.
 - **Market** for Google users is the market they signed in from (not inferable from a phone). The phone they add must belong to one of that market's `phone_regions`.
 - **Same person, two accounts?** Google and phone sign-ins are separate identities. If a Google user tries to add a number that already has an account, they're told to sign in with that number instead. We don't merge accounts automatically.
 - **Local mode** has no Google: "Continue with Google" opens a labelled sandbox page (`/sign-in/google-sandbox`, 404 outside local auth) that signs in with any email, the way a Google identity arrives.

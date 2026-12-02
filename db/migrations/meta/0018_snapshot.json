@@ -1,6 +1,6 @@
 {
-  "id": "b86dd840-75b0-4afc-96bf-57cceaa68666",
-  "prevId": "3eed2dfa-f968-4de7-ab64-83cfd713f510",
+  "id": "ec0eff38-332b-45cb-b624-8a8320cc0576",
+  "prevId": "1e304a5c-5968-40a9-8915-b5788c2eca10",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -298,6 +298,18 @@
           "notNull": true,
           "default": "'draft'"
         },
+        "name_key": {
+          "name": "name_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "launch_region_key": {
+          "name": "launch_region_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "name": {
           "name": "name",
           "type": "jsonb",
@@ -336,6 +348,18 @@
         },
         "timezone": {
           "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone_region": {
+          "name": "phone_region",
+          "type": "char(2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone_country_code": {
+          "name": "phone_country_code",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -449,12 +473,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "markets_phone_regions_nonempty": {
-          "name": "markets_phone_regions_nonempty",
-          "value": "cardinality(\"markets\".\"phone_regions\") >= 1"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.prohibited_items": {
@@ -692,6 +711,12 @@
         },
         "slug": {
           "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_key": {
+          "name": "name_key",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -1450,7 +1475,7 @@
           "name": "phone_e164",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "display_name": {
           "name": "display_name",
@@ -1537,12 +1562,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "users_phone_or_email": {
-          "name": "users_phone_or_email",
-          "value": "\"users\".\"phone_e164\" is not null or \"users\".\"email\" is not null"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.admin_audit_log": {
@@ -4131,7 +4151,14 @@
           "name": "reporter_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'user'"
         },
         "subject_type": {
           "name": "subject_type",
@@ -4144,6 +4171,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "reason_code": {
           "name": "reason_code",
@@ -4168,6 +4201,24 @@
         "assigned_to": {
           "name": "assigned_to",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolution_note": {
+          "name": "resolution_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_by": {
+          "name": "resolved_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -4200,6 +4251,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "reports_subject": {
+          "name": "reports_subject",
+          "columns": [
+            {
+              "expression": "subject_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "subject_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -4222,6 +4294,32 @@
           "tableTo": "users",
           "columnsFrom": [
             "reporter_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reports_conversation_id_conversations_id_fk": {
+          "name": "reports_conversation_id_conversations_id_fk",
+          "tableFrom": "reports",
+          "tableTo": "conversations",
+          "columnsFrom": [
+            "conversation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reports_resolved_by_users_id_fk": {
+          "name": "reports_resolved_by_users_id_fk",
+          "tableFrom": "reports",
+          "tableTo": "users",
+          "columnsFrom": [
+            "resolved_by"
           ],
           "columnsTo": [
             "id"
