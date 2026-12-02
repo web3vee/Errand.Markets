@@ -55,3 +55,13 @@ describe('when the guard applies', () => {
     expect(contactGuardApplies('cancelled', 'r1', 'r1', FULL_DETAIL_STATUSES)).toBe(true);
   });
 });
+
+describe('market data is separate from the detection logic', () => {
+  it('a phone region without a split-number pattern still detects valid numbers', async () => {
+    const { findContactDetails } = await import('@/modules/messaging/domain/contact-guard');
+    const { JOINED_MOBILE_PATTERNS } = await import('@/modules/messaging/domain/contact-rules');
+    expect(JOINED_MOBILE_PATTERNS.GB).toBeUndefined();
+    expect(findContactDetails('call me on 07911 123456', 'GB')).toContain('phone');
+    expect(findContactDetails('it costs £25', 'GB')).toEqual([]);
+  });
+});

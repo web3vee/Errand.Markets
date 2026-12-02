@@ -1,4 +1,5 @@
 import { findPhoneNumbersInText, parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js/max';
+import { JOINED_MOBILE_PATTERNS, MONEY_MARKERS } from './contact-rules';
 
 /**
  * Off-platform contact detection (Q10: no phone numbers or contact details until the errand is paid for).
@@ -18,10 +19,8 @@ const BANK_WORDS = /\b(?:acct|account|a\/c|bank|transfer|opay|palmpay|moniepoint
 // A run of digits possibly broken up by spaces, dots, dashes, slashes or brackets.
 const DIGIT_RUN = /\+?\(?\d(?:[\s.\-/()]{0,3}\d){6,}/g;
 // Money: thousands separators ("2,500,000") or a currency marker right before the number.
-const MONEY_BEFORE = /(?:₦|ngn|naira|n|ec\$|xcd|\$|usd)\s*$/i;
-// Mobile numbers per launch market, matched against ALL the message's digits joined together,
-// to catch a number split across words ("0803 123 then 4567").
-const MOBILE_JOINED: Record<string, RegExp> = { NG: /(?:0|234)[789][01]\d{8}/, VC: /(?:1)?784[45]\d{6}/ };
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const MONEY_BEFORE = new RegExp(`(?:${MONEY_MARKERS.map(escapeRe).join('|')})\\s*$`, 'i');
 
 /** Undo common disguises so numbers can be found: number words → digits, "o"/"O" inside digit runs → 0. */
 export function normaliseForContacts(text: string): string {
@@ -55,9 +54,10 @@ export function findContactDetails(text: string, region: string): ContactKind[] 
     else if (digits.length >= 9) found.add('phone'); // long unparseable run: likely a number with a typo or split on purpose
   }
   // 3. A mobile number split up by words.
-  if (!found.has('phone') && MOBILE_JOINED[region]) {
+  const joinedMobile = JOINED_MOBILE_PATTERNS[region];
+  if (!found.has('phone') && joinedMobile) {
     const joined = s.replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?/g, ' ').replace(/\D/g, '');
-    if (MOBILE_JOINED[region].test(joined)) found.add('phone');
+    if (joinedMobile.test(joined)) found.add('phone');
   }
   return [...found];
 }
