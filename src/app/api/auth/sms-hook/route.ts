@@ -4,6 +4,7 @@ import { Webhook } from 'standardwebhooks';
 import { phoneCountry } from '@/lib/phone';
 import { marketSource } from '@/modules/markets/source';
 import { providersFor } from '@/server/context';
+import { marketLanguage } from '@/server/links';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
   const country = phoneCountry(phone);
   const market = (await marketSource().list()).find((m) => m.phone.region === country);
   if (!market) return NextResponse.json({ error: { http_code: 400, message: 'phone not in a supported market' } }, { status: 400 });
-  const locale = market.uiLanguages[0] ?? 'en';
+  const locale = marketLanguage(market);
   const t = await getTranslations({ locale });
   try {
     const { sms, ctx } = providersFor(market, locale);

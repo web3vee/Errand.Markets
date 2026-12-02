@@ -9,6 +9,7 @@ import { supportStaffFor } from '@/modules/messaging/support';
 import { defaultDb, getMarketById } from './context';
 import { deliverNotification } from './deliver-notification';
 import { enqueue, registerInline } from './jobs';
+import { adminLink, marketLanguage, marketLink } from './links';
 
 /** Side effects after state changes: notifications (and later: payments, timers). */
 async function send(userIds: string[], marketId: string, type: NotificationType, payload: Record<string, unknown>, coalesceKey?: string) {
@@ -20,7 +21,6 @@ async function priceFields(marketId: string, priceMinor: bigint) {
   const m = await getMarketById(marketId);
   return { priceMinor: priceMinor.toString(), currency: m?.currency.code, minorUnit: m?.currency.minorUnit, displaySymbol: m?.currency.displaySymbol, formatLocale: m?.formatLocale, marketSlug: m?.slug };
 }
-const path = (slug: string | undefined, rest: string) => `/en/${slug ?? ''}${rest}`;
 
 export async function onErrandPublished(errandId: string) {
   await enqueue('errands/published', { errandId });
@@ -34,13 +34,13 @@ export async function fanOutPublished(errandId: string) {
   const areas = [...new Set((await stopAreas(db, errandId)).map((a) => a.areaId))];
   const runners = await runnersForAreas(db, e.marketId, areas, e.customerId);
   const pf = await priceFields(e.marketId, e.priceMinor);
-  await send(runners, e.marketId, 'errand_nearby', { title: e.title, errandId, ...pf, url: path(pf.marketSlug, `/runner/errands/${errandId}`) });
+  await send(runners, e.marketId, 'errand_nearby', { title: e.title, errandId, ...pf, url: marketLink(pf.marketSlug, `/runner/errands/${errandId}`) });
 }
 
 export async function onAccepted(r: Awaited<ReturnType<typeof acceptErrand>>, runnerName: string) {
   const m = await getMarketById(r.marketId);
-  await send([r.customerId], r.marketId, 'errand_accepted', { title: r.title, runner: runnerName, errandId: r.errandId, url: path(m?.slug, `/errands/${r.errandId}`) });
-  await send(r.otherRunnerIds, r.marketId, 'errand_taken', { title: r.title, errandId: r.errandId, url: path(m?.slug, '/runner/errands') });
+  await send([r.customerId], r.marketId, 'errand_accepted', { title: r.title, runner: runnerName, errandId: r.errandId, url: marketLink(m?.slug, `/errands/${r.errandId}`) });
+  await send(r.otherRunnerIds, r.marketId, 'errand_taken', { title: r.title, errandId: r.errandId, url: marketLink(m?.slug, '/runner/errands') });
   // Reopened after payment: the new Runner can start straight away.
   if (r.prepaid) await onFulfilment('paid', { errandId: r.errandId, marketId: r.marketId, customerId: r.customerId, runnerId: r.runnerId, title: r.title }).catch(() => {});
 }
@@ -48,7 +48,7 @@ export async function onAccepted(r: Awaited<ReturnType<typeof acceptErrand>>, ru
 export async function onMessage(m: { recipientId: string; marketId: string; conversationId: string; senderName: string; preview: string }) {
   const market = await getMarketById(m.marketId);
   await send([m.recipientId], m.marketId, 'new_message', {
-    sender: m.senderName, preview: m.preview.slice(0, 80), conversationId: m.conversationId, url: path(market?.slug, `/messages/${m.conversationId}`),
+    sender: m.senderName, preview: m.preview.slice(0, 80), conversationId: m.conversationId, url: marketLink(market?.slug, `/messages/${m.conversationId}`),
   }, `conversation:${m.conversationId}`);
 }
 
@@ -56,18 +56,18 @@ export async function onMessage(m: { recipientId: string; marketId: string; conv
 export async function onSupportMessage(m: { threadId: string; marketId: string; userId: string; assignedTo: string | null; fromStaff: boolean; senderName: string; preview: string; isNew: boolean }) {
   const market = await getMarketById(m.marketId);
   if (m.fromStaff) {
-    await send([m.userId], m.marketId, 'support_reply', { preview: m.preview.slice(0, 80), threadId: m.threadId, url: path(market?.slug, `/support/${m.threadId}`) }, `support:${m.threadId}`);
+    await send([m.userId], m.marketId, 'support_reply', { preview: m.preview.slice(0, 80), threadId: m.threadId, url: marketLink(market?.slug, `/support/${m.threadId}`) }, `support:${m.threadId}`);
     return;
   }
   const staff = m.assignedTo ? [m.assignedTo] : await supportStaffFor(defaultDb(), m.marketId);
   await send(staff.filter((id) => id !== m.userId), m.marketId, m.isNew ? 'support_new' : 'support_message', {
-    sender: m.senderName, preview: m.preview.slice(0, 80), threadId: m.threadId, url: `/en/admin/support/${m.threadId}`,
+    sender: m.senderName, preview: m.preview.slice(0, 80), threadId: m.threadId, url: adminLink(`/support/${m.threadId}`),
   }, `support-staff:${m.threadId}`);
 }
 
 export async function onReviewed(r: Awaited<ReturnType<typeof reviewHeldErrand>>, errandId: string) {
   const m = await getMarketById(r.marketId);
-  await send([r.customerId], r.marketId, r.decision === 'clear' ? 'errand_review_cleared' : 'errand_review_rejected', { title: r.title, errandId, url: path(m?.slug, `/errands/${errandId}`) });
+  await send([r.customerId], r.marketId, r.decision === 'clear' ? 'errand_review_cleared' : 'errand_review_rejected', { title: r.title, errandId, url: marketLink(m?.slug, `/errands/${errandId}`) });
   if (r.decision === 'clear') await onErrandPublished(errandId);
 }
 
@@ -75,12 +75,12 @@ export async function onKycDecision(userId: string, marketId: string, runnerStat
   const type: NotificationType | null = runnerStatus === 'approved' ? 'kyc_approved' : runnerStatus === 'rejected' ? 'kyc_rejected' : runnerStatus === 'resubmission_required' ? 'kyc_resubmission' : null;
   if (!type) return;
   const m = await getMarketById(marketId);
-  await send([userId], marketId, type, { url: path(m?.slug, '/runner/verify') });
+  await send([userId], marketId, type, { url: marketLink(m?.slug, '/runner/verify') });
 }
 
 // ── Stage 5: fulfilment ──────────────────────────────────────────────────────
 type Fulfilment = { errandId: string; marketId: string; customerId: string; runnerId: string | null; title: string };
-const errandUrl = async (f: Fulfilment) => path((await getMarketById(f.marketId))?.slug, `/errands/${f.errandId}`);
+const errandUrl = async (f: Fulfilment) => marketLink((await getMarketById(f.marketId))?.slug, `/errands/${f.errandId}`);
 
 /** Each step tells the other party (and only them) what happened. */
 export async function onFulfilment(step: 'paid' | 'started' | 'completed' | 'confirmed' | 'cancelled' | 'withdrew' | 'withdrew_paid', f: Fulfilment, names: { runner?: string; customer?: string } = {}) {
@@ -100,7 +100,7 @@ export async function onFulfilment(step: 'paid' | 'started' | 'completed' | 'con
 /** Top-ups (Q17/Q18): requested → customer; declined / paid → Runner. */
 export async function onTopup(step: 'requested' | 'declined' | 'paid', f: { errandId: string; marketId: string; customerId?: string; runnerId: string | null; title: string; amountMinor?: bigint }) {
   const m = await getMarketById(f.marketId);
-  const url = path(m?.slug, `/errands/${f.errandId}`);
+  const url = marketLink(m?.slug, `/errands/${f.errandId}`);
   const amount = f.amountMinor !== undefined && m ? (await import('@/lib/money')).formatMoney(f.amountMinor, m.currency, m.formatLocale) : '';
   if (step === 'requested' && f.customerId) await send([f.customerId], f.marketId, 'topup_requested', { title: f.title, errandId: f.errandId, amount, url });
   if (step === 'declined' && f.runnerId) await send([f.runnerId], f.marketId, 'topup_declined', { title: f.title, errandId: f.errandId, url });
@@ -126,7 +126,7 @@ export async function sweep(now = new Date()) {
   const expired = await expireDueErrands(db, now);
   for (const e of expired) {
     const m = await getMarketById(e.marketId);
-    await send([e.customerId], e.marketId, 'errand_expired', { title: e.title, errandId: e.id, url: path(m?.slug, `/errands/${e.id}`) });
+    await send([e.customerId], e.marketId, 'errand_expired', { title: e.title, errandId: e.id, url: marketLink(m?.slug, `/errands/${e.id}`) });
   }
   // Expired while still holding money (reopened after a paid back-out): refund it.
   const { retryRefunds, sendRefunds } = await import('./payments');
@@ -135,7 +135,7 @@ export async function sweep(now = new Date()) {
   for (const f of await releaseUnpaidAcceptances(db, now)) {
     const url = await errandUrl(f);
     await send([f.customerId], f.marketId, 'funding_timeout_customer', { title: f.title, errandId: f.errandId, url });
-    if (f.runnerId) await send([f.runnerId], f.marketId, 'funding_timeout_runner', { title: f.title, errandId: f.errandId, url: path((await getMarketById(f.marketId))?.slug, '/runner/jobs') });
+    if (f.runnerId) await send([f.runnerId], f.marketId, 'funding_timeout_runner', { title: f.title, errandId: f.errandId, url: marketLink((await getMarketById(f.marketId))?.slug, '/runner/jobs') });
     await onErrandPublished(f.errandId);
   }
   const released = await autoReleaseDue(db, now);
@@ -148,7 +148,7 @@ export async function sweep(now = new Date()) {
   const reminders = await confirmRemindersDue(db, now);
   for (const f of reminders) {
     const m = await getMarketById(f.marketId);
-    const when = f.autoReleaseAt && m ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: m.timezone }).format(f.autoReleaseAt) : '';
+    const when = f.autoReleaseAt && m ? new Intl.DateTimeFormat(marketLanguage(m), { dateStyle: 'medium', timeStyle: 'short', timeZone: m.timezone }).format(f.autoReleaseAt) : '';
     await send([f.customerId], f.marketId, 'confirm_reminder', { title: f.title, errandId: f.errandId, when, url: await errandUrl(f) });
   }
   const refundsRetried = await retryRefunds();

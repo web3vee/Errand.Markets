@@ -11,6 +11,7 @@ import { participantNames } from '@/modules/messaging/service';
 import { paymentWebhookKey, ProviderUnavailableError } from '@/providers/registry';
 import type { PaymentEvent } from '@/providers/types';
 import { defaultDb, getMarket, getMarketById, providersFor } from './context';
+import { marketLanguage } from './links';
 
 type Market = MarketRecord & { id: string };
 const MAX_BODY = 1_000_000;
@@ -82,7 +83,7 @@ export async function handlePaymentWebhook(providerKey: string, marketSlug: stri
   if (rawBody.length > MAX_BODY) return { status: 413, body: { error: 'too_large' } };
   const market = await getMarket(marketSlug);
   if (!market?.id || paymentWebhookKey(market) !== providerKey) return { status: 404, body: { error: 'unknown_endpoint' } };
-  const { ctx, payment } = providersFor(market, market.uiLanguages[0] ?? 'en');
+  const { ctx, payment } = providersFor(market, marketLanguage(market));
   const provider = payment();
   let verified;
   try {
@@ -127,7 +128,7 @@ export async function recheckOnReturn(intentId: string) {
   if (intent.status !== 'pending' && intent.status !== 'created') return intent;
   const market = await getMarketById(intent.marketId);
   if (!market?.id) return intent;
-  const { ctx, payment } = providersFor(market, market.uiLanguages[0] ?? 'en');
+  const { ctx, payment } = providersFor(market, marketLanguage(market));
   const provider = payment();
   if (!provider.capabilities.statusQuery) return intent;
   const truth = await provider.getPayment(ctx, intent.id).catch(() => null);
@@ -143,7 +144,7 @@ export async function sendRefunds(refundIds: string[]) {
     const [r] = await db.select({ marketId: refunds.marketId }).from(refunds).where(eq(refunds.id, id));
     const market = r ? await getMarketById(r.marketId) : null;
     if (!market?.id) continue;
-    const { ctx, payment } = providersFor(market, market.uiLanguages[0] ?? 'en');
+    const { ctx, payment } = providersFor(market, marketLanguage(market));
     await executeRefund(db, id, payment(), ctx).catch((e) => console.error(JSON.stringify({ level: 'error', msg: 'refund.failed', refundId: id, error: String(e) })));
   }
 }

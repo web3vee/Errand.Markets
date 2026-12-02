@@ -5,6 +5,7 @@ import { providerWebhookEvents } from '../../db/schema';
 import { ingestKycWebhook } from '@/modules/kyc/service';
 import { kycWebhookKey } from '@/providers/registry';
 import { defaultDb, getMarket, providersFor } from './context';
+import { marketLanguage } from './links';
 
 const MAX_BODY = 1_000_000;
 
@@ -17,7 +18,7 @@ export async function handleKycWebhook(providerKey: string, marketSlug: string, 
   if (rawBody.length > MAX_BODY) return { status: 413, body: { error: 'too_large' } };
   const market = await getMarket(marketSlug);
   if (!market || !market.id || kycWebhookKey(market) !== providerKey) return { status: 404, body: { error: 'unknown_endpoint' } };
-  const { kyc } = providersFor(market, market.uiLanguages[0] ?? 'en');
+  const { kyc } = providersFor(market, marketLanguage(market));
   let verified;
   try {
     verified = await kyc.verifyWebhook({ rawBody, headers });

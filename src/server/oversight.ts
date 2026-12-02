@@ -3,6 +3,7 @@ import { internalChecks, INTERNAL_KINDS, providerChecks, PROVIDER_KINDS, recordF
 import { marketSource } from '@/modules/markets/source';
 import { paymentFor, providerContext } from '@/providers/registry';
 import { defaultDb } from './context';
+import { marketLanguage } from './links';
 
 /** Local hour + date in a timezone. */
 function localParts(now: Date, timeZone: string) {
@@ -29,7 +30,7 @@ export async function reconcileSweep(now = new Date()) {
     if (!provider.listSettled) continue;
     const range = { from: new Date(now.getTime() - 24 * 3_600_000), to: now };
     try {
-      const settled = await provider.listSettled(providerContext(m, 'en'), range);
+      const settled = await provider.listSettled(providerContext(m, marketLanguage(m)), range);
       findings += await recordFindings(db, m.id, PROVIDER_KINDS, await providerChecks(db, market, provider.key, settled, range), now);
     } catch (e) {
       console.error(JSON.stringify({ level: 'error', msg: 'reconcile.provider_failed', market: m.code, error: String(e) }));

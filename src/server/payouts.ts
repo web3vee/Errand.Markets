@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/money';
 import { payoutFor, providerContext } from '@/providers/registry';
 import { defaultDb, getMarketById } from './context';
 import { enqueue } from './jobs';
+import { marketLanguage, marketLink } from './links';
 
 type Market = MarketRecord & { id: string };
 
@@ -19,7 +20,7 @@ export async function payRunnerIfAutomated(runnerId: string | null, marketId: st
   const provider = payoutFor(market);
   if (provider.mode !== 'automated') return null;
   try {
-    const r = await payRunnerNow(defaultDb(), runnerId, { id: market.id, currency: market.currency.code }, provider, providerContext(market, market.uiLanguages[0] ?? 'en'));
+    const r = await payRunnerNow(defaultDb(), runnerId, { id: market.id, currency: market.currency.code }, provider, providerContext(market, marketLanguage(market)));
     if (r && (r.status === 'paid' || r.status === 'failed')) await notifyPayout(r.id, runnerId, market, r.status);
     return r;
   } catch (e) {
@@ -35,7 +36,7 @@ export async function notifyPayout(payoutId: string, runnerId: string, market: M
   if (!row || !market.id) return;
   const amount = formatMoney(row.amountMinor, market.currency, market.formatLocale);
   const ids = await notify(db, { userIds: [runnerId], marketId: market.id, type: outcome === 'paid' ? 'payout_paid' : 'payout_failed',
-    payload: { amount, last4: row.last4, url: `/en/${market.slug}/runner/earnings` } });
+    payload: { amount, last4: row.last4, url: marketLink(market.slug, '/runner/earnings') } });
   for (const id of ids) await enqueue('notifications/deliver', { deliveryId: id });
 }
 
