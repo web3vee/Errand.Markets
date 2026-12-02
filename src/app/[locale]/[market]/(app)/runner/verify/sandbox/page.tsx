@@ -1,7 +1,7 @@
-import { and, eq } from 'drizzle-orm';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { kycVerifications } from '../../../../../../../../db/schema';
+import { ownVerification } from '@/modules/kyc/service';
+import { sandboxDocTypesFor } from '@/providers/kyc/sandbox';
 import { providerMode } from '@/providers/registry';
 import { defaultDb, requireAccount } from '@/server/context';
 import { Notice } from '@/ui/forms/fields';
@@ -21,13 +21,10 @@ export default async function SandboxKyc({ params, searchParams }: { params: Pro
   const { account, market } = await requireAccount(locale, slug, `/${locale}/${slug}/runner/verify`);
   if (providerMode(market.code) !== 'sandbox') notFound();
   const v = (await searchParams).v ?? '';
-  const [row] = /^[0-9a-f-]{36}$/.test(v)
-    ? await defaultDb().select({ id: kycVerifications.id }).from(kycVerifications).where(and(eq(kycVerifications.id, v), eq(kycVerifications.userId, account.id)))
-    : [];
+  const row = /^[0-9a-f-]{36}$/.test(v) ? await ownVerification(defaultDb(), account.id, v) : null;
   if (!row) notFound();
   const t = await getTranslations();
-  // Document types the market's real provider would offer (Dojah NG: NIN; Sumsub VC: ID card / passport / licence).
-  const docTypes = market.providers.kyc === 'dojah' ? ['nin'] : ['national_id', 'passport', 'drivers_licence'];
+  const docTypes = sandboxDocTypesFor(market.providers.kyc);
   return (
     <Container className="max-w-[34rem] py-14">
       <h1 className="text-h1">{t('sandbox.kycTitle')}</h1>

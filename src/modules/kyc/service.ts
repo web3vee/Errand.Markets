@@ -199,3 +199,10 @@ export function redact(payload: unknown): unknown {
   };
   return walk(payload);
 }
+
+/** One of this user's own verifications (id + status), or null. */
+export async function ownVerification(db: Db, userId: string, verificationId: string) {
+  const [v] = await asSystem(db, 'kyc.ownVerification (owner filter)', (tx) => tx.select({ id: kycVerifications.id, status: kycVerifications.status }).from(kycVerifications)
+    .where(and(eq(kycVerifications.id, verificationId), eq(kycVerifications.userId, userId))));
+  return v ?? null;
+}

@@ -3,12 +3,10 @@
 import { randomUUID } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { kycVerifications } from '../../../../../../db/schema';
 import { parseMarketPhone } from '@/lib/phone';
 import { becomeRunner, updateRunnerProfile } from '@/modules/identity/service';
-import { KycError, startVerification } from '@/modules/kyc/service';
+import { KycError, ownVerification, startVerification } from '@/modules/kyc/service';
 import { SANDBOX_SIGNATURE_HEADER, SandboxKycPayload, signSandboxPayload } from '@/providers/kyc/sandbox';
 import { providerMode } from '@/providers/registry';
 import type { KycLaunch } from '@/providers/types';
@@ -84,8 +82,7 @@ export async function completeSandboxKyc(locale: string, marketSlug: string, _pr
   const t = await getTranslations({ locale });
   if (providerMode(market.code) !== 'sandbox' || process.env.VERCEL_ENV === 'production') return { error: t('common.error') };
   const verificationId = String(form.get('verificationId') ?? '');
-  const [v] = await defaultDb().select({ id: kycVerifications.id, status: kycVerifications.status }).from(kycVerifications)
-    .where(and(eq(kycVerifications.id, verificationId), eq(kycVerifications.userId, account.id)));
+  const v = await ownVerification(defaultDb(), account.id, verificationId);
   if (!v || !['created', 'submitted'].includes(v.status)) return { error: t('common.error') };
   const payload = SandboxKycPayload.safeParse({
     eventId: randomUUID(), verificationId, userId: account.id,

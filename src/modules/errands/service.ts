@@ -375,3 +375,10 @@ export async function feeScheduleFor(db: DbLike, marketId: string, scheduleId: s
   if (!row) throw new Error('fee schedule not found');
   return { ...toFeeSchedule(row), cancellationFeeMinor: row.cancellationFeeMinor };
 }
+
+/** Title, status and assigned Runner: header context for chats and support threads (caller has checked access to the thread). */
+export async function errandHeader(db: Db, errandId: string) {
+  const [row] = await asSystem(db, 'errands.header (title/status for an authorised thread)', (tx) =>
+    tx.select({ title: errands.title, status: errands.status, runnerId: errands.runnerId }).from(errands).where(eq(errands.id, errandId)));
+  return row ?? null;
+}

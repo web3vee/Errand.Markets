@@ -93,3 +93,12 @@ export async function listServiceAreas(db: Db, marketId: string) {
   return db.select({ id: serviceAreas.id, slug: serviceAreas.slug, nameKey: serviceAreas.nameKey })
     .from(serviceAreas).where(and(eq(serviceAreas.marketId, marketId), eq(serviceAreas.active, true))).orderBy(serviceAreas.sort);
 }
+
+/** Phone, account status and KYC status of a user, for support staff (caller has checked the support permission + scope). */
+export async function supportContactCard(db: Db, userId: string) {
+  return asSystem(db, 'identity.supportContactCard (support staff, scope checked)', async (tx) => {
+    const [u] = await tx.select({ phone: users.phoneE164, status: users.status }).from(users).where(eq(users.id, userId));
+    const [rp] = await tx.select({ kyc: runnerProfiles.kycStatus }).from(runnerProfiles).where(eq(runnerProfiles.userId, userId));
+    return { phone: u?.phone ?? null, status: u?.status ?? null, kycStatus: rp?.kyc ?? null };
+  });
+}

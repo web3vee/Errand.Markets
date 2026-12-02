@@ -61,3 +61,6 @@ export class SandboxKyc implements KycProvider {
     };
   }
 }
+
+/** Document types the market's real KYC provider would offer, so the sandbox form matches it (Dojah NG: NIN; Sumsub VC: ID card / passport / licence). */
+export const sandboxDocTypesFor = (realProviderKey: string) => (realProviderKey === 'dojah' ? ['nin'] : ['national_id', 'passport', 'drivers_licence']);

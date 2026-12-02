@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { eq } from 'drizzle-orm';
-import { errands } from '../../../../../../../db/schema';
+import { errandHeader } from '@/modules/errands/service';
 import { contactGuardFor, getThread, hasBlocked, participantNames, REPORT_REASONS } from '@/modules/messaging/service';
 import { chatPhase } from '@/modules/messaging/domain/quick-replies';
 import { markReadByKey } from '@/modules/notifications/service';
@@ -31,7 +30,7 @@ export default async function ThreadPage({ params, searchParams }: { params: Pro
   const c = thread.conversation;
   const otherId = c.customerId === account.id ? c.runnerId : c.customerId;
   const names = await participantNames(db, [c.customerId, c.runnerId]);
-  const [e] = await db.select({ title: errands.title, runnerId: errands.runnerId }).from(errands).where(eq(errands.id, c.errandId));
+  const e = await errandHeader(db, c.errandId);
   const iBlocked = await hasBlocked(db, account.id, otherId);
   const isParticipant = c.customerId === account.id || c.runnerId === account.id;
   const role = c.customerId === account.id ? 'customer' as const : c.runnerId === account.id ? 'runner' as const : null;

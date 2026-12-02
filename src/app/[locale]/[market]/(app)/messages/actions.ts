@@ -2,9 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { eq } from 'drizzle-orm';
-import { conversations } from '../../../../../../db/schema';
-import { blockUser, MessagingError, previewText, REPORT_REASONS, reportUser, sendMessage, unblockUser } from '@/modules/messaging/service';
+import { blockUser, MessagingError, otherParticipant, previewText, REPORT_REASONS, reportUser, sendMessage, unblockUser } from '@/modules/messaging/service';
 import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireAccount } from '@/server/context';
 import { onMessage } from '@/server/workflows';
@@ -32,15 +30,9 @@ export async function sendMessageAction(locale: string, marketSlug: string, conv
   return { sentAt: Date.now(), message: { ...r.message, createdAt: r.message.createdAt.toISOString() } };
 }
 
-async function otherParty(conversationId: string, me: string) {
-  const [c] = await defaultDb().select().from(conversations).where(eq(conversations.id, conversationId));
-  if (!c || (c.customerId !== me && c.runnerId !== me)) return null;
-  return { other: c.customerId === me ? c.runnerId : c.customerId, marketId: c.marketId };
-}
-
 export async function blockAction(locale: string, marketSlug: string, conversationId: string, undo: boolean) {
   const { account } = await requireAccount(locale, marketSlug, `/${locale}/${marketSlug}/messages/${conversationId}`);
-  const p = await otherParty(conversationId, account.id);
+  const p = await otherParticipant(defaultDb(), conversationId, account.id);
   if (p) await (undo ? unblockUser(defaultDb(), account.id, p.other) : blockUser(defaultDb(), account.id, p.other));
   redirect(`/${locale}/${marketSlug}/messages/${conversationId}`);
 }
@@ -49,7 +41,7 @@ export async function reportAction(locale: string, marketSlug: string, conversat
   const { account } = await requireAccount(locale, marketSlug, `/${locale}/${marketSlug}/messages/${conversationId}`);
   const reason = String(form.get('reason') ?? '');
   const details = String(form.get('details') ?? '').trim().slice(0, 1000) || null;
-  const p = await otherParty(conversationId, account.id);
+  const p = await otherParticipant(defaultDb(), conversationId, account.id);
   if (p && (REPORT_REASONS as readonly string[]).includes(reason)) {
     const limit = await hitRateLimit(defaultDb(), `report:${account.id}`, 10, 3600);
     if (limit.allowed) await reportUser(defaultDb(), { reporterId: account.id, marketId: p.marketId, subjectType: 'user', subjectId: p.other, reasonCode: reason as never, details });

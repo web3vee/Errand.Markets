@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { eq } from 'drizzle-orm';
-import { errands } from '../../../../../../../db/schema';
+import { errandHeader } from '@/modules/errands/service';
 import { participantNames } from '@/modules/messaging/service';
 import { getSupportThread } from '@/modules/messaging/support';
 import { markReadByKey } from '@/modules/notifications/service';
@@ -28,7 +27,7 @@ export default async function SupportThreadPage({ params }: { params: Promise<{ 
   await markReadByKey(db, session.claims, `support:${id}`);
   const t = await getTranslations();
   const names = await participantNames(db, [...new Set(th.messages.map((m) => m.senderId))]);
-  const [e] = th.thread.errandId ? await db.select({ title: errands.title }).from(errands).where(eq(errands.id, th.thread.errandId)) : [];
+  const e = th.thread.errandId ? await errandHeader(db, th.thread.errandId) : null;
   return (
     <Container className="max-w-[40rem] py-8">
       <Link href={`/${locale}/${slug}/support`} className="inline-flex min-h-11 items-center text-small underline">{t('support.title')}</Link>

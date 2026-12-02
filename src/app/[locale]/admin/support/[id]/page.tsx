@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { eq } from 'drizzle-orm';
-import { errands, runnerProfiles, users } from '../../../../../../db/schema';
+import { errandHeader } from '@/modules/errands/service';
+import { supportContactCard } from '@/modules/identity/service';
 import { participantNames } from '@/modules/messaging/service';
 import { getSupportThread } from '@/modules/messaging/support';
 import { markReadByKey } from '@/modules/notifications/service';
@@ -33,9 +33,8 @@ export default async function StaffThread({ params }: { params: Promise<{ locale
   const market = await getMarketById(c.marketId);
   const names = await participantNames(db, [...new Set([c.userId, ...(c.assignedTo ? [c.assignedTo] : []), ...th.messages.map((m) => m.senderId)])]);
   // Context for the agent: who they are and what the errand is (admin read; scope already enforced above).
-  const [u] = await db.select({ phone: users.phoneE164, status: users.status }).from(users).where(eq(users.id, c.userId));
-  const [rp] = await db.select({ kyc: runnerProfiles.kycStatus }).from(runnerProfiles).where(eq(runnerProfiles.userId, c.userId));
-  const [e] = c.errandId ? await db.select({ title: errands.title, status: errands.status }).from(errands).where(eq(errands.id, c.errandId)) : [];
+  const card = await supportContactCard(db, c.userId);
+  const e = c.errandId ? await errandHeader(db, c.errandId) : null;
   const dt = 'text-micro uppercase tracking-wide text-ink-3';
   return (
     <Container className="max-w-[44rem] py-8">
@@ -47,8 +46,8 @@ export default async function StaffThread({ params }: { params: Promise<{ locale
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-small sm:grid-cols-3" data-testid="support-context">
         <div><dt className={dt}>{t('adminSupport.topic')}</dt><dd>{t(`support.topics.${c.topic}`)}</dd></div>
         <div><dt className={dt}>{t('adminSupport.market')}</dt><dd>{market ? t(market.nameKey) : ''}</dd></div>
-        <div><dt className={dt}>{t('adminSupport.phone')}</dt><dd className="tabular-nums">{u?.phone}</dd></div>
-        <div><dt className={dt}>{t('adminSupport.role')}</dt><dd>{rp ? t('adminSupport.runnerKyc', { status: rp.kyc }) : t('chat.roleCustomer')}</dd></div>
+        <div><dt className={dt}>{t('adminSupport.phone')}</dt><dd className="tabular-nums">{card.phone}</dd></div>
+        <div><dt className={dt}>{t('adminSupport.role')}</dt><dd>{card.kycStatus !== null ? t('adminSupport.runnerKyc', { status: card.kycStatus }) : t('chat.roleCustomer')}</dd></div>
         {e ? <div className="col-span-2"><dt className={dt}>{t('adminSupport.errand')}</dt><dd>{e.title} · {t(`errandStatus.${e.status}` as never)}</dd></div> : null}
         <div><dt className={dt}>{t('adminSupport.assigned')}</dt><dd>{c.assignedTo ? (c.assignedTo === account.id ? t('adminSupport.you') : names.get(c.assignedTo)) : t('adminSupport.unassigned')}</dd></div>
       </dl>

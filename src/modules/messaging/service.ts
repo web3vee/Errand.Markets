@@ -217,3 +217,10 @@ export async function hasBlocked(db: Db, blockerId: string, blockedId: string) {
 export async function listErrandConversations(db: Db, claims: JwtClaims, errandId: string) {
   return (await listConversations(db, claims)).filter((c) => c.errandId === errandId);
 }
+
+/** The other participant of a conversation `me` is in (null if `me` isn't in it). */
+export async function otherParticipant(db: Db, conversationId: string, me: string) {
+  const [c] = await asSystem(db, 'messaging.otherParticipant (participant filter)', (tx) => tx.select().from(conversations).where(eq(conversations.id, conversationId)));
+  if (!c || (c.customerId !== me && c.runnerId !== me)) return null;
+  return { other: c.customerId === me ? c.runnerId : c.customerId, marketId: c.marketId };
+}
