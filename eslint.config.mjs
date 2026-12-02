@@ -8,6 +8,7 @@ const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta
  * Architecture boundaries (docs/architecture/01 §2):
  *  - src/modules/** (business logic) must not import concrete providers, Next.js, or the app/server layers.
  *  - src/modules/*\/domain/** is pure: no database either.
+ *  - src/app/** (pages, actions, routes) reaches data only through module services.
  */
 const moduleBoundary = {
   patterns: [
@@ -25,6 +26,15 @@ const config = [
     files: ['src/modules/*/domain/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [...moduleBoundary.patterns, { group: ['**/db/*', 'drizzle-orm', 'drizzle-orm/*', 'postgres'], message: 'Domain code is pure: no database access.' }] }],
+    },
+  },
+  {
+    // Pages, actions and route handlers go through module services for data (types are fine).
+    files: ['src/app/**/*.ts', 'src/app/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [
+        { group: ['**/db/schema', '**/db/schema/*', 'drizzle-orm', 'drizzle-orm/*'], allowTypeImports: true, message: 'Read and write data through a module service (src/modules/*), not tables.' },
+      ] }],
     },
   },
   { files: ['tests/**/*.ts'], rules: { '@typescript-eslint/no-explicit-any': 'off', 'import/no-anonymous-default-export': 'off' } },
