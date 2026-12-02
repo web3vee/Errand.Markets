@@ -9,6 +9,7 @@ import { emptyLocation, LocationFields, type AreaOption, type LocationValue } fr
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { submitWithoutReset } from '@/ui/forms/submit-without-reset';
 import { parseAmountToMinor } from '@/modules/errands/domain/amount';
+import { itemEstimateTotal } from '@/modules/errands/domain/posting-rules';
 import { deserializeFees, PriceSummary, rateLabel, type SerializedFees } from '@/ui/pricing/price-summary';
 import type { RoundingMode } from '@/modules/pricing/domain/quote';
 import type { PostState } from './actions';
@@ -45,7 +46,7 @@ export function PostErrandForm(p: Props) {
 
   const priceMinor = parseAmountToMinor(priceInput, p.minorUnit, p.formatLocale) ?? 0n;
   const itemsMinor = requiresPurchase
-    ? items.reduce((s, i) => s + (parseAmountToMinor(i.price, p.minorUnit, p.formatLocale) ?? 0n) * BigInt(i.qty), 0n) : 0n;
+    ? itemEstimateTotal(items.map((i) => ({ estUnitPriceMinor: parseAmountToMinor(i.price, p.minorUnit, p.formatLocale) ?? 0n, qty: i.qty }))) : 0n;
   const fees = deserializeFees(p.fees);
 
   const toStop = (kind: string, v: LocationValue) => ({

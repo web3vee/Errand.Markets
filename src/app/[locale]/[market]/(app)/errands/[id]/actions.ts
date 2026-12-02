@@ -2,10 +2,9 @@
 
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { parseAmountToMinor } from '@/modules/errands/domain/amount';
 import { editPrice, ErrandError } from '@/modules/errands/service';
 import { defaultDb, requireAccount } from '@/server/context';
-import { money } from '@/server/format';
+import { money, parseMoney } from '@/server/format';
 import { publishErrandDraft } from '@/server/errand-steps';
 
 export type SimpleState = { error?: string; ok?: string } | null;
@@ -13,7 +12,7 @@ export type SimpleState = { error?: string; ok?: string } | null;
 export async function editPriceAction(locale: string, marketSlug: string, errandId: string, _prev: SimpleState, form: FormData): Promise<SimpleState> {
   const { account, market } = await requireAccount(locale, marketSlug, `/${locale}/${marketSlug}/errands/${errandId}`);
   const t = await getTranslations({ locale });
-  const price = parseAmountToMinor(String(form.get('price') ?? ''), market.currency.minorUnit, market.formatLocale);
+  const price = parseMoney(market, String(form.get('price') ?? ''));
   const version = Number(form.get('version'));
   if (price === null || !Number.isInteger(version)) return { error: t('post.errors.amount') };
   try {

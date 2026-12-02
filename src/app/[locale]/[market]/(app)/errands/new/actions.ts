@@ -6,11 +6,11 @@ import { z } from 'zod';
 import { formatMoney } from '@/lib/money';
 import { parseMarketPhone } from '@/lib/phone';
 import { zonedLocalToUtc } from '@/lib/time';
-import { parseAmountToMinor } from '@/modules/errands/domain/amount';
 import { ErrandError, type StopInput } from '@/modules/errands/service';
 import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireAccount } from '@/server/context';
 import { postErrand } from '@/server/errand-steps';
+import { parseMoney } from '@/server/format';
 
 export type PostState = { error?: string; field?: string } | null;
 
@@ -52,11 +52,11 @@ export async function postErrandAction(locale: string, marketSlug: string, _prev
   const limit = await hitRateLimit(defaultDb(), `post:${account.id}`, 20, 3600);
   if (!limit.allowed) return { error: t('auth.errors.rate_limited', { minutes: Math.ceil(limit.retryAfterSeconds / 60) }) };
 
-  const priceMinor = parseAmountToMinor(p.price, market.currency.minorUnit, market.formatLocale);
+  const priceMinor = parseMoney(market, p.price);
   if (priceMinor === null) return { error: t('post.errors.amount'), field: 'price' };
   const items = [];
   for (const i of p.requiresPurchase ? p.items : []) {
-    const unit = parseAmountToMinor(i.price, market.currency.minorUnit, market.formatLocale);
+    const unit = parseMoney(market, i.price);
     if (unit === null) return { error: t('post.errors.amount'), field: 'items' };
     items.push({ name: i.name, qty: i.qty, estUnitPriceMinor: unit });
   }

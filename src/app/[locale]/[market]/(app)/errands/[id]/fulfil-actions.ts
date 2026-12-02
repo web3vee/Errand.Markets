@@ -2,13 +2,13 @@
 
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { parseAmountToMinor } from '@/modules/errands/domain/amount';
 import { ErrandError } from '@/modules/errands/service';
 import { PaymentError } from '@/modules/payments/service';
 import { requireAccount } from '@/server/context';
 import {
   cancelErrandStep, completeErrandStep, confirmErrandStep, declineTopupStep, raiseDisputeStep, rateErrandStep, requestTopupStep, startErrandStep, withdrawErrandStep,
 } from '@/server/errand-steps';
+import { parseMoney } from '@/server/format';
 import { startCheckout, startTopupCheckout } from '@/server/payments';
 
 /**
@@ -59,7 +59,7 @@ export async function completeAction(locale: string, slug: string, id: string, _
   const t = await getTranslations({ locale });
   const ids = (k: string) => form.getAll(k).map(String).filter((v) => /^[0-9a-f-]{36}$/.test(v)).slice(0, 6);
   const spentRaw = String(form.get('spent') ?? '').trim();
-  const spent = spentRaw ? parseAmountToMinor(spentRaw, market.currency.minorUnit, market.formatLocale) : null;
+  const spent = spentRaw ? parseMoney(market, spentRaw) : null;
   if (spentRaw && spent === null) return { error: t('post.errors.amount') };
   try {
     await completeErrandStep(account.id, id, { proofMediaIds: ids('proof'), receiptMediaIds: ids('receipt'), itemActualMinor: spent });
@@ -113,7 +113,7 @@ export async function rateAction(locale: string, slug: string, id: string, form:
 // ── Item top-ups (Q17/Q18) ───────────────────────────────────────────────────
 export async function requestTopupAction(locale: string, slug: string, id: string, form: FormData) {
   const { account, market } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
-  const amount = parseAmountToMinor(String(form.get('amount') ?? ''), market.currency.minorUnit, market.formatLocale);
+  const amount = parseMoney(market, String(form.get('amount') ?? ''));
   let q = '?f=topup_requested';
   try {
     if (amount === null) throw new PaymentError('invalid_amount');
