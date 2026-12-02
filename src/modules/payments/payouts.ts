@@ -16,7 +16,8 @@ import { errands, payoutAccounts, payoutBatches, payoutItems, payouts, users } f
 import { decryptField, encryptField } from '@/lib/field-crypto';
 import { uuidv7 } from '@/lib/ids';
 import type { BatchItem, ObjectStore, PayoutProvider, ProviderContext } from '@/providers/types';
-import { recordEvent } from '../errands/service';
+import { assertTransition } from '../errands/domain/state-machine';
+import { recordEvent } from '../errands/transition';
 import { payoutFailed, payoutInitiated, payoutReversed, payoutSettled, type PayoutSource } from './domain/postings';
 import { balanceOf, post } from './ledger';
 
@@ -123,6 +124,7 @@ export async function applyPayoutOutcome(tx: Tx, input: { payoutId: string; outc
     // Confirmed errands covered by this payout are now fully paid out.
     const items = await tx.select({ errandId: payoutItems.errandId }).from(payoutItems).where(eq(payoutItems.payoutId, p.id));
     if (items.length) {
+      assertTransition('confirmed', 'paid_out'); // bulk update below, filtered on status = 'confirmed'
       const done = await tx.update(errands).set({ status: 'paid_out', version: sql`${errands.version} + 1` })
         .where(and(inArray(errands.id, items.map((i) => i.errandId)), eq(errands.status, 'confirmed'))).returning({ id: errands.id });
       for (const d of done) await recordEvent(tx, d.id, 'confirmed', 'paid_out', 'paid_out', 'provider', null, { payoutId: p.id });

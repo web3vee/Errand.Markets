@@ -13,7 +13,7 @@ import { errands, marketFeeSchedules, markets, paymentIntents, providerWebhookEv
 import { uuidv7 } from '@/lib/ids';
 import type { Money, PaymentEvent, PaymentProvider, ProviderContext, WebhookResult } from '@/providers/types';
 import { quote, type RoundingMode } from '../pricing/domain/quote';
-import { recordEvent } from '../errands/service';
+import { moveErrand, recordEvent } from '../errands/transition';
 import { cancellationSettled, escrowFunded, escrowReleased, freezeQuote, fullRefundInitiated, providerFee, refundSettled, thawQuote } from './domain/postings';
 import { balanceOf, post } from './ledger';
 import { applyPayoutOutcome } from './payouts';
@@ -94,7 +94,7 @@ export async function applyPaymentSucceeded(tx: Tx, ev: { intentId: string; prov
       errandId: intent.errandId, paymentIntentId: intent.id, legs: providerFee({ provider: intent.provider, amountMinor: ev.fee.amountMinor }) });
   }
   if (e && e.status === 'offer_accepted' && matches) {
-    await tx.update(errands).set({ status: 'funded', fundedAt: now, version: e.version + 1 }).where(eq(errands.id, e.id));
+    await moveErrand(tx, e, 'funded', { fundedAt: now });
     await recordEvent(tx, e.id, 'offer_accepted', 'funded', 'payment_confirmed', 'provider', null, { provider: intent.provider, intentId: intent.id });
     return { funded: { errandId: e.id, marketId: e.marketId, customerId: e.customerId, runnerId: e.runnerId, title: e.title }, refundIds: [] };
   }
@@ -368,7 +368,7 @@ async function settleRefund(tx: Tx, refundId: string, now: Date) {
   if (e?.status === 'cancelled' || e?.status === 'expired') {
     const open = await tx.select({ id: refunds.id }).from(refunds).where(and(eq(refunds.errandId, e.id), inArray(refunds.status, ['requested', 'pending', 'manual_required', 'failed'])));
     if (!open.length) {
-      await tx.update(errands).set({ status: 'refunded', version: e.version + 1 }).where(eq(errands.id, e.id));
+      await moveErrand(tx, e, 'refunded');
       await recordEvent(tx, e.id, e.status, 'refunded', 'refund_settled', 'provider', null, { refundId: r.id });
     }
   }

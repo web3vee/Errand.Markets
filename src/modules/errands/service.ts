@@ -8,7 +8,9 @@ import { attachErrandMedia } from '../media/service';
 import { areaContaining, isValidLatLng, pointInGeometry, type AreaGeometry } from './domain/geo';
 import { screenText } from './domain/screening';
 import { findContactDetails } from '../messaging/domain/contact-guard';
-import { ACTIVE_RUNNER_STATUSES, checkAccept, type ErrandStatus } from './domain/state-machine';
+import { ACTIVE_RUNNER_STATUSES, assertTransition, checkAccept } from './domain/state-machine';
+import { checkPrice, itemEstimateTotal, windowEndValid } from './domain/posting-rules';
+import { moveErrand, recordEvent } from './transition';
 
 export class ErrandError extends Error {
   constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
@@ -46,11 +48,10 @@ export async function createErrand(db: Db, input: CreateErrandInput, now = new D
     if (input.requiresPurchase && !cat.purchaseAllowed) throw new ErrandError('purchase_not_allowed');
     const { fees } = await marketplaceConfig(tx, input.marketId);
 
-    if (input.priceMinor <= 0n) throw new ErrandError('price_required');
-    if (fees.minErrandPriceMinor !== null && input.priceMinor < fees.minErrandPriceMinor) throw new ErrandError('price_below_minimum', { min: fees.minErrandPriceMinor });
+    assertPrice(input.priceMinor, fees.minErrandPriceMinor);
     const items = input.requiresPurchase ? input.items : [];
     if (input.requiresPurchase && items.length === 0) throw new ErrandError('items_required');
-    const itemEstimate = items.reduce((s, i) => s + i.estUnitPriceMinor * BigInt(i.qty), 0n);
+    const itemEstimate = itemEstimateTotal(items);
     if (fees.maxItemCostMinor !== null && itemEstimate > fees.maxItemCostMinor) throw new ErrandError('items_over_cap', { max: fees.maxItemCostMinor });
     if (!input.stops.some((s) => s.kind === 'dropoff')) throw new ErrandError('dropoff_required');
     // Q10: Runners see the title, details and item names before they're hired, so no contact details there.
@@ -60,10 +61,7 @@ export async function createErrand(db: Db, input: CreateErrandInput, now = new D
       const kinds = findContactDetails(text, mk!.region);
       if (kinds.length) throw new ErrandError('contact_details', { field, kinds });
     }
-    if (input.windowKind === 'by_time') {
-      const w = input.windowEnd?.getTime() ?? 0;
-      if (w < now.getTime() + 15 * 60_000 || w > now.getTime() + 30 * 86_400_000) throw new ErrandError('invalid_window');
-    }
+    if (input.windowKind === 'by_time' && !windowEndValid(input.windowEnd, now)) throw new ErrandError('invalid_window');
 
     const areas = await tx.select().from(serviceAreas).where(and(eq(serviceAreas.marketId, input.marketId), eq(serviceAreas.active, true)));
     const errandId = uuidv7();
@@ -131,7 +129,7 @@ async function publishInTx(tx: Tx, errandId: string, actorId: string, now: Date,
   const { fees } = await marketplaceConfig(tx, e.marketId);
   const byExpiry = new Date(now.getTime() + fees.errandDefaultExpiryHours * 3_600_000);
   const expiresAt = e.windowEnd && e.windowEnd < byExpiry ? e.windowEnd : byExpiry;
-  await tx.update(errands).set({ status: 'open', publishedAt: now, expiresAt, feeScheduleId: fees.id, version: sql`${errands.version} + 1` }).where(eq(errands.id, errandId));
+  await moveErrand(tx, e, 'open', { publishedAt: now, expiresAt, feeScheduleId: fees.id });
   await recordEvent(tx, errandId, 'draft', 'open', 'published', 'customer', actorId);
   return { errandId, status: 'open', heldForReview: false };
 }
@@ -141,9 +139,9 @@ async function currencyOf(tx: Tx, marketId: string) {
   return r[0]!.currency_code;
 }
 
-export async function recordEvent(tx: Tx, errandId: string, from: ErrandStatus | null, to: ErrandStatus, name: string,
-  actorType: 'customer' | 'runner' | 'admin' | 'system' | 'provider', actorId: string | null, data: Record<string, unknown> = {}) {
-  await tx.insert(errandEvents).values({ errandId, fromStatus: from, toStatus: to, event: name, actorType, actorId, data });
+function assertPrice(priceMinor: bigint, minErrandPriceMinor: bigint | null) {
+  const check = checkPrice(priceMinor, minErrandPriceMinor);
+  if (!check.ok) throw new ErrandError(check.reason, check.reason === 'price_below_minimum' ? { min: check.min } : undefined);
 }
 
 /** Customer raises/lowers the price while nobody has accepted (optimistic version check). */
@@ -155,8 +153,7 @@ export async function editPrice(db: Db, customerId: string, errandId: string, pr
     if (await holdsPayment(tx, e.id)) throw new ErrandError('price_locked'); // reopened after payment: the paid price stands
     if (e.version !== expectedVersion) throw new ErrandError('stale');
     const { fees } = await marketplaceConfig(tx, e.marketId);
-    if (priceMinor <= 0n) throw new ErrandError('price_required');
-    if (fees.minErrandPriceMinor !== null && priceMinor < fees.minErrandPriceMinor) throw new ErrandError('price_below_minimum', { min: fees.minErrandPriceMinor });
+    assertPrice(priceMinor, fees.minErrandPriceMinor);
     await tx.update(errands).set({ priceMinor, version: e.version + 1 }).where(eq(errands.id, errandId));
     await recordEvent(tx, errandId, e.status, e.status, 'price_changed', 'customer', customerId, { from: e.priceMinor.toString(), to: priceMinor.toString() });
     return { version: e.version + 1 };
@@ -186,12 +183,12 @@ export async function acceptErrand(db: Db, runnerId: string, errandId: string, e
 
     const offerId = uuidv7();
     await tx.insert(offers).values({ id: offerId, marketId: e.marketId, errandId, runnerId, kind: 'accept_price', amountMinor: e.priceMinor, currency: e.currency, status: 'accepted' });
-    await tx.update(errands).set({ status: 'offer_accepted', runnerId, acceptedOfferId: offerId, acceptedAt: now, version: e.version + 1 }).where(eq(errands.id, errandId));
+    await moveErrand(tx, e, 'offer_accepted', { runnerId, acceptedOfferId: offerId, acceptedAt: now });
     await recordEvent(tx, errandId, 'open', 'offer_accepted', 'runner_accepted', 'runner', runnerId, { price: e.priceMinor.toString() });
     // Reopened after its first Runner backed out (Q6): the customer has already paid, so it's funded straight away.
     const prepaid = await holdsPayment(tx, errandId);
     if (prepaid) {
-      await tx.update(errands).set({ status: 'funded', fundedAt: now, version: e.version + 2 }).where(eq(errands.id, errandId));
+      await moveErrand(tx, { id: e.id, status: 'offer_accepted', version: e.version + 1 }, 'funded', { fundedAt: now });
       await recordEvent(tx, errandId, 'offer_accepted', 'funded', 'payment_confirmed', 'system', null, { reason: 'already_paid' });
     }
     // Threads with other Runners become read-only; make sure the chosen Runner has one.
@@ -217,6 +214,7 @@ export async function isBlockedEitherWay(tx: DbLike, a: string, b: string) {
 
 // ── Expiry (Inngest cron + backstop route) ───────────────────────────────────
 export async function expireDueErrands(db: Db, now = new Date()) {
+  assertTransition('open', 'expired'); // bulk update below, filtered on status = 'open'
   return asSystem(db, 'errands.expire sweeper', async (tx) => {
     const due = await tx.update(errands).set({ status: 'expired', version: sql`${errands.version} + 1` })
       .where(and(eq(errands.status, 'open'), lte(errands.expiresAt, now)))
@@ -236,7 +234,7 @@ export async function reviewHeldErrand(db: Db, input: { adminId: string; adminSc
     if (!e || e.reviewState !== 'pending_review') throw new ErrandError('not_found');
     if (input.adminScope !== 'all' && !input.adminScope.includes(e.marketId)) throw new ErrandError('out_of_scope');
     if (input.decision === 'reject') {
-      await tx.update(errands).set({ reviewState: 'rejected', reviewNote: input.note, status: 'cancelled', cancelledAt: now, cancelledBy: input.adminId, cancelReasonCode: 'prohibited' }).where(eq(errands.id, e.id));
+      await moveErrand(tx, e, 'cancelled', { reviewState: 'rejected', reviewNote: input.note, cancelledAt: now, cancelledBy: input.adminId, cancelReasonCode: 'prohibited' }, { bumpVersion: false });
       await recordEvent(tx, e.id, 'draft', 'cancelled', 'review_rejected', 'admin', input.adminId, { note: input.note });
     } else {
       await tx.update(errands).set({ reviewState: 'cleared' }).where(eq(errands.id, e.id));

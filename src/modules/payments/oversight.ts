@@ -6,7 +6,7 @@ import { asSystem, type Db, type Tx } from '../../../db/client';
 import { chargebacks, disputes, errands, paymentIntents, payouts, reconciliationIssues, refunds } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import type { Money } from '@/providers/types';
-import { recordEvent } from '../errands/service';
+import { moveErrand, recordEvent } from '../errands/transition';
 import { DISPUTABLE_STATUSES } from '../errands/domain/fulfilment';
 import { balanceOf, post, trialBalance } from './ledger';
 import type { Leg } from './domain/postings';
@@ -32,7 +32,7 @@ export async function openChargeback(tx: Tx, ev: { chargebackRef: string; paymen
   const [e] = await tx.select().from(errands).where(eq(errands.id, intent.errandId)).for('update');
   if (e && DISPUTABLE_STATUSES.includes(e.status)) {
     await tx.insert(disputes).values({ id: uuidv7(), marketId: e.marketId, errandId: e.id, raisedBy: e.customerId, raisedRole: 'customer', fromStatus: e.status, reasonCode: 'chargeback', details: null });
-    await tx.update(errands).set({ status: 'disputed', autoReleaseAt: null, version: e.version + 1 }).where(eq(errands.id, e.id));
+    await moveErrand(tx, e, 'disputed', { autoReleaseAt: null });
     await recordEvent(tx, e.id, e.status, 'disputed', 'chargeback_opened', 'provider', null, { chargebackId: id });
   } else if (e) {
     await recordEvent(tx, e.id, e.status, e.status, 'chargeback_opened', 'provider', null, { chargebackId: id });
@@ -77,7 +77,7 @@ export async function resolveChargeback(db: Db, input: { adminId: string; scope:
       if (e?.status === 'disputed') {
         await tx.update(disputes).set({ status: 'resolved', outcome: 'refund_customer', resolvedBy: input.adminId, resolvedAt: now, resolutionNote: 'chargeback lost' })
           .where(and(eq(disputes.errandId, e.id), eq(disputes.status, 'open')));
-        await tx.update(errands).set({ status: 'refunded', version: e.version + 1 }).where(eq(errands.id, e.id));
+        await moveErrand(tx, e, 'refunded');
         await recordEvent(tx, e.id, 'disputed', 'refunded', 'chargeback_lost', 'admin', input.adminId, { chargebackId: cb.id });
       }
     }

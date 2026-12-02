@@ -13,6 +13,14 @@ export const DISPUTE_REASONS = ['not_done', 'wrong_items', 'damaged', 'receipt_m
 export type DisputeReason = (typeof DISPUTE_REASONS)[number];
 export const CANCELLABLE_BY_CUSTOMER: ErrandStatus[] = ['draft', 'open', 'offer_accepted'];
 
+/**
+ * The customer has paid and the Runner can't yet have spent anything on their behalf: funded, or in
+ * progress on an errand with no purchase. Cancelling or backing out here settles money (Q5/Q6);
+ * once a Runner has started a SHOPPING errand they may have bought items, so it goes to a dispute instead.
+ */
+export const paidAndUnspent = (e: { status: ErrandStatus; requiresPurchase: boolean }) =>
+  e.status === 'funded' || (e.status === 'in_progress' && !e.requiresPurchase);
+
 export function partyOf(errand: { customerId: string; runnerId: string | null }, userId: string): Party | null {
   if (errand.customerId === userId) return 'customer';
   if (errand.runnerId === userId) return 'runner';

@@ -23,6 +23,14 @@ export const TRANSITIONS: readonly (readonly [ErrandStatus, ErrandStatus])[] = [
 
 export const canTransition = (from: ErrandStatus, to: ErrandStatus) => TRANSITIONS.some(([f, t]) => f === from && t === to);
 
+/** A status change outside TRANSITIONS: always a bug in the caller (the DB trigger would reject it too). */
+export class IllegalTransitionError extends Error {
+  constructor(public readonly from: ErrandStatus, public readonly to: ErrandStatus) { super(`illegal errand transition ${from} → ${to}`); }
+}
+export function assertTransition(from: ErrandStatus, to: ErrandStatus): void {
+  if (!canTransition(from, to)) throw new IllegalTransitionError(from, to);
+}
+
 /** Statuses in which a Runner is "busy" with the errand (counts toward max concurrent errands). */
 export const ACTIVE_RUNNER_STATUSES: ErrandStatus[] = ['offer_accepted', 'funded', 'in_progress', 'completed_pending_confirmation', 'disputed'];
 /** Statuses where the assigned Runner may see exact locations and contact numbers (after payment). */
