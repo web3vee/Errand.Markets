@@ -1,3 +1,4 @@
+import { localized } from '@/lib/localized-text';
 import Link from 'next/link';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { participantNames } from '@/modules/messaging/service';
@@ -61,7 +62,7 @@ export default async function Reports({ params, searchParams }: { params: Promis
                     {r.source === 'system' ? t('adminReports.automatic') : t('adminReports.reportedBy', { name: names.get(r.reporterId!) ?? '—' })}
                     {r.openOnSubject > 1 ? <> · <span className="font-medium text-danger">{t('adminReports.openOnPerson', { count: r.openOnSubject })}</span></> : null}
                   </span>
-                  <span className="text-ink-3">{m ? t(m.nameKey) : ''} · <span className="tabular-nums">{format.dateTime(r.createdAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m?.timezone })}</span></span>
+                  <span className="text-ink-3">{m ? localized(m.name, locale) : ''} · <span className="tabular-nums">{format.dateTime(r.createdAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m?.timezone })}</span></span>
                 </Link>
               </li>
             );

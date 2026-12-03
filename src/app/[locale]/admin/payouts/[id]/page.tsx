@@ -10,6 +10,7 @@ import { Notice } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { Badge } from '@/ui/primitives/badge';
 import { Container } from '@/ui/primitives/container';
+import { localized } from '@/lib/localized-text';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -70,7 +71,7 @@ export default async function BatchPage({ params, searchParams }: { params: Prom
         <h1 className="text-h1">{t('adminPayouts.batchTitle')}</h1>
         <Badge tone="accent" data-testid="batch-status" data-status={b.status}>{t(`adminPayouts.statuses.${b.status}`)}</Badge>
       </div>
-      <p className="mt-2 text-body tabular-nums">{money(m, b.totalMinor)} · {t('adminPayouts.lines', { count: b.itemCount })} · {t(m.nameKey)} · {format.dateTime(b.createdAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m.timezone })}</p>
+      <p className="mt-2 text-body tabular-nums">{money(m, b.totalMinor)} · {t('adminPayouts.lines', { count: b.itemCount })} · {localized(m.name, locale)} · {format.dateTime(b.createdAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m.timezone })}</p>
       <div className="mt-4 flex flex-col gap-3">
         {sp.created ? <Notice tone="success">{t('adminPayouts.created')}</Notice> : null}
         {sp.done ? <Notice tone="success">{t('adminPayouts.done')}</Notice> : null}

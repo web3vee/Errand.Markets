@@ -6,29 +6,30 @@ import { becomeRunner, getAccount, updateRunnerProfile } from '@/modules/identit
 import { decideVerification, ingestKycWebhook, KycError, listReviews, startVerification } from '@/modules/kyc/service';
 import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { SANDBOX_SIGNATURE_HEADER, SandboxKyc, signSandboxPayload } from '@/providers/kyc/sandbox';
+import { ALL_MARKET_CODES, marketConfig, otherMarketCode } from '../fixtures/markets';
 import { areas, db, makeAdmin, makeUser, market } from './helpers';
 
 const SECRET = 'test-sandbox-secret';
 const kyc = new SandboxKyc({ secret: SECRET, launchUrl: (id) => `/en/x/runner/verify/sandbox?v=${id}` });
 
-async function runnerWithProfile(code: 'NG' | 'VC', name = 'Ada Obi') {
+async function runnerWithProfile(code: string, name = 'Ada Obi') {
   const u = await makeUser(code, name);
   await becomeRunner(db(), u.id);
   await updateRunnerProfile(db(), u.claims, { bio: null, vehicle: 'motorbike', emergencyContactName: null, emergencyContactPhone: null, serviceAreaIds: [(await areas(code))[0]!.id] });
   return u;
 }
 
-async function start(code: 'NG' | 'VC', u: { id: string; phone: string }) {
+async function start(code: string, u: { id: string; phone: string }) {
   const m = await market(code);
   const ctx = { market: { id: m.id, code, currency: m.currencyCode, minorUnit: m.currencyMinorUnit, timezone: m.timezone, locale: 'en' }, mode: 'sandbox' as const };
   return startVerification(db(), { kyc, ctx, market: { id: m.id, code, kycAutoApprove: m.kycAutoApprove } }, { userId: u.id, phoneE164: u.phone, locale: 'en', returnUrl: '/' });
 }
 
-async function deliver(code: 'NG' | 'VC', p: { verificationId: string; userId: string; outcome?: string; dob?: string; idNumber?: string; name?: string; eventId?: string }) {
+async function deliver(code: string, p: { verificationId: string; userId: string; outcome?: string; dob?: string; idNumber?: string; name?: string; eventId?: string; docType?: string }) {
   const m = await market(code);
   const raw = JSON.stringify({
     eventId: p.eventId ?? randomUUID(), verificationId: p.verificationId, userId: p.userId, outcome: p.outcome ?? 'approved', livenessPassed: true,
-    document: { type: code === 'NG' ? 'nin' : 'national_id', idNumber: p.idNumber ?? randomUUID().slice(0, 11), name: p.name ?? 'Ada Obi', dateOfBirth: p.dob ?? '1995-06-15' },
+    document: { type: p.docType ?? marketConfig(code).kycDocuments[0], idNumber: p.idNumber ?? randomUUID().slice(0, 11), name: p.name ?? 'Ada Obi', dateOfBirth: p.dob ?? '1995-06-15' },
   });
   const verified = await kyc.verifyWebhook({ rawBody: raw, headers: new Headers({ [SANDBOX_SIGNATURE_HEADER]: signSandboxPayload(SECRET, raw) }) });
   if (!verified.valid) throw new Error('bad signature in test');
@@ -37,7 +38,7 @@ async function deliver(code: 'NG' | 'VC', p: { verificationId: string; userId: s
 
 const runnerStatus = async (id: string) => (await db().select({ s: runnerProfiles.kycStatus }).from(runnerProfiles).where(eq(runnerProfiles.userId, id)))[0]!.s;
 
-describe.each(['NG', 'VC'] as const)('Runner KYC end to end — %s', (code) => {
+describe.each(ALL_MARKET_CODES)('Runner KYC end to end — %s', (code) => {
   it('sign-up → Runner profile → provider approves → admin approves', async () => {
     const r = await runnerWithProfile(code);
     const { verificationId, launch } = await start(code, r);
@@ -71,7 +72,7 @@ describe.each(['NG', 'VC'] as const)('Runner KYC end to end — %s', (code) => {
     const r = await runnerWithProfile(code);
     const { verificationId } = await start(code, r);
     await deliver(code, { verificationId, userId: r.id });
-    const other = code === 'NG' ? 'VC' : 'NG';
+    const other = otherMarketCode(code);
     const foreign = await makeAdmin(other);
     await expect(decideVerification(db(), { adminId: foreign.id, adminScope: [(await market(other)).id], verificationId, decision: 'approve', reasonCode: null, note: null }))
       .rejects.toBeInstanceOf(KycError);
@@ -119,6 +120,20 @@ describe('KYC safeguards', () => {
     await expect(start('VC', r)).rejects.toMatchObject({ code: 'already_approved' });
     await deliver('VC', { verificationId, userId: r.id, outcome: 'rejected' });
     expect(await runnerStatus(r.id)).toBe('approved');
+  });
+
+  it('a document the market does not accept goes to an admin, even with auto-approve on', async () => {
+    await db().update(markets).set({ kycAutoApprove: true }).where(eq(markets.code, 'NG'));
+    try {
+      const r = await runnerWithProfile('NG');
+      const { verificationId } = await start('NG', r);
+      await deliver('NG', { verificationId, userId: r.id, docType: 'passport' }); // Nigeria accepts the NIN only
+      expect(await runnerStatus(r.id)).toBe('in_review');
+      const [row] = await db().select().from(kycVerifications).where(eq(kycVerifications.id, verificationId));
+      expect((row!.resultSummary as { flags: string[] }).flags).toContain('document_not_accepted');
+    } finally {
+      await db().update(markets).set({ kycAutoApprove: false }).where(eq(markets.code, 'NG'));
+    }
   });
 
   it('rejects webhooks for verifications in another market', async () => {

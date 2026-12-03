@@ -84,6 +84,7 @@ Confirmed errands covered by a settled payout move to `paid_out`.
 
 **Saint Vincent — bank file, twice weekly, four-eyes (Q9).**
 1. The sweeper builds a draft batch on **Monday and Thursday from 09:00** market time. A finance admin can also create one by hand.
+  The days and hour are market config (`payoutBatchSchedule`, `markets.payout_batch_schedule`); unset means Monday and Thursday from 09:00. The Earnings page shows the market's own days in the reader's language.
 2. Two **different** people approve: two admins for a scheduled batch; for a hand-made one, the creator's action counts as the first approval and a second admin completes it. Postgres enforces this too.
 3. A finance admin makes the bank file. It's stored privately, its SHA-256 is recorded, and it can be downloaded by finance admins of that market only.
 4. The admin uploads the file in the bank portal and marks the batch submitted.

@@ -20,8 +20,20 @@ const DIGIT_RUN = /\+?\(?\d(?:[\s.\-/()]{0,3}\d){6,}/g;
 // Money: thousands separators ("2,500,000") or a currency marker right before the number.
 const MONEY_BEFORE = /(?:₦|ngn|naira|n|ec\$|xcd|\$|usd)\s*$/i;
 // Mobile numbers per launch market, matched against ALL the message's digits joined together,
-// to catch a number split across words ("0803 123 then 4567").
+// to catch a number split across words ("0803 123 then 4567"). Other phone regions use
+// libphonenumber's own mobile ranges instead (see splitMobile), so a new market needs no pattern here.
 const MOBILE_JOINED: Record<string, RegExp> = { NG: /(?:0|234)[789][01]\d{8}/, VC: /(?:1)?784[45]\d{6}/ };
+
+/** Any window of the joined digits that is a valid mobile number in this region (libphonenumber data). */
+function splitMobile(joined: string, region: string): boolean {
+  for (let len = 8; len <= 13; len++) {
+    for (let i = 0; i + len <= joined.length; i++) {
+      const n = parsePhoneNumberFromString(joined.slice(i, i + len), region as CountryCode);
+      if (n?.isValid() && ['MOBILE', 'FIXED_LINE_OR_MOBILE'].includes(n.getType() ?? '')) return true;
+    }
+  }
+  return false;
+}
 
 /** Undo common disguises so numbers can be found: number words → digits, "o"/"O" inside digit runs → 0. */
 export function normaliseForContacts(text: string): string {
@@ -31,7 +43,18 @@ export function normaliseForContacts(text: string): string {
   return s;
 }
 
-export function findContactDetails(text: string, region: string): ContactKind[] {
+/**
+ * `regions`: the market's phone countries (market config `phoneRegions`, primary first). A single
+ * region string is accepted too. Numbers are read against each of them.
+ */
+export function findContactDetails(text: string, regions: string | readonly string[]): ContactKind[] {
+  const list = typeof regions === 'string' ? [regions] : regions;
+  const found = new Set<ContactKind>();
+  for (const region of list) for (const k of findForRegion(text, region)) found.add(k);
+  return [...found];
+}
+
+function findForRegion(text: string, region: string): ContactKind[] {
   const found = new Set<ContactKind>();
   if (LINK.test(text)) found.add('link');
   if (EMAIL.test(text) || SPELLED_EMAIL.test(text)) found.add('email');
@@ -55,9 +78,10 @@ export function findContactDetails(text: string, region: string): ContactKind[] 
     else if (digits.length >= 9) found.add('phone'); // long unparseable run: likely a number with a typo or split on purpose
   }
   // 3. A mobile number split up by words.
-  if (!found.has('phone') && MOBILE_JOINED[region]) {
+  if (!found.has('phone')) {
     const joined = s.replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?/g, ' ').replace(/\D/g, '');
-    if (MOBILE_JOINED[region].test(joined)) found.add('phone');
+    const pattern = MOBILE_JOINED[region];
+    if (pattern ? pattern.test(joined) : splitMobile(joined, region)) found.add('phone');
   }
   return [...found];
 }

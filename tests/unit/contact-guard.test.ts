@@ -55,3 +55,27 @@ describe('when the guard applies', () => {
     expect(contactGuardApplies('cancelled', 'r1', 'r1', FULL_DETAIL_STATUSES)).toBe(true);
   });
 });
+
+describe('contact details in a market spanning several countries (SN + CI)', () => {
+  const xw = (s: string) => findContactDetails(s, ['SN', 'CI']);
+  it.each([
+    'appelle-moi au 70 123 45 67',          // Senegal, national format
+    '+221 70 123 45 67',
+    'mon numéro 01 23 45 67 89',            // Côte d'Ivoire, national format
+    '+225 07 08 09 10 11',
+    'écris au 70 123 puis 45 67',           // split up by words (no per-country pattern needed)
+  ])('phone: %s', (s) => expect(xw(s)).toContain('phone'));
+
+  it.each([
+    'Je peux le faire pour 1 500 F CFA',
+    'Prix : 25 000 F CFA',
+    'rendez-vous à 10 h 30 devant la porte',
+    'commande 552311',
+    'deux sacs, environ 3 kg',
+  ])('not flagged: %s', (s) => expect(xw(s)).toEqual([]));
+
+  it('a single region still works, and Nigeria keeps its own rules', () => {
+    expect(findContactDetails('0803 123 4567', ['NG'])).toEqual(findContactDetails('0803 123 4567', 'NG'));
+    expect(findContactDetails('call 0803 123 4567', ['SN', 'NG'])).toContain('phone');
+  });
+});

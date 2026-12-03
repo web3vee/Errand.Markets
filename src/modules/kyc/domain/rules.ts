@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { NormalizedKycResult } from '@/providers/types';
 
-export type KycFlag = 'underage' | 'duplicate_identity' | 'name_mismatch' | 'failed_checks' | 'missing_date_of_birth';
+export type KycFlag = 'underage' | 'duplicate_identity' | 'name_mismatch' | 'failed_checks' | 'missing_date_of_birth' | 'document_not_accepted';
 
 /** Whole years between an ISO date of birth and `now` (UTC calendar). */
 export function ageInYears(dobIso: string, now: Date): number | null {
@@ -30,6 +30,8 @@ export function nameMatches(displayName: string | null, nameOnDocument: string |
 
 export function computeFlags(input: {
   result: NormalizedKycResult; minAgeYears: number; now: Date; duplicate: boolean; displayName: string | null;
+  /** The market's accepted documents (market config). An approval on any other document goes to an admin. */
+  acceptedDocuments?: readonly string[];
 }): { flags: KycFlag[]; ageYears: number | null } {
   const flags: KycFlag[] = [];
   const age = input.result.dateOfBirth ? ageInYears(input.result.dateOfBirth, input.now) : null;
@@ -37,6 +39,7 @@ export function computeFlags(input: {
     if (age === null) flags.push('missing_date_of_birth');
     else if (age < input.minAgeYears) flags.push('underage');
     if (input.result.checks.some((c) => !c.passed)) flags.push('failed_checks');
+    if (input.acceptedDocuments && input.result.documentType && !input.acceptedDocuments.includes(input.result.documentType)) flags.push('document_not_accepted');
   }
   if (input.duplicate) flags.push('duplicate_identity');
   if (nameMatches(input.displayName, input.result.nameOnDocument) === false) flags.push('name_mismatch');

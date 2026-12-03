@@ -11,6 +11,7 @@ import { Checkbox, Notice, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { Badge } from '@/ui/primitives/badge';
 import { Container } from '@/ui/primitives/container';
+import { localized } from '@/lib/localized-text';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -70,7 +71,7 @@ export default async function Payouts({ params, searchParams }: { params: Promis
         <h2 id="b-h" className="text-h3">{t('adminPayouts.batches')}</h2>
         <div className="mt-3 flex flex-wrap gap-3">
           {batchMarkets.map((m) => (
-            <form key={m.id} action={createNow.bind(null, locale, m.id!)}><SubmitButton variant="secondary">{t('adminPayouts.createNow')} · {t(m.nameKey)}</SubmitButton></form>
+            <form key={m.id} action={createNow.bind(null, locale, m.id!)}><SubmitButton variant="secondary">{t('adminPayouts.createNow')} · {localized(m.name, locale)}</SubmitButton></form>
           ))}
         </div>
         {batches.length === 0 ? <p className="mt-4 text-ink-2">{t('adminPayouts.noBatches')}</p> : (
@@ -84,7 +85,7 @@ export default async function Payouts({ params, searchParams }: { params: Promis
                       <span className="font-medium tabular-nums">{m ? money(m, b.totalMinor) : b.totalMinor.toString()} · {t('adminPayouts.lines', { count: b.itemCount })}</span>
                       <Badge tone={b.status === 'draft' || b.status === 'approved' ? 'accent' : 'neutral'}>{t(`adminPayouts.statuses.${b.status}`)}</Badge>
                     </span>
-                    <span className="text-ink-3">{m ? t(m.nameKey) : ''} · <span className="tabular-nums">{format.dateTime(b.createdAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m?.timezone })}</span></span>
+                    <span className="text-ink-3">{m ? localized(m.name, locale) : ''} · <span className="tabular-nums">{format.dateTime(b.createdAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m?.timezone })}</span></span>
                   </Link>
                 </li>
               );
@@ -151,7 +152,7 @@ export default async function Payouts({ params, searchParams }: { params: Promis
                 <li key={i.id} className="flex items-start justify-between gap-3 border-b border-line py-3 text-small">
                   <span className="flex min-w-0 flex-col">
                     <span className="font-medium">{t.has(`adminPayouts.issueKinds.${i.kind}`) ? t(`adminPayouts.issueKinds.${i.kind}` as never) : i.kind}</span>
-                    <span className="break-all text-ink-3">{m ? t(m.nameKey) : ''} · {i.subjectKey} · {JSON.stringify(i.detail)}</span>
+                    <span className="break-all text-ink-3">{m ? localized(m.name, locale) : ''} · {i.subjectKey} · {JSON.stringify(i.detail)}</span>
                     <span className="text-ink-3">{t('adminPayouts.issueSeen', { first: f(i.firstSeenAt), last: f(i.lastSeenAt) })}</span>
                   </span>
                   <form action={markIssue.bind(null, locale, i.id)}><SubmitButton variant="secondary">{t('adminPayouts.issueResolve')}</SubmitButton></form>

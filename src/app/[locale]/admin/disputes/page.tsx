@@ -7,6 +7,7 @@ import { Select } from '@/ui/forms/fields';
 import { Badge } from '@/ui/primitives/badge';
 import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
+import { localized } from '@/lib/localized-text';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -49,7 +50,7 @@ export default async function Disputes({ params, searchParams }: { params: Promi
                     <Badge tone={d.status === 'open' ? 'accent' : 'neutral'}>{t(`adminDisputes.statuses.${d.status}`)}</Badge>
                   </span>
                   <span className="text-ink-2">{t(`fulfil.reasons.${d.reasonCode}` as never)} · {t('adminDisputes.raisedBy', { role: t(`adminDisputes.roles.${d.raisedRole}`) })} ({names.get(d.raisedBy)})</span>
-                  <span className="text-ink-3">{m ? t(m.nameKey) : ''} · <span className="tabular-nums">{format.dateTime(d.createdAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m?.timezone })}</span></span>
+                  <span className="text-ink-3">{m ? localized(m.name, locale) : ''} · <span className="tabular-nums">{format.dateTime(d.createdAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m?.timezone })}</span></span>
                 </Link>
               </li>
             );

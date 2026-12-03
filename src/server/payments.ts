@@ -16,17 +16,19 @@ type Market = MarketRecord & { id: string };
 const MAX_BODY = 1_000_000;
 
 /** Start (or resume) checkout for an accepted errand. Returns the provider's checkout URL. */
-export async function startCheckout(market: Market, locale: string, customer: { id: string; phoneE164: string }, errandId: string) {
+export async function startCheckout(market: Market, locale: string, customer: Customer, errandId: string) {
   return checkout(market, locale, customer, (provider) => beginFunding(defaultDb(), { customerId: customer.id, errandId, provider }), `Errand ${errandId}`);
 }
 
 /** Customer approved a top-up (Q17): pay it through the same checkout. */
-export async function startTopupCheckout(market: Market, locale: string, customer: { id: string; phoneE164: string }, topupId: string) {
+export async function startTopupCheckout(market: Market, locale: string, customer: Customer, topupId: string) {
   return checkout(market, locale, customer, (provider) => beginTopupFunding(defaultDb(), { customerId: customer.id, topupId, provider }), `Item top-up ${topupId}`);
 }
 
+/** Who pays. Email (Google accounts have one) goes to the provider; Paystack needs one per payment. */
+type Customer = { id: string; phoneE164: string; email?: string | null };
 type Begin = (provider: string) => Promise<{ intent: { id: string; amountMinor: bigint; currency: string; checkoutUrl: string | null }; reuse: boolean }>;
-async function checkout(market: Market, locale: string, customer: { id: string; phoneE164: string }, begin: Begin, description: string) {
+async function checkout(market: Market, locale: string, customer: Customer, begin: Begin, description: string) {
   const db = defaultDb();
   const { ctx, payment } = providersFor(market, locale);
   let provider;
@@ -41,7 +43,7 @@ async function checkout(market: Market, locale: string, customer: { id: string; 
   const base = process.env.NEXT_PUBLIC_APP_URL ?? '';
   try {
     const out = await provider.createCheckout(ctx, {
-      intentId: intent.id, amount: { amountMinor: intent.amountMinor, currency: intent.currency }, customer: { id: customer.id, phoneE164: customer.phoneE164, email: null },
+      intentId: intent.id, amount: { amountMinor: intent.amountMinor, currency: intent.currency }, customer: { id: customer.id, phoneE164: customer.phoneE164, email: customer.email ?? null },
       returnUrl: `${base}/${locale}/${market.slug}/pay/return?i=${intent.id}`, description,
     });
     await attachCheckout(db, intent.id, out);

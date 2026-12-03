@@ -6,7 +6,9 @@ import { cache } from 'react';
 import { asSystem, defaultDb } from '../../db/client';
 import { sandboxOutbox } from '../../db/schema';
 import { adminScope, type AdminPermission } from '@/modules/identity/domain/policy';
-import { ensureUser, getAccount, type Account } from '@/modules/identity/service';
+import { ensureUser, getAccount, updateLocale, type Account } from '@/modules/identity/service';
+import { PSEUDO_LOCALES } from '@/i18n/routing';
+import { formatLocaleFor } from '@/lib/i18n-direction';
 import { marketSource, type MarketRecord } from '@/modules/markets/source';
 import { kycFor, paymentFor, providerContext, smsFor } from '@/providers/registry';
 import { auth } from './auth';
@@ -66,16 +68,34 @@ export async function requireAccount(locale: string, marketSlug: string, path: s
   let account = await currentAccount();
   if (!account) {
     const market = await requireMarket(marketSlug);
-    await ensureUser(defaultDb(), { authUserId: session.userId, phoneE164: session.phoneE164, marketId: market.id, locale });
+    await ensureUser(defaultDb(), { authUserId: session.userId, phoneE164: session.phoneE164, email: session.email, displayName: session.name, marketId: market.id, locale });
     account = await getAccount(defaultDb(), session.claims);
     if (!account) redirect(`/${locale}/${marketSlug}/sign-in`);
   }
   if (account.status !== 'active') redirect(`/${locale}/${marketSlug}/account/suspended`);
+  // Notifications follow the language the user is browsing in (never a QA pseudo-locale).
+  if (account.locale !== locale && !(PSEUDO_LOCALES as readonly string[]).includes(locale)) {
+    await updateLocale(defaultDb(), session.claims, locale);
+    account = { ...account, locale };
+  }
   const own = await getMarketById(account.marketId);
   if (own && own.slug !== marketSlug) redirect(path.replace(`/${locale}/${marketSlug}/`, `/${locale}/${own.slug}/`));
   if (!account.displayName && !opts.allowNoName) redirect(`/${locale}/${marketSlug}/onboarding?next=${encodeURIComponent(path)}`);
-  const market = await requireMarket(marketSlug);
+  const base = await requireMarket(marketSlug);
+  // For this request, numbers, money and dates are read and shown in the UI language with the
+  // market's region (en + en-NG → en-NG; fr + en-NG → fr-NG, so "1 500,50" parses as 1500.50).
+  const market = { ...base, formatLocale: formatLocaleFor(locale, base.formatLocale) };
   return { session, account, market };
+}
+
+/**
+ * For actions that need a reachable user (posting an errand, becoming or working as a Runner):
+ * a Google account without a verified phone is sent to add one first, then back to `path`.
+ */
+export async function requireVerifiedPhone(locale: string, marketSlug: string, path: string) {
+  const ctx = await requireAccount(locale, marketSlug, path);
+  if (!ctx.account.phoneE164) redirect(`/${locale}/${marketSlug}/account/phone?next=${encodeURIComponent(path)}`);
+  return { ...ctx, account: { ...ctx.account, phoneE164: ctx.account.phoneE164 } };
 }
 
 /** Admin pages: 404 for anyone without the permission (don't reveal the admin area exists). */

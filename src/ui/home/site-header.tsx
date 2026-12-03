@@ -6,6 +6,7 @@ import { IconMenu } from '@/ui/icons';
 import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
 import { MarketSwitcher } from './market-switcher';
+import { LanguageSwitcher } from '@/ui/i18n/language-switcher';
 
 export async function SiteHeader({ locale, market, markets }: { locale: string; market: MarketView; markets: MarketView[] }) {
   const t = await getTranslations();
@@ -32,6 +33,7 @@ export async function SiteHeader({ locale, market, markets }: { locale: string; 
           ))}
         </nav>
         <div className="flex items-center gap-1">
+          <LanguageSwitcher languages={market.uiLanguages} current={locale} label={t('nav.language')} compact />
           <MarketSwitcher locale={locale} current={market} markets={markets} />
           <Link href={`${home}/sign-in`} className="hidden min-h-11 items-center rounded-md px-3 text-small font-medium text-ink-2 hover:bg-sunken hover:text-ink sm:inline-flex">
             {t('nav.signIn')}

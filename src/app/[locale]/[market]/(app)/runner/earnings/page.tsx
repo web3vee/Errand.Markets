@@ -1,5 +1,5 @@
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
-import { activeAccount, earningsFor } from '@/modules/payments/payouts';
+import { activeAccount, DEFAULT_BATCH_SCHEDULE, earningsFor } from '@/modules/payments/payouts';
 import { payoutFor, providerContext } from '@/providers/registry';
 import { defaultDb } from '@/server/context';
 import { money } from '@/server/format';
@@ -9,6 +9,7 @@ import { Badge } from '@/ui/primitives/badge';
 import { Container } from '@/ui/primitives/container';
 import { saveBankAction } from './actions';
 import { BankForm } from './bank-form';
+import { weekdayList } from '@/lib/weekdays';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -38,7 +39,7 @@ export default async function Earnings({ params, searchParams }: { params: Promi
         <div><dt className="text-small text-ink-3">{t('available')}</dt><dd className="text-h2 tabular-nums" data-testid="earnings-available">{money(market, e.availableMinor)}</dd></div>
         <div><dt className="text-small text-ink-3">{t('inTransit')}</dt><dd className="text-h2 tabular-nums" data-testid="earnings-in-transit">{money(market, e.inTransitMinor)}</dd></div>
       </dl>
-      <p className="mt-3 text-small text-ink-3">{provider.mode === 'automated' ? t('howNG') : t('howVC')}</p>
+      <p className="mt-3 text-small text-ink-3">{provider.mode === 'automated' ? t('howNG') : t('howBatch', { days: weekdayList((market.payoutBatchSchedule ?? DEFAULT_BATCH_SCHEDULE).weekdays, locale) })}</p>
 
       <section className="mt-10" aria-labelledby="bank-h">
         <h2 id="bank-h" className="text-h3">{t('accountTitle')}</h2>

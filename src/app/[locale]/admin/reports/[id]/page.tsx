@@ -1,3 +1,4 @@
+import { localized } from '@/lib/localized-text';
 import Link from 'next/link';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -46,7 +47,7 @@ export default async function ReportDetail({ params, searchParams }: { params: P
         <Badge tone={r.status === 'open' ? 'accent' : 'neutral'}>{t(`adminReports.statuses.${r.status}`)}</Badge>
       </h1>
       <p className="text-small text-ink-2">
-        {r.source === 'system' ? t('adminReports.automatic') : t('adminReports.reportedBy', { name: names.get(r.reporterId!) ?? '—' })} · {when(r.createdAt)} · {market ? t(market.nameKey) : ''}
+        {r.source === 'system' ? t('adminReports.automatic') : t('adminReports.reportedBy', { name: names.get(r.reporterId!) ?? '—' })} · {when(r.createdAt)} · {market ? localized(market.name, locale) : ''}
       </p>
       {sp.done ? <div className="mt-4"><Notice tone="success">{t(`adminReports.done.${sp.done}` as never)}</Notice></div> : null}
       {sp.error ? <div className="mt-4"><Notice tone="danger">{t(`adminReports.errors.${sp.error}` as never)}</Notice></div> : null}
@@ -68,7 +69,7 @@ export default async function ReportDetail({ params, searchParams }: { params: P
           <h2 id="who-h" className="text-h3">{t('adminReports.person')}</h2>
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-small sm:grid-cols-3" data-testid="subject">
             <div><dt className={dt}>{t('adminReports.name')}</dt><dd>{subject.name ?? '—'}</dd></div>
-            <div><dt className={dt}>{t('adminSupport.phone')}</dt><dd className="tabular-nums">{subject.phone}</dd></div>
+            <div><dt className={dt}>{t('adminSupport.phone')}</dt><dd className="tabular-nums">{subject.phone ?? '—'}</dd></div>
             <div><dt className={dt}>{t('adminSupport.role')}</dt><dd>{subject.runnerKyc ? t('adminSupport.runnerKyc', { status: subject.runnerKyc }) : t('chat.roleCustomer')}</dd></div>
             <div><dt className={dt}>{t('adminReports.account')}</dt><dd><Badge tone={subject.status === 'active' ? 'neutral' : 'accent'}>{t(`adminReports.accountStatuses.${subject.status}` as never)}</Badge></dd></div>
             <div><dt className={dt}>{t('adminReports.joined')}</dt><dd>{format.dateTime(subject.createdAt, { dateStyle: 'medium', timeZone: tz })}</dd></div>

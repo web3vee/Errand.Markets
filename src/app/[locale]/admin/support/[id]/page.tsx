@@ -1,3 +1,4 @@
+import { localized } from '@/lib/localized-text';
 import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -46,8 +47,8 @@ export default async function StaffThread({ params }: { params: Promise<{ locale
       </h1>
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-small sm:grid-cols-3" data-testid="support-context">
         <div><dt className={dt}>{t('adminSupport.topic')}</dt><dd>{t(`support.topics.${c.topic}`)}</dd></div>
-        <div><dt className={dt}>{t('adminSupport.market')}</dt><dd>{market ? t(market.nameKey) : ''}</dd></div>
-        <div><dt className={dt}>{t('adminSupport.phone')}</dt><dd className="tabular-nums">{u?.phone}</dd></div>
+        <div><dt className={dt}>{t('adminSupport.market')}</dt><dd>{market ? localized(market.name, locale) : ''}</dd></div>
+        <div><dt className={dt}>{t('adminSupport.phone')}</dt><dd className="tabular-nums">{u?.phone ?? '—'}</dd></div>
         <div><dt className={dt}>{t('adminSupport.role')}</dt><dd>{rp ? t('adminSupport.runnerKyc', { status: rp.kyc }) : t('chat.roleCustomer')}</dd></div>
         {e ? <div className="col-span-2"><dt className={dt}>{t('adminSupport.errand')}</dt><dd>{e.title} · {t(`errandStatus.${e.status}` as never)}</dd></div> : null}
         <div><dt className={dt}>{t('adminSupport.assigned')}</dt><dd>{c.assignedTo ? (c.assignedTo === account.id ? t('adminSupport.you') : names.get(c.assignedTo)) : t('adminSupport.unassigned')}</dd></div>

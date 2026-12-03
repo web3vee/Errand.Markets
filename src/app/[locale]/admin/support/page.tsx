@@ -1,3 +1,4 @@
+import { localized } from '@/lib/localized-text';
 import Link from 'next/link';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { participantNames } from '@/modules/messaging/service';
@@ -63,7 +64,7 @@ export default async function SupportQueue({ params, searchParams }: { params: P
                   </span>
                   <span className="truncate text-ink-2">{preview}</span>
                   <span className="text-ink-3">
-                    {m ? t(m.nameKey) : ''}
+                    {m ? localized(m.name, locale) : ''}
                     {' · '}{r.assignedTo ? (r.assignedTo === account.id ? t('adminSupport.you') : names.get(r.assignedTo)) : t('adminSupport.unassigned')}
                     {r.lastMessageAt ? <> · <span className="tabular-nums">{format.dateTime(r.lastMessageAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m?.timezone })}</span></> : null}
                   </span>

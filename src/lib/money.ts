@@ -17,6 +17,15 @@ export function minorToDecimalString(amountMinor: bigint, minorUnit: number): st
   return `${negative ? '-' : ''}${whole}.${frac}`;
 }
 
+/**
+ * 'symbol' unless the locale has no local symbol for this currency and would print the ISO code
+ * (e.g. NGN in a French UI), in which case the narrow symbol (₦) reads better.
+ */
+function currencyDisplay(code: string, locale: string): 'symbol' | 'narrowSymbol' {
+  const part = new Intl.NumberFormat(locale, { style: 'currency', currency: code }).formatToParts(0).find((p) => p.type === 'currency');
+  return part?.value === code ? 'narrowSymbol' : 'symbol';
+}
+
 export function formatMoney(
   amountMinor: bigint,
   currency: CurrencySpec,
@@ -29,6 +38,7 @@ export function formatMoney(
   const nf = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: currency.code,
+    currencyDisplay: currencyDisplay(currency.code, locale),
     minimumFractionDigits: fraction,
     maximumFractionDigits: currency.minorUnit,
   });
@@ -42,7 +52,7 @@ export function formatMoney(
 /** The symbol a market shows for its currency (e.g. "₦", "EC$"). */
 export function currencySymbol(currency: CurrencySpec, locale: string): string {
   if (currency.displaySymbol) return currency.displaySymbol;
-  const part = new Intl.NumberFormat(locale, { style: 'currency', currency: currency.code })
+  const part = new Intl.NumberFormat(locale, { style: 'currency', currency: currency.code, currencyDisplay: currencyDisplay(currency.code, locale) })
     .formatToParts(0)
     .find((p) => p.type === 'currency');
   return part?.value ?? currency.code;

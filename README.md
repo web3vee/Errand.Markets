@@ -16,7 +16,9 @@ pnpm db:local:reset               # LOCAL ONLY: Supabase shim + migrations + see
 pnpm dev                          # http://localhost:3000
 ```
 
-In local/sandbox mode no SMS is sent. The code screen shows the code, and identity checks use a sandbox page. Everything is labelled "Sandbox".
+In local/sandbox mode no SMS is sent. The code screen shows the code, and identity checks use a sandbox page. "Continue with Google" opens a sandbox page that signs in with any email. Everything is labelled "Sandbox".
+
+Sign-in is by mobile number or Google. Google accounts can look around straight away but must add a verified mobile number before posting an errand or becoming a Runner.
 
 Make yourself an admin (after signing in once):
 
@@ -28,11 +30,41 @@ pnpm admin:grant --phone +2348031234567 --market NG --perms ops   # or --market 
 
 ```bash
 pnpm test               # unit (money, tax-ready pricing helpers, OTP, RBAC, KYC rules, provider signatures)
-pnpm test:integration   # against local Postgres: RLS, privileges, triggers, KYC flow in NG + VC
+pnpm test:integration   # against local Postgres: RLS, privileges, triggers, KYC flow — every market, plus a test-only third market (XW)
 pnpm build && pnpm start -p 3100 &
-E2E_BASE_URL=http://localhost:3100 pnpm test:e2e   # browser: sign-in → Runner → KYC → admin approval, both markets
+E2E_BASE_URL=http://localhost:3100 pnpm test:e2e   # browser: sign-in (phone + Google) → Runner → KYC → admin approval, both markets
 pnpm lint               # includes architecture boundary rules
 ```
+
+### Adding a market
+
+A market is configuration, not code: add an entry to `db/seed/markets.ts` (currency, timezone, phone countries,
+providers, the identity documents Runners may verify with (`kycDocuments`), for bank-file payouts the
+batch days and hour (`payoutBatchSchedule`, default Monday and Thursday from 09:00), service areas, and its name /
+launch region / ID requirement / area names per UI language) and run
+`pnpm db:migrate`. Nothing in `messages/*.json` is market-specific. A market can span several countries: list
+them all in `phoneRegions` and `geoCountries`. Providers are chosen by
+name in the market's `providers` and their credentials come from `<PROVIDER>_<SETTING>_<MARKET>`
+variables (see `.env.example`), so a market reusing Twilio, Sumsub or Paystack needs settings, not
+code. Paystack outside Nigeria also needs `PAYSTACK_BANK_COUNTRY_<MARKET>` and
+`PAYSTACK_RECIPIENT_TYPE_<MARKET>` (from Paystack's docs), and its payouts currently rely on
+Paystack's account-name check. A provider with no adapter yet needs one in `src/providers`. Tests run every per-market check against all markets, including the fixture in
+`tests/fixtures/markets.ts`.
+
+### Languages
+
+UI text lives in `messages/<language>.json` (English and French today). A market offers the
+languages listed in its `uiLanguages` in `db/seed/markets.ts`, default first. French is for
+French-speaking markets: they list `['fr', 'en']`, so French is the default and visitors can switch
+to English. Other markets (Nigeria, St Vincent) list `['en']`; a French link to them opens in English.
+A market must have its market text
+(name, launch region, ID requirement, area names) in each of them. With more than one language a
+switcher appears in the header and footer. Money, numbers and dates follow the reader's language with
+the market's region (`fr` in Nigeria → `fr-NG`: « 2 500,50 ₦ »), including amounts people type.
+
+Adding a language: copy `messages/en.json` to `messages/<lang>.json`, translate it, add it to
+`CATALOGS` in `src/server/render-notification.ts` (SMS/push), and list it in a market's `uiLanguages`.
+`pnpm test` checks every catalog has the same keys, placeholders, plurals and tags as English.
 
 ### Useful URLs
 

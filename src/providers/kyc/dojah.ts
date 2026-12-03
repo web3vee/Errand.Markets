@@ -14,6 +14,8 @@ import type { KycEvent, KycProvider, NormalizedKycResult, WebhookResult } from '
 type Cfg = { appId: string; publicKey: string; secretKey: string; widgetId: string; webhookAlg: 'sha256' | 'sha512' };
 
 export class DojahKyc implements KycProvider {
+  /** Documents this integration can verify (the EasyOnboard flow we use checks the NIN). */
+  static readonly DOCUMENTS = ['nin'] as const;
   readonly key = 'dojah';
   readonly sandbox = false;
   constructor(private readonly cfg: Cfg) {}

@@ -26,6 +26,11 @@ const DIGEST_ALG: Record<string, 'sha1' | 'sha256' | 'sha512'> = {
 const DOC_TYPE: Record<string, KycDocumentType> = { ID_CARD: 'national_id', PASSPORT: 'passport', DRIVERS: 'drivers_licence' };
 
 export class SumsubKyc implements KycProvider {
+  /**
+   * Documents this integration maps from Sumsub's idDocType. Which of them a market accepts is set by
+   * SUMSUB_LEVEL_NAME_<MARKET> in Sumsub's dashboard; keep it in step with the market's kycDocuments.
+   */
+  static readonly DOCUMENTS = Object.values(DOC_TYPE);
   readonly key = 'sumsub';
   readonly sandbox = false;
   constructor(private readonly cfg: Cfg, private readonly fetchImpl: typeof fetch = fetch, private readonly now = () => Date.now()) {}

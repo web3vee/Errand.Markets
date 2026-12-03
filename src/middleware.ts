@@ -1,7 +1,8 @@
 import createMiddleware from 'next-intl/middleware';
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { routing } from './i18n/routing';
+import { PSEUDO_LOCALES, routing } from './i18n/routing';
+import { languageForMarket } from './modules/markets/domain/language';
 import { resolveMarket } from './modules/markets/domain/resolve';
 import { activeMarketRouting } from './modules/markets/static-routing';
 
@@ -31,8 +32,20 @@ export default async function middleware(req: NextRequest) {
       cookie: req.cookies.get(MARKET_COOKIE)?.value,
       geoCountry: req.headers.get('x-vercel-ip-country'),
     });
-    const target = `/${root[1]}/${market ?? 'markets'}${search}`;
-    return NextResponse.rewrite(new URL(target, req.url));
+    const m = market ? markets.find((x) => x.slug === market) : undefined;
+    if (!m) return NextResponse.rewrite(new URL(`/${root[1]}/markets${search}`, req.url));
+    // Their market may not offer this language (French browser, English-only market): go to its default.
+    const lang = languageForMarket(m, root[1]!, PSEUDO_LOCALES);
+    if (lang !== root[1]) return NextResponse.redirect(new URL(`/${lang}/${m.slug}${search}`, req.url));
+    return NextResponse.rewrite(new URL(`/${lang}/${m.slug}${search}`, req.url));
+  }
+
+  // A market only shows the languages it offers: /fr/ng when Nigeria has no French → /en/ng
+  // (also when no market offers that language at all, instead of a 404).
+  const lm = pathname.match(/^\/([a-z]{2,3}(?:-[A-Za-z]{2,4})?)\/([a-z]{2})(\/.*)?$/);
+  const lmMarket = lm ? markets.find((m) => m.slug === lm[2]) : undefined;
+  if (lm && lmMarket && languageForMarket(lmMarket, lm[1]!, PSEUDO_LOCALES) !== lm[1]) {
+    return NextResponse.redirect(new URL(`/${languageForMarket(lmMarket, lm[1]!)}/${lm[2]}${lm[3] ?? ''}${search}`, req.url));
   }
 
   const res = intl(req);

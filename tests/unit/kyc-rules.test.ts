@@ -31,6 +31,22 @@ describe('computeFlags', () => {
   });
 });
 
+describe('accepted documents (market config)', () => {
+  const base = { minAgeYears: 18, now, duplicate: false, displayName: 'Ada' };
+  it('flags an approval on a document the market does not accept', () => {
+    expect(computeFlags({ ...base, result: approved({ documentType: 'passport' }), acceptedDocuments: ['nin'] }).flags).toEqual(['document_not_accepted']);
+  });
+  it('accepts any listed document, and leaves unknown types and non-approvals alone', () => {
+    expect(computeFlags({ ...base, result: approved({ documentType: 'passport' }), acceptedDocuments: ['national_id', 'passport'] }).flags).toEqual([]);
+    expect(computeFlags({ ...base, result: approved({ documentType: undefined }), acceptedDocuments: ['nin'] }).flags).toEqual([]);
+    expect(computeFlags({ ...base, result: { ...approved({ documentType: 'passport' }), status: 'rejected' }, acceptedDocuments: ['nin'] }).flags).toEqual([]);
+  });
+  it('a flagged document is never auto-approved', () => {
+    const { flags } = computeFlags({ ...base, result: approved({ documentType: 'drivers_licence' }), acceptedDocuments: ['nin'] });
+    expect(applyProviderResult(approved(), { autoApprove: true, flags }).runner).toBe('in_review');
+  });
+});
+
 describe('applyProviderResult', () => {
   it('never auto-approves by default (admin approval required)', () => {
     expect(applyProviderResult(approved(), { autoApprove: false, flags: [] })).toEqual({ verification: 'provider_approved', runner: 'in_review', autoApproved: false });

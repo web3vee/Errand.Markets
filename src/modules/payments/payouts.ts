@@ -177,18 +177,19 @@ export async function runnersOwed(db: Db, marketId: string) {
   return rows.map((r) => r.runner_id);
 }
 
-// ── Saint Vincent: bank batches ──────────────────────────────────────────────
+// ── Bank batches (Saint Vincent today) ───────────────────────────────────────
 export const BATCH_FORMAT = 'generic_csv_v1';
-/** Q9: twice weekly. Monday and Thursday from 09:00 market time. */
-export const BATCH_WEEKDAYS = [1, 4];
-export const BATCH_HOUR = 9;
+export type BatchSchedule = { weekdays: number[]; hour: number };
+/** Q9 default: twice weekly, Monday and Thursday from 09:00 market time. A market can set its own. */
+export const DEFAULT_BATCH_SCHEDULE: BatchSchedule = { weekdays: [1, 4], hour: 9 };
 
 /** Is a scheduled batch due now (right weekday/hour in the market's timezone, none created today)? */
-export async function batchDue(db: Db, market: { id: string; timezone: string }, now = new Date()) {
+export async function batchDue(db: Db, market: { id: string; timezone: string; payoutBatchSchedule?: BatchSchedule | null }, now = new Date()) {
+  const schedule = market.payoutBatchSchedule ?? DEFAULT_BATCH_SCHEDULE;
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: market.timezone, weekday: 'short', hour: 'numeric', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit' })
     .formatToParts(now).map((p) => [p.type, p.value]));
   const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday!);
-  if (!BATCH_WEEKDAYS.includes(weekday) || Number(parts.hour) < BATCH_HOUR) return false;
+  if (!schedule.weekdays.includes(weekday) || Number(parts.hour) < schedule.hour) return false;
   const today = `${parts.year}-${parts.month}-${parts.day}`;
   const [r] = (await db.execute(sql`select count(*)::int as n from payout_batches where market_id = ${market.id}
     and (created_at at time zone ${market.timezone})::date = ${today}::date`)) as unknown as [{ n: number }];

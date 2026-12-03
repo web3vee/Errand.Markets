@@ -5,9 +5,12 @@ import type { Account } from '@/modules/identity/service';
 import { Logo } from '@/ui/brand/logo';
 import { Container } from '@/ui/primitives/container';
 import { signOutAction } from './sign-out-action';
+import { LanguageSwitcher } from '@/ui/i18n/language-switcher';
 
-export async function AppHeader({ locale, marketSlug, marketName, account, sandbox, unread = 0, unreadChats = 0, unreadSupport = 0 }: {
+export async function AppHeader({ locale, marketSlug, marketName, account, sandbox, unread = 0, unreadChats = 0, unreadSupport = 0, languages = [] }: {
   locale: string; marketSlug: string; marketName: string; account: Account | null; sandbox: boolean; unread?: number; unreadChats?: number; unreadSupport?: number;
+  /** The market's UI languages; a switcher shows when there is more than one. */
+  languages?: string[];
 }) {
   const t = await getTranslations();
   const base = `/${locale}/${marketSlug}`;
@@ -45,6 +48,7 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
               <span className="px-2 text-small text-ink-3">{marketName}</span>
               {links.map((l) => <Link key={l.href} href={l.href} className={link} aria-label={l.aria}>{l.label}{l.badge}</Link>)}
               <form action={signOutAction.bind(null, locale, marketSlug)}><button type="submit" className={link}>{t('nav.signOut')}</button></form>
+              <LanguageSwitcher languages={languages} current={locale} label={t('nav.language')} />
             </nav>
             <details className="group relative lg:hidden">
               <summary className={`${link} gap-2`} aria-label={unread || unreadChats || unreadSupport ? t('nav.menuUnread', { count: unread + unreadChats + unreadSupport }) : t('nav.menu')}>
@@ -54,11 +58,15 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
                 <span className="px-3 py-2 text-micro text-ink-3">{marketName}</span>
                 {links.map((l) => <Link key={l.href} href={l.href} className={`${link} justify-between`} aria-label={l.aria}>{l.label}{l.badge}</Link>)}
                 <form action={signOutAction.bind(null, locale, marketSlug)}><button type="submit" className={`${link} w-full`}>{t('nav.signOut')}</button></form>
+                <LanguageSwitcher languages={languages} current={locale} label={t('nav.language')} className="border-t border-line px-1 pt-1" />
               </nav>
             </details>
           </>
         ) : (
-          <span className="text-small text-ink-3">{marketName}</span>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher languages={languages} current={locale} label={t('nav.language')} compact />
+            <span className="text-small text-ink-3">{marketName}</span>
+          </div>
         )}
       </Container>
     </header>

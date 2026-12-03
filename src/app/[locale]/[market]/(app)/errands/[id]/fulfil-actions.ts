@@ -9,7 +9,7 @@ import {
 import { ErrandError } from '@/modules/errands/service';
 import { participantNames } from '@/modules/messaging/service';
 import { declineTopup, PaymentError, requestTopup } from '@/modules/payments/service';
-import { defaultDb, requireAccount } from '@/server/context';
+import { defaultDb, requireAccount, requireVerifiedPhone } from '@/server/context';
 import { sendRefunds, startCheckout, startTopupCheckout } from '@/server/payments';
 import { payRunnerIfAutomated } from '@/server/payouts';
 import { onDispute, onFulfilment, onRated, onTopup } from '@/server/workflows';
@@ -40,10 +40,11 @@ async function names(f: { customerId: string; runnerId: string | null }) {
 
 /** Customer pays: create/resume the payment intent and go to the provider's checkout page. */
 export async function payAction(locale: string, slug: string, id: string) {
-  const { account, market } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
+  // Only the errand's customer can pay, and posting already required a verified phone.
+  const { account, market } = await requireVerifiedPhone(locale, slug, errandPath({ locale, slug, id }));
   let url: string;
   try {
-    url = await startCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164 }, id);
+    url = await startCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164, email: account.email }, id);
   } catch (e) {
     if (!(e instanceof PaymentError)) throw e;
     redirect(errandPath({ locale, slug, id }, `?ferr=${encodeURIComponent(e.code)}`));
@@ -145,10 +146,11 @@ export async function requestTopupAction(locale: string, slug: string, id: strin
 }
 
 export async function payTopupAction(locale: string, slug: string, id: string, topupId: string) {
-  const { account, market } = await requireAccount(locale, slug, errandPath({ locale, slug, id }));
+  // Only the errand's customer pays a top-up, and posting already required a verified phone.
+  const { account, market } = await requireVerifiedPhone(locale, slug, errandPath({ locale, slug, id }));
   let url: string;
   try {
-    url = await startTopupCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164 }, topupId);
+    url = await startTopupCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164, email: account.email }, topupId);
   } catch (e) {
     if (!(e instanceof PaymentError)) throw e;
     redirect(errandPath({ locale, slug, id }, `?ferr=${encodeURIComponent(e.code)}`));

@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/client';
-import { adminAuditLog, kycVerifications, providerWebhookEvents, runnerProfiles, runnerRules, users } from '../../../db/schema';
+import { adminAuditLog, kycVerifications, markets, providerWebhookEvents, runnerProfiles, runnerRules, users } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import type { KycEvent, KycLaunch, KycProvider, ProviderContext, WebhookResult } from '@/providers/types';
 import { allowedDecisions, applyProviderResult, computeFlags, hashIdNumber, type AdminDecision, type RejectReason, type VerificationStatus } from './domain/rules';
@@ -88,6 +88,7 @@ async function applyKycEvent(tx: Tx, input: { providerKey: string; market: Marke
   const [u] = await tx.select({ displayName: users.displayName }).from(users).where(eq(users.id, v.userId));
   const [rules] = await tx.select({ minAge: runnerRules.minAgeYears }).from(runnerRules)
     .where(and(eq(runnerRules.marketId, input.market.id), isNull(runnerRules.effectiveTo)));
+  const [mkt] = await tx.select({ kycDocuments: markets.kycDocuments }).from(markets).where(eq(markets.id, input.market.id));
 
   const idHash = ev.result.idNumber && ev.result.documentType
     ? hashIdNumber(input.pepper, input.market.code, ev.result.documentType, ev.result.idNumber) : null;
@@ -97,7 +98,9 @@ async function applyKycEvent(tx: Tx, input: { providerKey: string; market: Marke
         inArray(kycVerifications.status, ['provider_approved', 'admin_approved']),
       )).limit(1)).length > 0
     : false;
-  const { flags, ageYears } = computeFlags({ result: ev.result, minAgeYears: rules?.minAge ?? 18, now: input.now, duplicate, displayName: u?.displayName ?? null });
+  const { flags, ageYears } = computeFlags({
+    result: ev.result, minAgeYears: rules?.minAge ?? 18, now: input.now, duplicate, displayName: u?.displayName ?? null, acceptedDocuments: mkt?.kycDocuments,
+  });
   const next = applyProviderResult(ev.result, { autoApprove: input.market.kycAutoApprove, flags });
 
   await tx.update(kycVerifications).set({
@@ -149,7 +152,7 @@ export async function decideVerification(db: Db, input: {
 }
 
 export type ReviewRow = {
-  verificationId: string; userId: string; marketId: string; displayName: string | null; phoneE164: string; provider: string;
+  verificationId: string; userId: string; marketId: string; displayName: string | null; phoneE164: string | null; provider: string;
   status: string; runnerStatus: string; submittedAt: Date | null; summary: unknown; reviewReasonCode: string | null; reviewNote: string | null; reviewedAt: Date | null;
 };
 
