@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, types, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  integration:
+    name: Integration tests (Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: errand, POSTGRES_PASSWORD: errand, POSTGRES_DB: errand_test }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U errand" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://errand:errand@localhost:5432/errand_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration
+
+  e2e:
+    name: End-to-end (sandbox mode)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: errand, POSTGRES_PASSWORD: errand, POSTGRES_DB: errand_dev }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U errand" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Sandbox-only throwaway values: local auth, sandbox providers, local storage. Never real secrets.
+      NEXT_PUBLIC_APP_URL: http://localhost:3100
+      APP_SECRET: ci-app-secret-0123456789abcdef0123456789
+      FIELD_ENCRYPTION_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
+      ID_HASH_PEPPER: ci-id-hash-pepper-0123456789abcdef012345
+      AUTH_MODE: local
+      LOCAL_AUTH_SECRET: ci-local-auth-secret-0123456789abcdef0123
+      SANDBOX_WEBHOOK_SECRET: ci-sandbox-webhook-secret-0123456789abcd
+      DATABASE_URL_EU_WEST_2: postgres://errand:errand@localhost:5432/errand_dev
+      E2E_DATABASE_URL: postgres://errand:errand@localhost:5432/errand_dev
+      DEFAULT_DATA_REGION: eu-west-2
+      STORAGE_MODE: local
+      PROVIDER_MODE_NG: sandbox
+      PROVIDER_MODE_VC: sandbox
+      E2E_BASE_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec tsx scripts/db/setup.ts local --reset "$DATABASE_URL_EU_WEST_2"
+      - run: pnpm build
+      - name: Start the app
+        run: |
+          nohup pnpm start -p 3100 > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/en/ng && exit 0; sleep 1; done
+          cat server.log; exit 1
+      - run: pnpm test:e2e
+      - if: failure()
+        run: cat server.log
