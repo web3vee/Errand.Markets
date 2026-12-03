@@ -6,6 +6,7 @@ import { cache } from 'react';
 import { asSystem, defaultDb } from '../../db/client';
 import { sandboxOutbox } from '../../db/schema';
 import { adminScope, type AdminPermission } from '@/modules/identity/domain/policy';
+import { isDeletedAccount } from '@/modules/identity/deletion';
 import { ensureUser, getAccount, updateLocale, type Account } from '@/modules/identity/service';
 import { PSEUDO_LOCALES } from '@/i18n/routing';
 import { formatLocaleFor } from '@/lib/i18n-direction';
@@ -47,7 +48,16 @@ export async function latestSandboxSms(phone: string) {
   return row ?? null;
 }
 
-export const getSession = cache(async () => auth().getSession());
+/**
+ * The signed-in user, or null. A deleted account counts as signed out everywhere, including a session
+ * still open on another device (its token stays valid until it expires), so no page or action can act
+ * for it. Suspended accounts still get a session: requireAccount shows them the suspended page.
+ */
+export const getSession = cache(async () => {
+  const s = await auth().getSession();
+  if (!s) return null;
+  return (await isDeletedAccount(defaultDb(), s.userId)) ? null : s;
+});
 
 export const currentAccount = cache(async (): Promise<Account | null> => {
   const s = await getSession();

@@ -19,10 +19,17 @@ export const users = pgTable(
     email: text('email'),
     locale: text('locale').notNull().default('en'),
     status: userStatus('status').notNull().default('active'),
+    /**
+     * Self-service account deletion (docs/architecture/14): personal details are cleared at once and
+     * status becomes 'deleted'. Records that money, disputes and safety depend on are kept, unnamed.
+     */
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    /** When the sign-in identity (auth.users) was erased too. NULL on a deleted account = the sweep retries it. */
+    authErasedAt: timestamp('auth_erased_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('users_market').on(t.marketId), check('users_phone_or_email', sql`${t.phoneE164} is not null or ${t.email} is not null`)],
+  (t) => [index('users_market').on(t.marketId), check('users_phone_or_email', sql`${t.phoneE164} is not null or ${t.email} is not null or ${t.status} = 'deleted'`)],
 );
 
 export const userRoles = pgTable(

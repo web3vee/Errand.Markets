@@ -26,4 +26,10 @@ export interface AuthGateway {
   googleFinish(code: string): Promise<Session | null>;
   getSession(): Promise<Session | null>;
   signOut(): Promise<void>;
+  /**
+   * After the app account is deleted: remove the phone, email and Google link from the sign-in
+   * identity, so the number or address can sign up afresh and nothing points back to the person.
+   * Keeps the identity's id (app records reference it). Safe to repeat. Needs no session.
+   */
+  eraseIdentity(userId: string): Promise<void>;
 }

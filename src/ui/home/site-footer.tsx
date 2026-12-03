@@ -30,7 +30,13 @@ export async function SiteFooter({ locale, market, markets }: { locale: string; 
         </div>
       </Container>
       <Container>
-        <p className="mt-8 border-t border-line pt-6 text-micro text-ink-3">{t('footer.rights', { year: new Date().getFullYear() })}</p>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-6 text-micro text-ink-3">
+          <p>{t('footer.rights', { year: new Date().getFullYear() })}</p>
+          <ul className="flex gap-x-4">
+            <li><Link href={`/${locale}/${market.slug}/terms`} className="inline-flex min-h-11 items-center underline hover:text-ink">{t('legal.footerTerms')}</Link></li>
+            <li><Link href={`/${locale}/${market.slug}/privacy`} className="inline-flex min-h-11 items-center underline hover:text-ink">{t('legal.footerPrivacy')}</Link></li>
+          </ul>
+        </div>
       </Container>
     </footer>
   );

@@ -155,4 +155,8 @@ export class LocalAuth implements AuthGateway {
   async signOut() {
     (await cookies()).delete(SESSION_COOKIE);
   }
+
+  async eraseIdentity(userId: string) {
+    await defaultDb().execute(sql`update auth.users set phone = null, email = null, raw_user_meta_data = '{}'::jsonb where id = ${userId}`);
+  }
 }
