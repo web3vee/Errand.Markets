@@ -1075,7 +1075,7 @@
     "history": "Versements",
     "empty": "Aucun versement pour le moment.",
     "howNG": "Vous êtes payé automatiquement sur votre compte bancaire dès qu’un client confirme une mission.",
-    "howVC": "Les versements arrivent sur votre compte bancaire deux fois par semaine (lundi et jeudi), après validation par notre équipe financière.",
+    "howBatch": "Les versements arrivent sur votre compte bancaire chaque {days}, après validation par notre équipe financière.",
     "accountTitle": "Compte bancaire",
     "noAccount": "Ajoutez un compte bancaire pour être payé.",
     "accountLine": "{bank} · {name} · se terminant par {last4}",

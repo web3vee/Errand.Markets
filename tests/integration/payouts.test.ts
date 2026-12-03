@@ -230,4 +230,11 @@ describe('Saint Vincent: twice-weekly bank batches with four-eyes approval', () 
     expect(await batchDue(db(), fresh, new Date('2026-12-01T14:00:00Z'))).toBe(false); // Tue
     expect(await batchDue(db(), fresh, new Date('2026-12-03T14:00:00Z'))).toBe(true); // Thu
   });
+  it('schedule: a market can set its own days and hour (market config)', async () => {
+    const own = { id: randomUUID(), timezone: 'Africa/Dakar', payoutBatchSchedule: { weekdays: [2, 5], hour: 14 } }; // Tue + Fri from 14:00, UTC+0
+    expect(await batchDue(db(), own, new Date('2026-12-01T14:30:00Z'))).toBe(true);  // Tue 14:30
+    expect(await batchDue(db(), own, new Date('2026-12-01T13:30:00Z'))).toBe(false); // Tue 13:30
+    expect(await batchDue(db(), own, new Date('2026-11-30T15:00:00Z'))).toBe(false); // Mon (the default day) is not used
+    expect(await batchDue(db(), own, new Date('2026-12-04T16:00:00Z'))).toBe(true);  // Fri
+  });
 });

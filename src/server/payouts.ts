@@ -48,7 +48,7 @@ export async function payoutSweep(now = new Date()) {
     const provider = payoutFor(m);
     if (provider.mode === 'automated') {
       for (const runnerId of await runnersOwed(db, m.id)) if (await payRunnerIfAutomated(runnerId, m.id)) paid++;
-    } else if (await batchDue(db, { id: m.id, timezone: m.timezone }, now)) {
+    } else if (await batchDue(db, { id: m.id, timezone: m.timezone, payoutBatchSchedule: m.payoutBatchSchedule }, now)) {
       if (await createDraftBatch(db, { id: m.id, currency: m.currency.code }, null)) batches++;
     }
   }

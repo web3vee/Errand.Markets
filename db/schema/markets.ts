@@ -23,6 +23,8 @@ export const markets = pgTable('markets', {
   timezone: text('timezone').notNull(),
   /** Identity documents accepted for Runner verification (see kycDocuments in the market schema). */
   kycDocuments: text('kyc_documents').array().notNull(),
+  /** Bank-payout batch schedule ({ weekdays, hour } in market time); NULL = Monday and Thursday from 09:00. */
+  payoutBatchSchedule: jsonb('payout_batch_schedule').$type<{ weekdays: number[]; hour: number }>(),
   /** Countries whose numbers can sign up here, primary first (ISO 3166-1 alpha-2). */
   phoneRegions: text('phone_regions').array().notNull(),
   formatLocale: text('format_locale').notNull(),

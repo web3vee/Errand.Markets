@@ -1075,7 +1075,7 @@
     "history": "Payouts",
     "empty": "No payouts yet.",
     "howNG": "You're paid automatically to your bank account as soon as a customer confirms an errand.",
-    "howVC": "Payouts go to your bank account twice a week (Monday and Thursday) after our finance team approves them.",
+    "howBatch": "Payouts go to your bank account every {days} after our finance team approves them.",
     "accountTitle": "Bank account",
     "noAccount": "Add a bank account to get paid.",
     "accountLine": "{bank} · {name} · ending {last4}",

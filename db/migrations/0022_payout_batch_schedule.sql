@@ -1,0 +1,1 @@
+ALTER TABLE "markets" ADD COLUMN "payout_batch_schedule" jsonb;

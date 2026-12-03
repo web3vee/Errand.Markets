@@ -62,6 +62,14 @@ const MarketConfigShape = z.object({
    * (tested); a verification on any other document is flagged for an admin and never auto-approved.
    */
   kycDocuments: z.array(KycDocument).min(1),
+  /**
+   * When draft bank-payout batches are made (markets paid by bank file): weekdays 0 = Sunday … 6 = Saturday,
+   * from `hour` in the market's time zone. Omitted = Monday and Thursday from 09:00 (decision Q9).
+   */
+  payoutBatchSchedule: z.object({
+    weekdays: z.array(z.number().int().min(0).max(6)).min(1).refine((d) => new Set(d).size === d.length, 'duplicate weekday'),
+    hour: z.number().int().min(0).max(23),
+  }).optional(),
   currency: z.object({
     code: z.string().regex(/^[A-Z]{3}$/),
     /** digits after the decimal point; NEVER assumed (JPY 0, XCD 2, KWD 3) */
