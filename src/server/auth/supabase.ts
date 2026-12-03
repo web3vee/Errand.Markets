@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServerClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
 import type { Session as SbSession, User } from '@supabase/supabase-js';
 import { decodeJwt } from 'jose';
 import { cookies } from 'next/headers';
@@ -93,6 +94,18 @@ export class SupabaseAuth implements AuthGateway {
 
   async signOut() {
     await (await client()).auth.signOut();
+  }
+
+  /**
+   * Supabase's soft delete: the auth user's phone, email and identities are removed and it can't
+   * sign in again, but the row (and its id, which app records reference) stays.
+   */
+  async eraseIdentity(userId: string) {
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY is required to erase a deleted account\'s sign-in identity');
+    const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { error } = await admin.auth.admin.deleteUser(userId, true);
+    if (error && !/not.?found/i.test(error.message)) throw new Error(`supabase erase identity: ${error.message}`);
   }
 }
 

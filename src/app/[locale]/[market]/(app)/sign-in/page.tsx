@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { exampleMobile } from '@/lib/phone';
@@ -38,6 +39,12 @@ export default async function SignIn({ params, searchParams }: { params: Promise
       ) : null}
       <p className="mt-6 text-body text-ink-2">{t('auth.signInLead', { market: localized(market.name, locale) })}</p>
       <PhoneForm action={startSignIn.bind(null, locale, slug)} next={next} example={exampleMobile(market.phoneRegions) ?? ''} />
+      <p className="mt-8 text-small text-ink-3">
+        {t.rich('legal.agree', {
+          terms: (c) => <Link href={`/${locale}/${slug}/terms`} className="underline">{c}</Link>,
+          privacy: (c) => <Link href={`/${locale}/${slug}/privacy`} className="underline">{c}</Link>,
+        })}
+      </p>
     </Container>
   );
 }

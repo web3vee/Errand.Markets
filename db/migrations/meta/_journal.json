@@ -162,6 +162,13 @@
       "when": 1796260454979,
       "tag": "0022_payout_batch_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796319544707,
+      "tag": "0023_account_deletion",
+      "breakpoints": true
     }
   ]
 }
