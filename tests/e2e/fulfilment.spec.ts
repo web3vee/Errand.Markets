@@ -42,11 +42,12 @@ async function acceptedErrand(browser: import('@playwright/test').Browser, marke
   return { customer, runner, errandUrl, title, runnerPhone };
 }
 /** Customer pays through the sandbox checkout page (signed webhook → ledger), landing back on the errand. */
-async function pay(customer: import('@playwright/test').Page, errandUrl: string, total: string) {
+async function pay(customer: import('@playwright/test').Page, errandUrl: string, total: string, opts: { manualRefunds?: boolean } = {}) {
   await customer.goto(errandUrl);
   await customer.getByRole('button', { name: `Pay ${total}` }).click();
   await expect(customer).toHaveURL(/\/pay\/sandbox\?i=/);
   await expect(customer.getByTestId('checkout-amount')).toHaveText(total);
+  if (opts.manualRefunds) await customer.getByLabel(/Refunds of this payment need staff/).check();
   await customer.getByRole('button', { name: `Pay ${total}` }).click();
   await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'funded');
 }
@@ -152,6 +153,36 @@ test('customer cancels after paying and is refunded — VC', async ({ browser })
   await customer.getByRole('button', { name: 'Yes, cancel it' }).click();
   await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'refunded');
   await expect(customer.getByTestId('refunds')).toContainText('EC$26.25');
+  await expect(customer.getByTestId('refunds')).toContainText('Refunded');
+});
+
+test('a refund the provider can\'t make goes to finance, who confirm it by hand — VC', async ({ browser }) => {
+  const { customer, errandUrl, title } = await acceptedErrand(browser, 'vc');
+  await pay(customer, errandUrl, 'EC$26.25', { manualRefunds: true });
+  await customer.locator('summary', { hasText: 'Cancel errand' }).click();
+  await customer.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'cancelled');
+  await expect(customer.getByTestId('refunds')).toContainText('Being processed by our team');
+
+  const phone = MARKETS.vc.phone();
+  const finance = await newPage(browser);
+  await signIn(finance, 'vc', phone, 'Finance Fay');
+  grantAdmin(MARKETS.vc.e164(phone), 'VC', 'finance');
+  await finance.goto('/en/admin/refunds');
+  const row = finance.getByTestId('refund').filter({ hasText: title });
+  await expect(row).toContainText('EC$26.25');
+  await expect(row).toContainText('Refund by hand');
+  await expect(row).toContainText('Customer cancelled after paying');
+  await expect(row.getByRole('button', { name: 'Try again now' })).toHaveCount(0);
+  await row.locator('summary', { hasText: 'Mark as done' }).click();
+  await row.getByLabel(/^Reference/).fill('SCOTIA-TRF-0042');
+  await row.getByLabel(/^Note/).fill('Paid by bank transfer');
+  await row.getByRole('button', { name: 'Confirm refund done' }).click();
+  await expect(finance.getByText('Refund marked as done.')).toBeVisible();
+  await expect(finance.getByTestId('refund').filter({ hasText: title })).toHaveCount(0);
+
+  await customer.goto(errandUrl);
+  await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'refunded');
   await expect(customer.getByTestId('refunds')).toContainText('Refunded');
 });
 

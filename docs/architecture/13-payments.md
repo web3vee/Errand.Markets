@@ -135,10 +135,25 @@ This added three state transitions (`funded → open`, `in_progress → open`, `
   - no refund or transfer is stuck for more than 24 hours.
 - **Against the provider, once a day** at 02:00 market time, for providers that can list payments (Paystack): payments only the provider has, payments only we have, and amount differences.
 
+## Refunds that need attention
+
+`/{locale}/admin/refunds` (finance permission, own markets only; linked in the header and from a `refund_stuck` reconciliation finding) lists, oldest first, every refund the app couldn't finish on its own:
+
+| Shown as | Status | What finance can do |
+|---|---|---|
+| Refund by hand | `manual_required` (the provider can't refund by API) | Refund in the provider's dashboard or by bank transfer, then **mark as done** |
+| Provider refused | `failed` (provider's refund webhook) | **Try again now**, or pay another way and **mark as done** |
+| Sending fails | `requested` with a failure reason (the provider call errors; the sweeper keeps retrying) | **Try again now** |
+| Not confirmed | `pending` or `requested` for 24 hours | `requested`: **try again now**. `pending`: **mark as done** only if the provider's dashboard shows it paid |
+
+- **Try again** (`reopenRefund`) puts the refund back to `requested` and sends it at once. It is never offered for `pending` (the provider may still pay it, so sending again could refund twice) or `manual_required`.
+- **Mark as done** (`markManualRefundDone`) needs a reference of 3 to 100 characters (bank transfer or provider refund ID). It settles the refund in the ledger like a provider confirmation, so a cancelled errand becomes `refunded`. The reference is stored on the refund (`manual_reference`; the customer can see it); who did it and their note go to the admin audit log. A database check allows `manual_reference` only on a succeeded refund.
+- Each row shows the errand, customer, amount, reason, provider, the payment and refund references to search for at the provider, how long it has waited, and the last error.
+- Sandbox: tick "Refunds of this payment need staff" on the test checkout page to make that payment's refunds come back `manual_required`.
+
 ## Still not built
 
 - **Scotiabank ECom+ (Saint Vincent card payments).** Waiting for their documentation. Saint Vincent works end to end in sandbox mode only.
-- An admin screen for refunds that need attention. Stuck refunds show up in reconciliation, and the service to mark a manual refund done exists; there's no dedicated page yet.
 
 ## Before real money (go-live checklist)
 

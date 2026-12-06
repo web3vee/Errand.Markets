@@ -10,6 +10,7 @@ import { cancelByCustomer, completeErrand, confirmErrand, raiseDispute, resolveD
 import { balanceOf, trialBalance } from '@/modules/payments/ledger';
 import {
   applyPaymentSucceeded, attachCheckout, beginFunding, executeRefund, ingestPaymentWebhook, markManualRefundDone, paymentsForErrand,
+  refundsNeedingAttention, reopenRefund,
 } from '@/modules/payments/service';
 import { storeImage } from '@/modules/media/service';
 import { SANDBOX_PAYMENT_SIGNATURE_HEADER, SandboxPayments, signSandboxPayment } from '@/providers/payments/sandbox';
@@ -263,20 +264,87 @@ describe('disputes move money', () => {
   });
 });
 
-describe('refunds the provider can\'t do by API', () => {
-  it('become manual_required; an admin in scope marks them done', async () => {
-    const manual: PaymentProvider = { ...sandbox, key: 'sandbox-pay', sandbox: true, capabilities: { ...sandbox.capabilities, refundsViaApi: false },
-      createCheckout: sandbox.createCheckout.bind(sandbox), getPayment: sandbox.getPayment.bind(sandbox), refund: sandbox.refund.bind(sandbox), verifyWebhook: sandbox.verifyWebhook.bind(sandbox) };
-    const e = await accepted('VC');
-    await payViaWebhook('VC', e.customer.id, e.errandId);
-    const c = await cancelByCustomer(db(), e.customer.id, e.errandId, null);
-    expect(await executeRefund(db(), c.refundIds[0]!, manual, await ctxFor('VC'))).toBe('manual_required');
-    const ngAdmin = await makeAdmin('NG');
-    await expect(markManualRefundDone(db(), { adminId: ngAdmin.id, adminScope: [(await market('NG')).id], refundId: c.refundIds[0]! })).rejects.toMatchObject({ code: 'out_of_scope' });
+const manualProvider: PaymentProvider = { ...sandbox, key: 'sandbox-pay', sandbox: true, capabilities: { ...sandbox.capabilities, refundsViaApi: false },
+  createCheckout: sandbox.createCheckout.bind(sandbox), getPayment: sandbox.getPayment.bind(sandbox), refund: sandbox.refund.bind(sandbox), verifyWebhook: sandbox.verifyWebhook.bind(sandbox) };
+const erroringProvider: PaymentProvider = { ...manualProvider, capabilities: sandbox.capabilities, refund: async () => { throw new Error('provider timeout'); } };
+/** A paid errand, cancelled by the customer: one refund `requested`. */
+async function cancelledPaid(code: Code) {
+  const e = await accepted(code);
+  await payViaWebhook(code, e.customer.id, e.errandId);
+  const c = await cancelByCustomer(db(), e.customer.id, e.errandId, null);
+  return { ...e, refundId: c.refundIds[0]! };
+}
+const refundRow = async (id: string) => (await db().select().from(refunds).where(eq(refunds.id, id)))[0]!;
+const listed = async (scope: 'all' | string[], id: string, now?: Date) => (await refundsNeedingAttention(db(), scope, now)).find((r) => r.id === id);
+
+describe('refunds that need finance', () => {
+  it('manual_required: listed, out-of-scope refused, needs a reference, then settles the errand', async () => {
+    const e = await cancelledPaid('VC');
+    expect(await executeRefund(db(), e.refundId, manualProvider, await ctxFor('VC'))).toBe('manual_required');
+    const vc = [(await market('VC')).id];
+    expect(await listed(vc, e.refundId)).toMatchObject({ attention: 'manual', canRetry: false, canMarkDone: true, customerName: 'Cora', errandTitle: 'Parcel', amountMinor: 10500n }); // price + 5% service fee, all refunded
+    expect(await listed([(await market('NG')).id], e.refundId)).toBeUndefined();
+    expect(await refundsNeedingAttention(db(), [])).toEqual([]);
+
+    const ngAdmin = await makeAdmin('NG', ['finance']);
+    await expect(markManualRefundDone(db(), { adminId: ngAdmin.id, adminScope: [(await market('NG')).id], refundId: e.refundId, reference: 'TRF-1' })).rejects.toMatchObject({ code: 'out_of_scope' });
     const vcAdmin = await makeAdmin('VC', ['finance']);
-    await markManualRefundDone(db(), { adminId: vcAdmin.id, adminScope: [(await market('VC')).id], refundId: c.refundIds[0]! });
+    await expect(markManualRefundDone(db(), { adminId: vcAdmin.id, adminScope: vc, refundId: e.refundId, reference: '  x ' })).rejects.toMatchObject({ code: 'reference_required' });
+    await expect(reopenRefund(db(), { adminId: vcAdmin.id, adminScope: vc, refundId: e.refundId })).rejects.toMatchObject({ code: 'wrong_status' });
+    await markManualRefundDone(db(), { adminId: vcAdmin.id, adminScope: vc, refundId: e.refundId, reference: ' SCOTIA-TRF-0042 ', note: 'Paid by bank transfer' });
+
+    expect(await refundRow(e.refundId)).toMatchObject({ status: 'succeeded', manualReference: 'SCOTIA-TRF-0042' });
     expect((await db().select().from(errands).where(eq(errands.id, e.errandId)))[0]!.status).toBe('refunded');
+    const [audit] = (await db().execute(sql`select actor_id, data from admin_audit_log where subject_id = ${e.refundId} and action = 'refund.marked_done'`)) as unknown as { actor_id: string; data: Record<string, unknown> }[];
+    expect(audit).toMatchObject({ actor_id: vcAdmin.id, data: { from: 'manual_required', reference: 'SCOTIA-TRF-0042', note: 'Paid by bank transfer' } });
+    expect(await listed('all', e.refundId)).toBeUndefined();
+    await expect(markManualRefundDone(db(), { adminId: vcAdmin.id, adminScope: vc, refundId: e.refundId, reference: 'again' })).rejects.toMatchObject({ code: 'wrong_status' });
     expect(await escrow(e)).toBe(0n);
     await books(e);
+  });
+
+  it('erroring and failed refunds can be sent again; the retry goes through', async () => {
+    const e = await cancelledPaid('NG');
+    const ng = [(await market('NG')).id];
+    const admin = await makeAdmin('NG', ['finance']);
+    expect(await executeRefund(db(), e.refundId, erroringProvider, await ctxFor('NG'))).toBe('error');
+    expect(await listed(ng, e.refundId)).toMatchObject({ attention: 'erroring', canRetry: true, canMarkDone: false, failureReason: expect.stringContaining('provider timeout') });
+
+    // The provider refused it outright (as its refund.failed webhook would record).
+    await db().update(refunds).set({ status: 'failed', failureReason: 'card closed' }).where(eq(refunds.id, e.refundId));
+    expect(await listed(ng, e.refundId)).toMatchObject({ attention: 'failed', canRetry: true, canMarkDone: true });
+    await reopenRefund(db(), { adminId: admin.id, adminScope: ng, refundId: e.refundId });
+    expect(await refundRow(e.refundId)).toMatchObject({ status: 'requested', failureReason: null });
+    expect(await listed(ng, e.refundId)).toBeUndefined(); // waiting to be sent, nothing wrong yet
+    const [audit] = (await db().execute(sql`select data from admin_audit_log where subject_id = ${e.refundId} and action = 'refund.retried'`)) as unknown as { data: Record<string, unknown> }[];
+    expect(audit!.data).toMatchObject({ from: 'failed', lastFailure: 'card closed' });
+
+    expect(await executeRefund(db(), e.refundId, sandbox, await ctxFor('NG'))).toBe('succeeded');
+    expect((await refundRow(e.refundId)).status).toBe('succeeded');
+    await expect(reopenRefund(db(), { adminId: admin.id, adminScope: ng, refundId: e.refundId })).rejects.toMatchObject({ code: 'wrong_status' });
+    expect(await escrow(e)).toBe(0n);
+    await books(e);
+  });
+
+  it('pending: never re-sent; confirmable by hand only once unconfirmed for 24 hours', async () => {
+    const e = await cancelledPaid('NG');
+    const ng = [(await market('NG')).id];
+    const admin = await makeAdmin('NG', ['finance']);
+    const sentAt = new Date();
+    await db().update(refunds).set({ status: 'pending', providerRef: 'RF_1', updatedAt: sentAt }).where(eq(refunds.id, e.refundId));
+    expect(await listed(ng, e.refundId)).toBeUndefined();
+    await expect(reopenRefund(db(), { adminId: admin.id, adminScope: ng, refundId: e.refundId })).rejects.toMatchObject({ code: 'wrong_status' });
+    await expect(markManualRefundDone(db(), { adminId: admin.id, adminScope: ng, refundId: e.refundId, reference: 'RF_1' })).rejects.toMatchObject({ code: 'wrong_status' });
+
+    const later = new Date(sentAt.getTime() + 25 * 3600_000);
+    expect(await listed(ng, e.refundId, later)).toMatchObject({ attention: 'stuck', canRetry: false, canMarkDone: true, providerRef: 'RF_1' });
+    await markManualRefundDone(db(), { adminId: admin.id, adminScope: ng, refundId: e.refundId, reference: 'RF_1 (dashboard: paid)' }, later);
+    expect(await refundRow(e.refundId)).toMatchObject({ status: 'succeeded', manualReference: 'RF_1 (dashboard: paid)' });
+    await books(e);
+  });
+
+  it('the database refuses a manual reference on a refund that isn\'t done', async () => {
+    const e = await cancelledPaid('VC');
+    await expectDbError(db().update(refunds).set({ manualReference: 'TRF-9' }).where(eq(refunds.id, e.refundId)), /refunds_manual_reference_shape/);
   });
 });

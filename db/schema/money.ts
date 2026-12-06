@@ -55,6 +55,8 @@ export const refunds = pgTable(
     providerRef: text('provider_ref'),
     status: refundStatus('status').notNull().default('requested'),
     failureReason: text('failure_reason'),
+    /** Set when finance confirms a refund by hand: their bank transfer or provider-dashboard reference. */
+    manualReference: text('manual_reference'),
     settledAt: timestamp('settled_at', { withTimezone: true }),
     createdAt,
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

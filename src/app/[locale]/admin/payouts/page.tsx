@@ -154,6 +154,7 @@ export default async function Payouts({ params, searchParams }: { params: Promis
                     <span className="font-medium">{t.has(`adminPayouts.issueKinds.${i.kind}`) ? t(`adminPayouts.issueKinds.${i.kind}` as never) : i.kind}</span>
                     <span className="break-all text-ink-3">{m ? localized(m.name, locale) : ''} · {i.subjectKey} · {JSON.stringify(i.detail)}</span>
                     <span className="text-ink-3">{t('adminPayouts.issueSeen', { first: f(i.firstSeenAt), last: f(i.lastSeenAt) })}</span>
+                    {i.kind === 'refund_stuck' ? <Link className="underline" href={`/${locale}/admin/refunds`}>{t('adminRefunds.title')}</Link> : null}
                   </span>
                   <form action={markIssue.bind(null, locale, i.id)}><SubmitButton variant="secondary">{t('adminPayouts.issueResolve')}</SubmitButton></form>
                 </li>

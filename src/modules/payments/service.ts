@@ -374,18 +374,92 @@ async function settleRefund(tx: Tx, refundId: string, now: Date) {
   }
 }
 
-/** Admin marks a manual (back-office) refund as done. */
-export async function markManualRefundDone(db: Db, input: { adminId: string; adminScope: 'all' | string[]; refundId: string }, now = new Date()) {
+/** A `pending` refund this old with no word from the provider can be confirmed by hand (after checking its dashboard). */
+export const REFUND_STUCK_MS = 24 * 3600_000;
+
+/**
+ * Finance confirms a refund they completed (or checked) outside the app: a back-office refund
+ * (`manual_required`), one the provider reported failed and was then paid by bank transfer (`failed`), or
+ * one stuck `pending` for 24 hours that the provider's dashboard shows as done. The reference is required
+ * and kept on the refund (the customer sees it); who did it goes to the audit log.
+ */
+export async function markManualRefundDone(db: Db, input: { adminId: string; adminScope: 'all' | string[]; refundId: string; reference: string; note?: string | null }, now = new Date()) {
+  const reference = input.reference.trim();
+  if (reference.length < 3 || reference.length > 100) throw new PaymentError('reference_required');
+  const note = input.note?.trim().slice(0, 500) || null;
   return asSystem(db, 'payments.manualRefund (admin, scope checked)', async (tx) => {
     const [r] = await tx.select().from(refunds).where(eq(refunds.id, input.refundId)).for('update');
     if (!r) throw new PaymentError('not_found');
     if (input.adminScope !== 'all' && !input.adminScope.includes(r.marketId)) throw new PaymentError('out_of_scope');
-    if (r.status !== 'manual_required' && r.status !== 'failed') throw new PaymentError('wrong_status');
+    const stuckPending = r.status === 'pending' && now.getTime() - r.updatedAt.getTime() >= REFUND_STUCK_MS;
+    if (r.status !== 'manual_required' && r.status !== 'failed' && !stuckPending) throw new PaymentError('wrong_status');
     await settleRefund(tx, r.id, now);
+    await tx.update(refunds).set({ manualReference: reference }).where(eq(refunds.id, r.id));
     await tx.execute(sql`insert into admin_audit_log (actor_id, market_id, action, subject_type, subject_id, data)
-      values (${input.adminId}, ${r.marketId}, 'refund.marked_done', 'refund', ${r.id}, '{}'::jsonb)`);
+      values (${input.adminId}, ${r.marketId}, 'refund.marked_done', 'refund', ${r.id},
+        ${JSON.stringify({ from: r.status, reference, note })}::jsonb)`);
   });
 }
+
+/**
+ * Finance sends a refund to the provider again: one the provider reported `failed`, or one still
+ * `requested` (its last attempt errored, or it was never sent). It goes back to `requested`; the caller
+ * then sends it straight away (the sweeper would retry it too). Never for `pending` (the provider may still pay it: sending
+ * again could refund twice) or `manual_required` (the provider can't refund through its API).
+ */
+export async function reopenRefund(db: Db, input: { adminId: string; adminScope: 'all' | string[]; refundId: string }, now = new Date()) {
+  return asSystem(db, 'payments.reopenRefund (admin, scope checked)', async (tx) => {
+    const [r] = await tx.select().from(refunds).where(eq(refunds.id, input.refundId)).for('update');
+    if (!r) throw new PaymentError('not_found');
+    if (input.adminScope !== 'all' && !input.adminScope.includes(r.marketId)) throw new PaymentError('out_of_scope');
+    if (r.status !== 'failed' && r.status !== 'requested') throw new PaymentError('wrong_status');
+    await tx.update(refunds).set({ status: 'requested', failureReason: null, updatedAt: now }).where(eq(refunds.id, r.id));
+    await tx.execute(sql`insert into admin_audit_log (actor_id, market_id, action, subject_type, subject_id, data)
+      values (${input.adminId}, ${r.marketId}, 'refund.retried', 'refund', ${r.id}, ${JSON.stringify({ from: r.status, lastFailure: r.failureReason })}::jsonb)`);
+  });
+}
+
+export type RefundAttention = 'manual' | 'failed' | 'erroring' | 'stuck';
+
+/**
+ * Refunds finance needs to look at, oldest first: back-office refunds to do (`manual`), refunds the
+ * provider refused (`failed`), ones whose sending keeps erroring (`erroring`), and ones sent but not
+ * confirmed after 24 hours (`stuck`). Includes what's needed to find the payment at the provider.
+ */
+export async function refundsNeedingAttention(db: Db, scope: 'all' | string[], now = new Date()) {
+  if (scope !== 'all' && scope.length === 0) return [];
+  const stuckBefore = new Date(now.getTime() - REFUND_STUCK_MS);
+  const rows = await asSystem(db, 'payments.refundsNeedingAttention (admin, scope filtered)', (tx) => tx.execute(sql`
+    select r.id, r.market_id, r.errand_id, e.title as errand_title, u.display_name as customer_name, r.amount_minor::text as amount_minor,
+      r.currency, r.reason_code, r.provider, r.provider_ref, i.provider_ref as payment_ref, r.status, r.failure_reason, r.created_at, r.updated_at
+    from refunds r
+      join errands e on e.id = r.errand_id
+      join payment_intents i on i.id = r.payment_intent_id
+      left join users u on u.id = e.customer_id
+    where (r.status in ('manual_required', 'failed')
+        or (r.status = 'requested' and r.failure_reason is not null)
+        or (r.status in ('requested', 'pending') and r.updated_at < ${stuckBefore.toISOString()}::timestamptz))
+      ${scope === 'all' ? sql`` : sql`and r.market_id in (${sql.join(scope.map((id) => sql`${id}::uuid`), sql`, `)})`}
+    order by r.created_at asc
+    limit 200`)) as unknown as {
+      id: string; market_id: string; errand_id: string; errand_title: string; customer_name: string | null; amount_minor: string; currency: string;
+      reason_code: string; provider: string; provider_ref: string | null; payment_ref: string | null; status: 'requested' | 'pending' | 'failed' | 'manual_required';
+      failure_reason: string | null; created_at: Date | string; updated_at: Date | string;
+    }[];
+  return rows.map((r) => {
+    const updatedAt = new Date(r.updated_at);
+    const attention: RefundAttention = r.status === 'manual_required' ? 'manual' : r.status === 'failed' ? 'failed'
+      : r.status === 'requested' && r.failure_reason ? 'erroring' : 'stuck';
+    return {
+      id: r.id, marketId: r.market_id, errandId: r.errand_id, errandTitle: r.errand_title, customerName: r.customer_name,
+      amountMinor: BigInt(r.amount_minor), currency: r.currency, reasonCode: r.reason_code, provider: r.provider, providerRef: r.provider_ref,
+      paymentRef: r.payment_ref, status: r.status, failureReason: r.failure_reason, createdAt: new Date(r.created_at), updatedAt, attention,
+      canRetry: r.status === 'failed' || r.status === 'requested',
+      canMarkDone: r.status === 'manual_required' || r.status === 'failed' || (r.status === 'pending' && now.getTime() - updatedAt.getTime() >= REFUND_STUCK_MS),
+    };
+  });
+}
+export type RefundNeedingAttention = Awaited<ReturnType<typeof refundsNeedingAttention>>[number];
 
 /** Refunds waiting to be sent (sweeper retries). */
 export async function refundsToSend(db: Db, limit = 50) {

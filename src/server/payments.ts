@@ -4,7 +4,7 @@ import { asSystem } from '../../db/client';
 import { providerWebhookEvents, refunds, users } from '../../db/schema';
 import {
   abandonIntent, applyPaymentFailed, applyVerifiedPayment, attachCheckout, beginFunding, beginTopupFunding, executeRefund, ingestPaymentWebhook, intentForRecheck,
-  PaymentError, refundsToSend, type ApplyResult,
+  PaymentError, refundsToSend, reopenRefund, type ApplyResult,
 } from '@/modules/payments/service';
 import type { MarketRecord } from '@/modules/markets/source';
 import { participantNames } from '@/modules/messaging/service';
@@ -155,6 +155,12 @@ export async function retryRefunds() {
   const due = await refundsToSend(defaultDb());
   await sendRefunds(due.map((d) => d.id));
   return due.length;
+}
+
+/** Finance: send a failed or waiting refund to the provider again, now. */
+export async function retryRefundNow(input: { adminId: string; adminScope: 'all' | string[]; refundId: string }) {
+  await reopenRefund(defaultDb(), input);
+  await sendRefunds([input.refundId]);
 }
 
 export async function customerPhone(userId: string) {
