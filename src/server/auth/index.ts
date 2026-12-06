@@ -1,17 +1,13 @@
 import 'server-only';
-import { LocalAuth } from './local';
-import { SupabaseAuth } from './supabase';
-import type { AuthGateway } from './types';
+import { AppAuth } from './app';
+import { authMode } from './mode';
 
-export function authMode(): 'local' | 'supabase' {
-  const mode = process.env.AUTH_MODE ?? (process.env.NEXT_PUBLIC_SUPABASE_URL ? 'supabase' : 'local');
-  if (mode === 'local' && process.env.VERCEL_ENV === 'production') throw new Error('AUTH_MODE=local is not allowed on production deploys');
-  return mode === 'supabase' ? 'supabase' : 'local';
-}
+export { authMode } from './mode';
+import type { AuthGateway } from './types';
 
 let gateway: AuthGateway | null = null;
 export function auth(): AuthGateway {
-  gateway ??= authMode() === 'supabase' ? new SupabaseAuth() : new LocalAuth();
+  gateway ??= new AppAuth(authMode());
   return gateway;
 }
 export type { Session } from './types';

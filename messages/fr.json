@@ -245,7 +245,9 @@
       "sandboxEmail": "E-mail",
       "sandboxName": "Nom (facultatif)",
       "sandboxSubmit": "Continuer",
-      "sandboxInvalidEmail": "Saisissez une adresse e-mail valide."
+      "sandboxInvalidEmail": "Saisissez une adresse e-mail valide.",
+      "popupBlocked": "Votre navigateur a bloqué la fenêtre Google. Autorisez les fenêtres pop-up pour ce site et réessayez.",
+      "noEmail": "Votre compte Google doit avoir une adresse e-mail vérifiée pour vous connecter ici. Utilisez plutôt votre numéro de mobile."
     }
   },
   "onboarding": {

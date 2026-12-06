@@ -63,7 +63,7 @@ jobs:
       FIELD_ENCRYPTION_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
       ID_HASH_PEPPER: ci-id-hash-pepper-0123456789abcdef012345
       AUTH_MODE: local
-      LOCAL_AUTH_SECRET: ci-local-auth-secret-0123456789abcdef0123
+      AUTH_SESSION_SECRET: ci-local-auth-secret-0123456789abcdef0123
       SANDBOX_WEBHOOK_SECRET: ci-sandbox-webhook-secret-0123456789abcd
       DATABASE_URL_EU_WEST_2: postgres://errand:errand@localhost:5432/errand_dev
       E2E_DATABASE_URL: postgres://errand:errand@localhost:5432/errand_dev

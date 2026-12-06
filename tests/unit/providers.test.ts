@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
-import { Webhook } from 'standardwebhooks';
 import { DojahKyc } from '@/providers/kyc/dojah';
 import { SANDBOX_SIGNATURE_HEADER, SandboxKyc, signSandboxPayload } from '@/providers/kyc/sandbox';
 import { SumsubKyc, sumsubSignature } from '@/providers/kyc/sumsub';
@@ -86,18 +85,5 @@ describe('SMS adapters', () => {
   it('surfaces provider errors', async () => {
     const f = vi.fn(async () => new Response(JSON.stringify({ message: 'no balance' }), { status: 400 }));
     await expect(new TermiiSms({ apiKey: 'k', senderId: 'E', baseUrl: 'https://t' }, f as never).send(ctx, { toE164: '+234', body: 'x', purpose: 'otp' })).rejects.toThrow(/no balance/);
-  });
-});
-
-describe('Supabase SMS hook signature (Standard Webhooks)', () => {
-  it('round-trips with the standardwebhooks library', () => {
-    const secret = Buffer.from('a'.repeat(32)).toString('base64');
-    const wh = new Webhook(secret);
-    const payload = JSON.stringify({ user: { phone: '2348031234567' }, sms: { otp: '123456' } });
-    const id = 'msg_1', ts = new Date();
-    const sig = wh.sign(id, ts, payload);
-    const headers = { 'webhook-id': id, 'webhook-timestamp': String(Math.floor(ts.getTime() / 1000)), 'webhook-signature': sig };
-    expect(wh.verify(payload, headers)).toMatchObject({ sms: { otp: '123456' } });
-    expect(() => wh.verify(payload.replace('123456', '000000'), headers)).toThrow();
   });
 });

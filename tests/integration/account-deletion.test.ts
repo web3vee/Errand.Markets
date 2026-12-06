@@ -10,6 +10,7 @@ import {
 import { becomeRunner, ensureUser, updateRunnerProfile } from '@/modules/identity/service';
 import { deleteAccount, deletionBlockers, identitiesToErase, isDeletedAccount, markIdentityErased } from '@/modules/identity/deletion';
 import { exportAccountData } from '@/modules/identity/export';
+import { AppAuth } from '@/server/auth/app';
 import { acceptErrand, createErrand } from '@/modules/errands/service';
 import { cancelByCustomer, completeErrand, confirmErrand, rateErrand, startErrand } from '@/modules/errands/fulfilment';
 import { sendMessage, startQuestionThread } from '@/modules/messaging/service';
@@ -82,15 +83,18 @@ describe.each(ALL_MARKET_CODES)('account deletion — %s', (code) => {
     // Twice is refused, not repeated.
     expect(await deleteAccount(db(), u.id)).toEqual({ ok: false, reason: 'not_active' });
 
-    // The sweep erases the sign-in identity (here: the local auth stand-in) and stops listing it.
+    // The sweep erases the sign-in identity and stops listing it.
     expect(await identitiesToErase(db(), 500)).toContain(u.id);
-    await db().execute(sql`update auth.users set phone = null, email = null where id = ${u.id}`);
+    await new AppAuth('local').eraseIdentity(u.id);
     await markIdentityErased(db(), u.id);
     expect(await identitiesToErase(db(), 500)).not.toContain(u.id);
+    const [identity] = (await db().execute(sql`select phone_e164, email, google_uid, erased_at from auth_identities where id = ${u.id}`)) as unknown as Record<string, unknown>[];
+    expect(identity).toMatchObject({ phone_e164: null, email: null, google_uid: null });
+    expect(identity!.erased_at).toBeTruthy();
 
     // Same number, new sign-in identity → a brand-new account.
     const again = randomUUID();
-    await db().execute(sql`insert into auth.users (id, phone) values (${again}, ${u.phone})`);
+    await db().execute(sql`insert into auth_identities (id, phone_e164) values (${again}, ${u.phone})`);
     const created = await ensureUser(db(), { authUserId: again, phoneE164: u.phone, marketId: u.marketId, locale: 'en' });
     expect(created.created).toBe(true);
     expect((await userRow(again)).status).toBe('active');

@@ -24,7 +24,7 @@ export function dbForRegion(region: string): Db {
   if (existing) return existing;
   const url = process.env[regionEnvKey(region)];
   if (!url) throw new Error(`No database configured for region ${region} (${regionEnvKey(region)})`);
-  // prepare:false keeps us compatible with Supabase's transaction pooler.
+  // prepare:false keeps us compatible with Supabase's transaction pooler (Supabase hosts our Postgres).
   const client = postgres(url, { prepare: false, max: Number(process.env.DB_POOL_MAX ?? 5), idle_timeout: 20 });
   const db = drizzle(client, { schema });
   pools.set(region, db);

@@ -57,7 +57,7 @@ export type DeletionResult = { ok: true } | { ok: false; blockers: DeletionBlock
  * Deletes the account in one transaction, after checking the blockers under a lock on the user's row.
  * Posting an errand and accepting one take a share lock on the same row, so neither can slip in
  * between the check and the deletion. The sign-in identity is erased separately (`eraseIdentity`),
- * because in production it lives in Supabase Auth.
+ * because erasing it can mean a call to Firebase (Google sign-ins), which can fail and be retried.
  */
 export async function deleteAccount(db: Db, userId: string, now = new Date()): Promise<DeletionResult> {
   return asSystem(db, 'identity.deleteAccount (self-service, caller verified session)', async (tx) => {

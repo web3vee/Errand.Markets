@@ -12,7 +12,7 @@ async function makeGoogleUser(code: string, name: string | null = 'Gloria Google
   const m = await market(code);
   const id = randomUUID();
   const email = `g-${id.slice(0, 8)}@example.com`;
-  await db().execute(sql`insert into auth.users (id, email) values (${id}, ${email})`);
+  await db().execute(sql`insert into auth_identities (id, email) values (${id}, ${email})`);
   const created = await ensureUser(db(), { authUserId: id, phoneE164: null, email, displayName: name, marketId: m.id, locale: 'en' });
   return { id, email, marketId: m.id, claims: claimsFor(id), created };
 }

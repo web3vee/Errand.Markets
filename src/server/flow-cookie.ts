@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 /** Short-lived signed cookie carrying the phone between "send code" and "enter code" (keeps PII out of URLs). */
 const NAME = 'em_otp';
 const key = () => {
-  const s = process.env.APP_SECRET ?? process.env.LOCAL_AUTH_SECRET;
+  const s = process.env.APP_SECRET ?? process.env.AUTH_SESSION_SECRET ?? process.env.LOCAL_AUTH_SECRET;
   if (!s || s.length < 32) throw new Error('APP_SECRET (≥32 chars) is required');
   return new TextEncoder().encode(`flow:${s}`);
 };

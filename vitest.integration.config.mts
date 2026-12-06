@@ -16,6 +16,6 @@ export default defineConfig({
     globalSetup: ['tests/integration/global-setup.ts'],
     fileParallelism: false,
     testTimeout: 20_000,
-    env: { DATABASE_URL_EU_WEST_2: TEST_DB, TEST_DATABASE_URL: TEST_DB, ID_HASH_PEPPER: 'test-pepper', SANDBOX_WEBHOOK_SECRET: 'test-sandbox-secret', FIELD_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64') },
+    env: { DATABASE_URL_EU_WEST_2: TEST_DB, TEST_DATABASE_URL: TEST_DB, ID_HASH_PEPPER: 'test-pepper', SANDBOX_WEBHOOK_SECRET: 'test-sandbox-secret', AUTH_SESSION_SECRET: 'test-session-secret-0123456789abcdef0123', FIELD_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64') },
   },
 });

@@ -8,16 +8,18 @@ The marketplace for getting things done. Launching in Nigeria (Abuja) and Saint 
 
 ## Develop
 
-Requirements: Node 22+, pnpm 10, PostgreSQL 16 (local), or a Supabase project.
+Requirements: Node 22+, pnpm 10, PostgreSQL 16 (local; production Postgres is hosted on Supabase).
 
 ```bash
 pnpm install
-cp .env.example .env.local        # set DATABASE_URL_EU_WEST_2, AUTH_MODE=local, LOCAL_AUTH_SECRET, SANDBOX_WEBHOOK_SECRET, ID_HASH_PEPPER
-pnpm db:local:reset               # LOCAL ONLY: Supabase shim + migrations + seed
+cp .env.example .env.local        # set DATABASE_URL_EU_WEST_2, AUTH_MODE=local, AUTH_SESSION_SECRET, APP_SECRET, SANDBOX_WEBHOOK_SECRET, ID_HASH_PEPPER
+pnpm db:local:reset               # LOCAL ONLY: roles/auth shim + migrations + seed
 pnpm dev                          # http://localhost:3000
 ```
 
 In local/sandbox mode no SMS is sent. The code screen shows the code, and identity checks use a sandbox page. "Continue with Google" opens a sandbox page that signs in with any email. Everything is labelled "Sandbox".
+
+Sign-in is by mobile number (our own codes, sent by Termii in Nigeria and Twilio in St Vincent) or Google (Firebase Authentication); uploads are stored in Cloud Storage for Firebase. Production setup is in [`docs/architecture/10`](docs/architecture/10-identity-and-kyc.md#production-setup-firebase).
 
 Sign-in is by mobile number or Google. Google accounts can look around straight away but must add a verified mobile number before posting an errand or becoming a Runner.
 
@@ -35,6 +37,9 @@ pnpm test:integration   # against local Postgres: RLS, privileges, triggers, KYC
 pnpm build && pnpm start -p 3100 &
 E2E_BASE_URL=http://localhost:3100 pnpm test:e2e   # browser: sign-in (phone + Google) → Runner → KYC → admin approval, both markets
 pnpm lint               # includes architecture boundary rules
+# Optional: Google sign-in against the Firebase Auth emulator (npx firebase emulators:start --only auth --project demo-errand)
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIREBASE_PROJECT_ID=demo-errand FIREBASE_USE_ADC=1 \
+  pnpm vitest run --config vitest.integration.config.mts tests/integration/firebase-emulator.test.ts
 ```
 
 ### Adding a market

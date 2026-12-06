@@ -68,21 +68,21 @@ The checks and the changes run in one transaction, under `FOR UPDATE` on the use
 
 Then:
 
-1. The **sign-in identity** is erased (`AuthGateway.eraseIdentity`). Supabase: `auth.admin.deleteUser(id, true)`, a soft delete that removes phone, email and identities but keeps the id the app's rows reference (needs `SUPABASE_SERVICE_ROLE_KEY`). Local: phone, email and metadata are nulled on `auth.users`.
+1. The **sign-in identity** is erased (`AuthGateway.eraseIdentity`): if they signed in with Google, their Firebase Auth user is deleted (Admin SDK); then phone, email, Google uid and name are nulled on `auth_identities` and `erased_at` is set. The row (and its id, which the app's rows reference) stays.
 2. If erasing fails, the account is already closed. `users.auth_erased_at` stays null, and the 5-minute sweep retries (`eraseDeletedIdentities`).
 3. The person is signed out and sees a confirmation page. The same number or Google account can later sign up again as a **new** account.
 
 ### Guarantees
 
 - **Database.** Trigger `app.deleted_user_frozen` (migration 0023) stops a deleted account's status, phone, email, name, market or deletion time being changed back, by any role. It also refuses marking an account deleted without clearing its details. `users_phone_or_email` allows both to be null only on a deleted account.
-- **Sessions.** `getSession()` (`server/context.ts`) returns null for a deleted account. A session still open on another device (local JWT up to 12 h; Supabase access token up to 1 h) can't act or read anything.
+- **Sessions.** `getSession()` (`server/context.ts`) returns null for a deleted account. A session still open on another device (session cookie, up to 12 h) can't act or read anything.
 - **Other people's view.** Names come from `users.display_name`, so a deleted person shows as "—" in chats, ratings and admin screens.
 
 ## Not done (follow-ups)
 
 - **Retention schedule.** Kept records are kept indefinitely until counsel sets periods (08 BOTH-3). Then add a job that purges or further anonymises old messages, media and KYC rows.
 - **Third parties.** The person isn't deleted at the KYC provider (Dojah/Sumsub applicant data) or the payment provider (Paystack customer record). Their APIs and our retention obligations decide this (08 BOTH-8).
-- **Uploaded files.** They aren't deleted from storage. A voice note is arguably biometric data (08 BOTH-3).
+- **Uploaded files.** They aren't deleted from storage (Cloud Storage for Firebase). A voice note is arguably biometric data (08 BOTH-3).
 - **No "Deleted account" label** in other people's views; they see "—".
 - **Re-authentication** isn't required to delete; an active session plus a confirmation tick is enough. Consider a fresh OTP if sessions get longer.
 - **No admin tooling** for deletion requests that arrive by email or support. Staff ask the person to use the account page.

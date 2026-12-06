@@ -68,7 +68,7 @@ export const currentAccount = cache(async (): Promise<Account | null> => {
 /**
  * Guard for signed-in pages under /{locale}/{market}/…
  * - no session → sign-in (with ?next)
- * - session but no profile yet (e.g. Supabase user created elsewhere) → create it
+ * - session but no profile yet (first sign-in: the identity exists, the profile doesn't) → create it
  * - account in another market → same page in the user's own market
  * - no name yet → onboarding
  */

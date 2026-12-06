@@ -245,7 +245,9 @@
       "sandboxEmail": "Email",
       "sandboxName": "Name (optional)",
       "sandboxSubmit": "Continue",
-      "sandboxInvalidEmail": "Enter a valid email address."
+      "sandboxInvalidEmail": "Enter a valid email address.",
+      "popupBlocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
+      "noEmail": "Your Google account needs a verified email address to sign in here. Use your mobile number instead."
     }
   },
   "onboarding": {

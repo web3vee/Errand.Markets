@@ -13,7 +13,8 @@ import { SandboxTransfers } from './payouts/sandbox';
 import { SandboxPayments } from './payments/sandbox';
 import { SandboxPush, WebPushProvider } from './push/web-push';
 import { LocalObjectStore } from './storage/local';
-import { SupabaseObjectStore } from './storage/supabase';
+import { FirebaseObjectStore } from './storage/firebase';
+import { firebaseAdminConfigured } from './firebase';
 import type { KycProvider, ObjectStore, PaymentProvider, PayoutProvider, ProviderContext, ProviderMode, PushProvider, SmsProvider } from './types';
 
 type MarketLike = {
@@ -163,9 +164,8 @@ export function kycWebhookKey(m: MarketLike): string {
 let store: ObjectStore | null = null;
 export function objectStore(): ObjectStore {
   if (store) return store;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (url && key && process.env.STORAGE_MODE !== 'local') {
-    store = new SupabaseObjectStore({ url, serviceRoleKey: key, bucket: process.env.STORAGE_BUCKET ?? 'media' });
+  if (firebaseAdminConfigured() && process.env.STORAGE_MODE !== 'local') {
+    store = new FirebaseObjectStore(process.env.FIREBASE_STORAGE_BUCKET || undefined);
   } else {
     if (isProductionDeploy()) throw new Error('Local object storage is not allowed on production deploys');
     store = new LocalObjectStore(process.env.LOCAL_STORAGE_DIR ?? `${process.cwd()}/.data/uploads`);

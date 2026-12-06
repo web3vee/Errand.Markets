@@ -3,7 +3,44 @@ import { char, check, integer, index, jsonb, pgTable, primaryKey, text, timestam
 import { appRole, availability, kycVerificationStatus, roleStatus, runnerKycStatus, userStatus, vehicleType } from './enums';
 import { markets, serviceAreas } from './markets';
 
-/** id = auth.users.id (FK added in SQL migration, since auth is a Supabase-managed schema). */
+/**
+ * Sign-in identities (migration 0024). Ours, not a hosted auth service's: phone numbers verified by our
+ * own OTP (sent through the market's SMS provider) and Google accounts verified through Firebase.
+ * `users.id` = `auth_identities.id` (FK in SQL). Never deleted: erasing a deleted account's identity
+ * clears its contact fields and sets `erased_at`. No client access (no grants, RLS with no policies).
+ */
+export const authIdentities = pgTable(
+  'auth_identities',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    phoneE164: text('phone_e164').unique(),
+    /** Lower-cased; only ever set from a Google account whose email Google has verified. */
+    email: text('email').unique(),
+    /** Firebase Auth uid of the linked Google account. */
+    googleUid: text('google_uid').unique(),
+    name: text('name'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
+    erasedAt: timestamp('erased_at', { withTimezone: true }),
+  },
+);
+
+/** One-time sign-in codes: only a keyed hash is stored; 5-minute expiry and 5 attempts (domain/otp.ts). */
+export const otpChallenges = pgTable(
+  'otp_challenges',
+  {
+    id: uuid('id').primaryKey(),
+    phone: text('phone').notNull(),
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('otp_challenges_phone').on(t.phone, t.createdAt)],
+);
+
+/** id = auth_identities.id (FK added in SQL migration 0024). */
 export const users = pgTable(
   'users',
   {

@@ -7,13 +7,14 @@ Lead times matter: payment and KYC onboarding and SMS sender-ID registration can
 | Account | Needed for | Env vars | Notes |
 |---|---|---|---|
 | **Vercel** (Pro, team) | Hosting, preview deploys | — (set env in Vercel) | Functions region `lhr1`. |
-| **Supabase** (Pro) | DB, Auth, Storage, Realtime | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL_EU_WEST_2`, `SUPABASE_AUTH_SMS_HOOK_SECRET` | Project in **eu-west-2**. Enable PostGIS. Enable phone auth + Send SMS hook (if Option A, see 01 §3). PITR backups recommended for a ledger. |
+| **Supabase** (Pro) | Postgres database only | `DATABASE_URL_EU_WEST_2` | Project in **eu-west-2**. Enable PostGIS. Supabase Auth, Storage and Realtime aren't used. PITR backups recommended for a ledger. |
+| **Firebase** (Blaze, for Cloud Storage) | Google sign-in (Firebase Authentication), file storage (Cloud Storage) | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `FIREBASE_STORAGE_BUCKET`, `AUTH_GOOGLE_ENABLED=1` | Enable the Google provider only; add the production domain to Authorized domains; Storage rules deny all client access. Steps in 10 "Production setup (Firebase)". |
 | **Inngest** | Background jobs | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` | Vercel integration. |
-| **Google Cloud – OAuth client (Sign in with Google)** | "Continue with Google" via Supabase Auth | Client ID + secret go into Supabase (Auth → Providers → Google), not our env. `AUTH_GOOGLE_ENABLED=1` shows the button. | OAuth consent screen (app name, logo, privacy policy URL) must be published for public use. Authorised redirect URI = Supabase's callback URL. |
+| **Google Cloud – OAuth consent screen** | "Continue with Google" (Firebase creates the OAuth client) | — | Consent screen (app name, logo, privacy policy URL) must be published for public use. |
 | **Google Cloud – Maps Platform** | Maps JS, Places (New) autocomplete, Geocoding | `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`, `GOOGLE_MAPS_SERVER_KEY` | Two keys: browser key restricted by HTTP referrer + APIs; server key restricted by API. Set budget alerts. |
 | **Domain / DNS** | errand.markets | `NEXT_PUBLIC_APP_URL` | Needed for webhook URLs and PWA scope. |
 | Web Push (VAPID) | Push notifications | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No account; I'll generate. |
-| App secrets | Field encryption, hashing | `FIELD_ENCRYPTION_KEY`, `ID_HASH_PEPPER` | I'll generate; store in Vercel. |
+| App secrets | Field encryption, hashing, sessions | `FIELD_ENCRYPTION_KEY`, `ID_HASH_PEPPER`, `APP_SECRET`, `AUTH_SESSION_SECRET` | I'll generate; store in Vercel. |
 | *Optional:* Sentry | Error monitoring | `SENTRY_DSN` | Needs your OK. |
 | *Optional:* transactional email (e.g. Resend/Postmark) | Receipts, admin alerts | — | Not in the brief; phone-first. Ask before adding. |
 
