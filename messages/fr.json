@@ -245,7 +245,9 @@
       "sandboxEmail": "E-mail",
       "sandboxName": "Nom (facultatif)",
       "sandboxSubmit": "Continuer",
-      "sandboxInvalidEmail": "Saisissez une adresse e-mail valide."
+      "sandboxInvalidEmail": "Saisissez une adresse e-mail valide.",
+      "popupBlocked": "Votre navigateur a bloqué la fenêtre Google. Autorisez les fenêtres pop-up pour ce site et réessayez.",
+      "noEmail": "Votre compte Google doit avoir une adresse e-mail vérifiée pour vous connecter ici. Utilisez plutôt votre numéro de mobile."
     }
   },
   "onboarding": {
@@ -283,7 +285,11 @@
     "email": "E-mail",
     "phoneMissing": "Pas encore ajouté",
     "addPhone": "Ajouter un numéro de mobile",
-    "runnerNeedsPhone": "Les Runners ont besoin d’un numéro de mobile vérifié pour que les clients puissent les joindre."
+    "runnerNeedsPhone": "Les Runners ont besoin d’un numéro de mobile vérifié pour que les clients puissent les joindre.",
+    "dataTitle": "Vos données",
+    "dataBody": "Téléchargez une copie de tout ce que nous conservons sur vous, ou supprimez votre compte.",
+    "downloadData": "Télécharger mes données",
+    "deleteAccount": "Supprimer le compte"
   },
   "runnerOnboarding": {
     "profileTitle": "Votre profil de Runner",
@@ -1320,5 +1326,156 @@
   "phoneLink": {
     "title": "Ajoutez votre numéro de mobile",
     "lead": "Il vous faut un numéro de mobile vérifié ({market}) pour publier des missions ou travailler comme Runner, afin que l’autre personne puisse vous joindre. Nous vous enverrons un code à 6 chiffres par SMS."
+  },
+  "accountDelete": {
+    "title": "Supprimer votre compte",
+    "back": "Retour à votre compte",
+    "intro": "Supprimer votre compte le ferme définitivement. C’est irréversible, mais vous pourrez vous réinscrire plus tard avec le même numéro, comme nouveau compte.",
+    "exportFirst": "Vous voulez d’abord une copie ? <link>Téléchargez vos données</link> avant de supprimer.",
+    "blockedTitle": "Terminez d’abord ceci",
+    "blockers": {
+      "open_errands": "Vous avez des missions qui ne sont pas encore terminées, annulées ou expirées.",
+      "active_jobs": "Vous effectuez des missions qui ne sont pas encore terminées.",
+      "refunds_pending": "Un remboursement en votre faveur est encore en cours.",
+      "chargebacks_open": "Une contestation de paiement par carte sur l’une de vos missions est encore ouverte.",
+      "payout_in_flight": "Un versement en votre faveur est en cours d’envoi.",
+      "earnings_unpaid": "Votre solde de Runner n’est pas encore à zéro.",
+      "admin_access": "Votre compte a un accès administrateur. Demandez d’abord à un autre administrateur de le retirer."
+    },
+    "fix": {
+      "open_errands": "Voir vos missions",
+      "active_jobs": "Voir vos courses",
+      "refunds_pending": "Contacter l’assistance",
+      "chargebacks_open": "Contacter l’assistance",
+      "payout_in_flight": "Voir vos gains",
+      "earnings_unpaid": "Voir vos gains"
+    },
+    "goneTitle": "Ce que nous supprimons immédiatement",
+    "gone": {
+      "details": "Votre nom, votre numéro de mobile et votre adresse e-mail.",
+      "signIn": "Votre connexion, y compris tout lien avec Google.",
+      "addresses": "Les noms, numéros et notes de contact de vos lieux enregistrés. Les repères sur la carte deviennent approximatifs (environ 1 km).",
+      "bank": "Votre numéro de compte bancaire complet.",
+      "notifications": "Vos notifications et les appareils qui les reçoivent."
+    },
+    "keptTitle": "Ce que nous conservons, sans votre nom",
+    "keptIntro": "Certains enregistrements doivent rester pour que les paiements soient justes, que les litiges puissent être vérifiés et que la loi soit respectée. Ils restent liés à un compte fermé, sans nom ni coordonnées.",
+    "kept": {
+      "money": "Les paiements, remboursements, versements et les écritures comptables correspondantes.",
+      "errands": "Les missions que vous avez publiées ou effectuées, avec leurs notes, litiges et signalements.",
+      "messages": "Les messages que vous avez envoyés. Vos interlocuteurs les voient toujours, venant d’un compte supprimé.",
+      "identity": "Le résultat de toute vérification d’identité de Runner, pour qu’une même pièce d’identité ne permette pas de contourner une exclusion."
+    },
+    "privacyLink": "La durée de conservation est indiquée dans notre <link>politique de confidentialité</link>.",
+    "confirmLabel": "Je comprends que mon compte sera fermé définitivement.",
+    "confirmRequired": "Cochez la case pour confirmer.",
+    "submit": "Supprimer mon compte",
+    "doneTitle": "Votre compte est supprimé",
+    "doneBody": "Nous avons effacé vos informations et vous avons déconnecté. Merci d’avoir utilisé Errand.markets.",
+    "home": "Aller à l’accueil"
+  },
+  "legal": {
+    "privacyTitle": "Politique de confidentialité",
+    "termsTitle": "Conditions d’utilisation",
+    "updated": "Dernière mise à jour : {date}",
+    "draftNotice": "Projet soumis à relecture juridique. Ce texte n’a pas encore été validé par un avocat et peut changer avant le lancement.",
+    "contents": "Sommaire",
+    "agree": "En continuant, vous acceptez nos <terms>conditions d’utilisation</terms> et notre <privacy>politique de confidentialité</privacy>.",
+    "footerTerms": "Conditions",
+    "footerPrivacy": "Confidentialité",
+    "privacyIntro": "Cette politique explique ce qu’Errand.markets collecte sur vous, pourquoi, qui y a accès et les choix dont vous disposez. Elle s’applique à toute personne qui utilise Errand.markets, comme client ou comme Runner.",
+    "termsIntro": "Ces conditions sont l’accord entre vous et Errand.markets lorsque vous utilisez la place de marché, comme client qui publie des missions ou comme Runner qui les effectue. Lisez-les avant de commencer.",
+    "privacy": {
+      "who": {
+        "title": "Qui nous sommes",
+        "body": "Errand.markets (« nous ») exploite cette place de marché et décide de l’usage de vos données personnelles. [Raison sociale, numéro d’immatriculation et adresse à ajouter.]\n\nPour toute question sur votre vie privée, contactez-nous via Aide dans l’application."
+      },
+      "collect": {
+        "title": "Ce que nous collectons",
+        "body": "Votre compte : votre numéro de mobile, votre nom et, si vous vous connectez avec Google, votre adresse e-mail.\n\nVos missions : ce que vous demandez, les lieux concernés (repères sur la carte, points de repère, noms et numéros de contact de chaque étape), les listes d’articles, les photos que vous ajoutez, les reçus et photos de preuve, et les notes.\n\nMessages : les messages, photos et notes vocales que vous envoyez, et vos échanges avec notre équipe d’assistance.\n\nPaiements : ce que vous avez payé, les remboursements et les versements. Les données de carte vont directement à notre prestataire de paiement ; nous ne voyons jamais votre numéro de carte complet. Les numéros de compte bancaire des Runners sont stockés chiffrés.\n\nVérification d’identité des Runners : votre pièce d’identité et un selfie sont vérifiés par un prestataire de vérification d’identité. Nous conservons le résultat (par exemple le type de document et s’il a été accepté), pas les images, ainsi qu’une empreinte irréversible de votre numéro d’identité pour qu’une même personne ne puisse pas ouvrir plusieurs comptes de Runner.\n\nAppareil et sécurité : si vous activez les notifications, les informations dont votre navigateur a besoin pour les recevoir ; et l’adresse réseau depuis laquelle vous vous connectez, que nous utilisons pour lutter contre les abus."
+      },
+      "use": {
+        "title": "Comment nous les utilisons",
+        "body": "Pour faire fonctionner la place de marché : montrer votre mission aux Runners, vous mettre en relation avec le Runner qui l’accepte, encaisser le paiement, payer les Runners et vous tenir informé.\n\nPour la sécurité de chacun : vérifier que les missions ne concernent pas d’articles interdits, empêcher l’échange de coordonnées avant le paiement d’une mission, examiner les signalements, résoudre les litiges et prévenir la fraude.\n\nPour vous aider lorsque vous contactez l’assistance, et pour respecter nos obligations légales et comptables.\n\nNous ne vendons pas vos données et ne les utilisons pas pour de la publicité de tiers."
+      },
+      "share": {
+        "title": "Qui y a accès",
+        "body": "Les autres personnes de votre mission. Avant le paiement, les Runners voient la description de la mission, son prix, les articles, les photos et la zone concernée, mais pas les lieux exacts ni les numéros de contact. Après le paiement, le Runner que vous avez choisi voit les lieux exacts et les numéros de contact dont il a besoin. Les personnes avec qui vous traitez voient votre nom, et votre note une fois révélée.\n\nLes entreprises qui travaillent pour nous : hébergement et stockage, envoi de SMS, paiements et versements, vérification d’identité et notifications. Elles ne peuvent utiliser vos données que pour nous fournir leur service.\n\nLes autorités, lorsque la loi l’exige, et notre personnel, uniquement dans la mesure où leur travail le demande."
+      },
+      "where": {
+        "title": "Où elles sont stockées",
+        "body": "Vos données sont stockées chez notre hébergeur, actuellement au Royaume-Uni. Lorsqu’elles quittent votre pays, nous appliquons les garanties exigées par la loi de votre pays."
+      },
+      "keep": {
+        "title": "Combien de temps nous les conservons",
+        "body": "Nous conservons vos données tant que votre compte est ouvert.\n\nLorsque vous supprimez votre compte, nous effaçons immédiatement votre nom, votre numéro de mobile, votre adresse e-mail, votre connexion, les coordonnées et notes de vos lieux enregistrés, votre numéro de compte bancaire complet et vos notifications.\n\nCertains enregistrements restent, sans votre nom ni vos coordonnées : les paiements, remboursements, versements et nos écritures comptables ; les missions que vous avez publiées ou effectuées, avec leurs notes, litiges et signalements ; les messages que vous avez envoyés, que votre interlocuteur voit toujours ; et le résultat de toute vérification d’identité. Nous ne les conservons que le temps exigé par la loi, les règles fiscales ou le règlement des litiges. [Durées de conservation à confirmer avec un conseil juridique.]"
+      },
+      "rights": {
+        "title": "Vos choix et vos droits",
+        "body": "Consulter vos données : téléchargez-en une copie depuis la page de votre compte à tout moment.\n\nLes corriger : modifiez votre nom dans votre compte, ou demandez à l’assistance de corriger le reste.\n\nLes supprimer : supprimez votre compte depuis la page de votre compte.\n\nVous opposer ou vous plaindre : contactez-nous via Aide. Vous pouvez aussi déposer une plainte auprès de l’autorité de protection des données de votre pays."
+      },
+      "security": {
+        "title": "Leur protection",
+        "body": "Nous chiffrons les données en transit, chiffrons les numéros de compte bancaire stockés, limitons ce que chaque partie de notre système et chaque membre du personnel peut voir, et journalisons les actions du personnel."
+      },
+      "age": {
+        "title": "Âge",
+        "body": "Vous devez avoir 18 ans ou plus pour utiliser Errand.markets. [Âge minimum des clients à confirmer avec un conseil juridique.]"
+      },
+      "changes": {
+        "title": "Modifications de cette politique",
+        "body": "Si nous modifions cette politique, nous mettrons à jour la date en haut de page et vous préviendrons dans l’application avant qu’un changement important ne s’applique."
+      }
+    },
+    "terms": {
+      "about": {
+        "title": "Ce qu’est Errand.markets",
+        "body": "Errand.markets est une place de marché. Les clients publient des missions et en fixent le prix ; les Runners, indépendants et non salariés, choisissent les missions qu’ils acceptent et les effectuent. Nous fournissons l’application, conservons les paiements jusqu’à la fin de la mission et intervenons en cas de problème."
+      },
+      "accounts": {
+        "title": "Votre compte",
+        "body": "Vous devez avoir 18 ans ou plus. Utilisez votre propre numéro de mobile, protégez-le et gardez vos informations à jour. Une personne, un compte.\n\nVous êtes responsable de ce qui se passe sur votre compte. Prévenez-nous via Aide si vous pensez que quelqu’un d’autre l’a utilisé."
+      },
+      "errands": {
+        "title": "Publier une mission",
+        "body": "Décrivez la mission honnêtement, y compris les articles à acheter et leur coût estimé. Vous fixez le prix et pouvez le modifier tant qu’aucun Runner ne l’a acceptée.\n\nQuand un Runner accepte, vous payez le prix, nos frais de service et l’estimation des articles avant qu’il commence. Les montants sont affichés avant le paiement.\n\nNe publiez rien d’illégal ni figurant sur notre liste d’articles interdits, et ne partagez pas de numéro de téléphone, d’e-mail ou d’autres coordonnées avant le paiement de la mission."
+      },
+      "runners": {
+        "title": "Être Runner",
+        "body": "Les Runners doivent réussir une vérification d’identité et notre examen avant d’accepter des missions.\n\nLorsqu’une mission comprend des achats, vous les payez et gardez le reçu ; vous êtes remboursé avec vos gains une fois la mission confirmée. Demandez au client d’approuver tout montant supérieur à son estimation avant d’acheter.\n\nVous êtes payé sur le compte bancaire que vous ajoutez, selon le calendrier de votre marché indiqué sur votre page de gains."
+      },
+      "payments": {
+        "title": "Paiements, annulations et remboursements",
+        "body": "Nous conservons le paiement du client jusqu’à ce qu’il confirme que la mission est terminée, ou jusqu’à sa confirmation automatique après le délai indiqué sur la mission.\n\nSi une mission est annulée après paiement, le remboursement dépend de qui annule et à quel moment ; la page de la mission l’indique avant que vous confirmiez. Les remboursements reviennent sur la carte ou le compte utilisé pour payer.\n\nEn cas de problème, signalez-le sur la mission. Notre équipe l’examine et décide si l’argent revient au Runner ou au client."
+      },
+      "conduct": {
+        "title": "Règles de conduite",
+        "body": "Soyez respectueux et honnête. Pas de harcèlement, de menaces, de discrimination, de fraude ni de tentative de paiement en dehors de l’application.\n\nNous pouvons mettre des missions en attente d’examen, retirer du contenu, et suspendre ou fermer les comptes qui enfreignent ces conditions ou mettent des personnes en danger."
+      },
+      "ratings": {
+        "title": "Notes",
+        "body": "Après une mission, clients et Runners peuvent se noter mutuellement. Les notes doivent être honnêtes et porter sur la mission. Leur auteur ne peut ni les modifier ni les supprimer."
+      },
+      "liability": {
+        "title": "Notre responsabilité",
+        "body": "[Limitation de responsabilité, garanties et mentions relevant du droit de la consommation à rédiger avec un conseil juridique pour chaque marché.]"
+      },
+      "ending": {
+        "title": "Fermer votre compte",
+        "body": "Vous pouvez supprimer votre compte à tout moment depuis la page de votre compte, dès que plus rien n’est en cours. Nous pouvons suspendre ou fermer un compte qui enfreint ces conditions."
+      },
+      "law": {
+        "title": "Droit applicable et litiges",
+        "body": "[Droit applicable et traitement des litiges juridiques, pour chaque marché, à ajouter avec un conseil juridique.]"
+      },
+      "changes": {
+        "title": "Modifications de ces conditions",
+        "body": "Si nous modifions ces conditions, nous mettrons à jour la date en haut de page et vous préviendrons dans l’application avant qu’un changement important ne s’applique. Continuer à utiliser Errand.markets ensuite vaut acceptation des nouvelles conditions."
+      },
+      "contact": {
+        "title": "Contact",
+        "body": "Des questions sur ces conditions ? Contactez-nous via Aide dans l’application."
+      }
+    }
   }
 }

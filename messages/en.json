@@ -245,7 +245,9 @@
       "sandboxEmail": "Email",
       "sandboxName": "Name (optional)",
       "sandboxSubmit": "Continue",
-      "sandboxInvalidEmail": "Enter a valid email address."
+      "sandboxInvalidEmail": "Enter a valid email address.",
+      "popupBlocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
+      "noEmail": "Your Google account needs a verified email address to sign in here. Use your mobile number instead."
     }
   },
   "onboarding": {
@@ -283,7 +285,11 @@
     "email": "Email",
     "phoneMissing": "Not added yet",
     "addPhone": "Add mobile number",
-    "runnerNeedsPhone": "Runners need a verified mobile number so customers can reach them."
+    "runnerNeedsPhone": "Runners need a verified mobile number so customers can reach them.",
+    "dataTitle": "Your data",
+    "dataBody": "Download a copy of everything we hold about you, or delete your account.",
+    "downloadData": "Download my data",
+    "deleteAccount": "Delete account"
   },
   "runnerOnboarding": {
     "profileTitle": "Your Runner profile",
@@ -1320,5 +1326,156 @@
   "phoneLink": {
     "title": "Add your mobile number",
     "lead": "You need a verified {market} mobile number to post errands or work as a Runner, so the other person can reach you. We'll text you a 6-digit code."
+  },
+  "accountDelete": {
+    "title": "Delete your account",
+    "back": "Back to your account",
+    "intro": "Deleting your account closes it for good. You can't undo this, but you can sign up again later with the same number as a new account.",
+    "exportFirst": "Want a copy first? <link>Download your data</link> before you delete.",
+    "blockedTitle": "Finish these first",
+    "blockers": {
+      "open_errands": "You have errands that aren't finished, cancelled or expired yet.",
+      "active_jobs": "You're running errands that aren't finished yet.",
+      "refunds_pending": "A refund to you is still on its way.",
+      "chargebacks_open": "A card payment dispute on one of your errands is still open.",
+      "payout_in_flight": "A payout to you is being sent.",
+      "earnings_unpaid": "Your Runner balance isn't zero yet.",
+      "admin_access": "Your account has staff access. Ask another admin to remove it first."
+    },
+    "fix": {
+      "open_errands": "See your errands",
+      "active_jobs": "See your jobs",
+      "refunds_pending": "Contact support",
+      "chargebacks_open": "Contact support",
+      "payout_in_flight": "See your earnings",
+      "earnings_unpaid": "See your earnings"
+    },
+    "goneTitle": "What we delete straight away",
+    "gone": {
+      "details": "Your name, mobile number and email address.",
+      "signIn": "Your sign-in, including any Google link.",
+      "addresses": "Contact names, numbers and notes on your saved places. Map pins are made approximate (about 1 km).",
+      "bank": "Your full bank account number.",
+      "notifications": "Your notifications and the devices that receive them."
+    },
+    "keptTitle": "What we keep, without your name",
+    "keptIntro": "Some records have to stay so that payments add up, disputes can be checked and the law is followed. They stay linked to a closed account with no name or contact details.",
+    "kept": {
+      "money": "Payments, refunds, payouts and the accounting entries behind them.",
+      "errands": "Errands you posted or ran, and their ratings, disputes and reports.",
+      "messages": "Messages you sent. The people you talked to still see them, from a deleted account.",
+      "identity": "The result of any Runner identity check, so the same ID can't be used to get round a ban."
+    },
+    "privacyLink": "How long we keep these is in our <link>Privacy Policy</link>.",
+    "confirmLabel": "I understand that my account will be closed for good.",
+    "confirmRequired": "Tick the box to confirm.",
+    "submit": "Delete my account",
+    "doneTitle": "Your account is deleted",
+    "doneBody": "We've cleared your details and signed you out. Thanks for using Errand.markets.",
+    "home": "Go to the homepage"
+  },
+  "legal": {
+    "privacyTitle": "Privacy Policy",
+    "termsTitle": "Terms of Service",
+    "updated": "Last updated {date}",
+    "draftNotice": "Draft for legal review. This text hasn't been approved by a lawyer yet and may change before launch.",
+    "contents": "Contents",
+    "agree": "By continuing you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
+    "footerTerms": "Terms",
+    "footerPrivacy": "Privacy",
+    "privacyIntro": "This policy explains what Errand.markets collects about you, why, who sees it and the choices you have. It applies to everyone who uses Errand.markets, as a customer or as a Runner.",
+    "termsIntro": "These terms are the agreement between you and Errand.markets when you use the marketplace, as a customer posting errands or as a Runner doing them. Please read them before you start.",
+    "privacy": {
+      "who": {
+        "title": "Who we are",
+        "body": "Errand.markets (\"we\") runs this marketplace and decides how your personal data is used. [Company legal name, registration number and address to be added.]\n\nFor anything about your privacy, contact us through Help in the app."
+      },
+      "collect": {
+        "title": "What we collect",
+        "body": "Your account: your mobile number, your name and, if you sign in with Google, your email address.\n\nYour errands: what you ask for, the places involved (map pins, landmarks, contact names and numbers for each stop), item lists, photos you add, receipts and proof photos, and ratings.\n\nMessages: chat messages, photos and voice notes you send, and your conversations with our support team.\n\nPayments: what you paid, refunds and payouts. Card details go straight to our payment provider; we never see your full card number. Runners' bank account numbers are stored encrypted.\n\nRunner identity checks: your ID document and a selfie are checked by an identity verification provider. We keep the result (for example the document type and whether it passed), not the images, and a one-way fingerprint of your ID number so one person can't open several Runner accounts.\n\nDevice and security: if you turn on notifications, the details your browser needs to deliver them; and the network address you connect from, which we use to stop abuse."
+      },
+      "use": {
+        "title": "How we use it",
+        "body": "To run the marketplace: show your errand to Runners, connect you with the Runner who accepts it, take payment, pay Runners and send you updates.\n\nTo keep people safe: check errands for prohibited items, stop contact details being shared before an errand is paid for, review reports, resolve disputes and prevent fraud.\n\nTo help you when you contact support, and to meet our legal and accounting obligations.\n\nWe don't sell your data and we don't use it for third-party advertising."
+      },
+      "share": {
+        "title": "Who sees it",
+        "body": "The other people on your errand. Before payment, Runners can see the errand's description, price, items, photos and the area it's in, but not the exact places or contact numbers. After payment, the Runner you chose sees the exact places and contact numbers they need. The people you deal with see your name, and your rating once it's revealed.\n\nCompanies that work for us: hosting and storage, text-message delivery, payments and payouts, identity verification and notifications. They may only use your data to provide their service to us.\n\nAuthorities, when the law requires it, and our staff, only as far as their job needs."
+      },
+      "where": {
+        "title": "Where it's stored",
+        "body": "Your data is stored with our hosting provider, currently in the United Kingdom. When it moves from your country we rely on the safeguards the law of your country requires."
+      },
+      "keep": {
+        "title": "How long we keep it",
+        "body": "We keep your data while your account is open.\n\nWhen you delete your account we clear your name, mobile number, email address, sign-in, the contact details and notes on your saved places, your full bank account number and your notifications straight away.\n\nSome records stay, without your name or contact details: payments, refunds, payouts and our accounting records; errands you posted or ran, with their ratings, disputes and reports; messages you sent, which the other person still sees; and the result of any identity check. We keep these only as long as the law, tax rules or resolving disputes requires. [Retention periods to be confirmed with legal advice.]"
+      },
+      "rights": {
+        "title": "Your choices and rights",
+        "body": "See your data: download a copy of it from your account page at any time.\n\nCorrect it: change your name in your account, or ask support to fix anything else.\n\nDelete it: delete your account from your account page.\n\nObject or complain: contact us through Help. You can also complain to the data protection authority in your country."
+      },
+      "security": {
+        "title": "Keeping it safe",
+        "body": "We encrypt data in transit, encrypt bank account numbers at rest, limit what each part of our system and each staff member can see, and keep a log of staff actions."
+      },
+      "age": {
+        "title": "Age",
+        "body": "You must be 18 or older to use Errand.markets. [Minimum age for customers to be confirmed with legal advice.]"
+      },
+      "changes": {
+        "title": "Changes to this policy",
+        "body": "If we change this policy we'll update the date at the top, and tell you in the app before an important change takes effect."
+      }
+    },
+    "terms": {
+      "about": {
+        "title": "What Errand.markets is",
+        "body": "Errand.markets is a marketplace. Customers post errands and set a price; Runners, who are independent and not our employees, choose which errands to accept and do them. We provide the app, hold payments until an errand is done and help when something goes wrong."
+      },
+      "accounts": {
+        "title": "Your account",
+        "body": "You must be 18 or older. Use your own mobile number, keep it secure and keep your details accurate. One person, one account.\n\nYou're responsible for what happens on your account. Tell us through Help if you think someone else has used it."
+      },
+      "errands": {
+        "title": "Posting an errand",
+        "body": "Describe the errand honestly, including any items to buy and their estimated cost. You set the price and can change it until a Runner accepts.\n\nWhen a Runner accepts, you pay the price, our service fee and the item estimate before they start. The amounts are shown before you pay.\n\nDon't post anything illegal or on our prohibited list, and don't share phone numbers, emails or other contact details before the errand is paid for."
+      },
+      "runners": {
+        "title": "Being a Runner",
+        "body": "Runners must pass an identity check and our review before accepting errands.\n\nWhen an errand involves buying items, you pay for them and keep the receipt; you're paid back with your earnings once the errand is confirmed. Ask the customer to approve any amount over their estimate before you buy.\n\nYou're paid to the bank account you add, on the schedule for your market shown on your earnings page."
+      },
+      "payments": {
+        "title": "Payments, cancellations and refunds",
+        "body": "We hold the customer's payment until they confirm the errand is done, or until it's confirmed automatically after the time shown on the errand.\n\nIf an errand is cancelled after payment, what is refunded depends on who cancelled and when; the errand page shows this before you confirm. Refunds go back to the card or account you paid with.\n\nIf something goes wrong, report a problem on the errand. Our team reviews it and decides whether the money goes to the Runner or back to the customer."
+      },
+      "conduct": {
+        "title": "How everyone must behave",
+        "body": "Be respectful and honest. No harassment, threats, discrimination, fraud or attempts to take payments outside the app.\n\nWe may hold errands for review, remove content, and suspend or close accounts that break these terms or put people at risk."
+      },
+      "ratings": {
+        "title": "Ratings",
+        "body": "After an errand, customers and Runners can rate each other. Ratings must be honest and about the errand. They can't be edited or removed by the person who gave them."
+      },
+      "liability": {
+        "title": "Our responsibility",
+        "body": "[Limitation of liability, warranties and consumer-law wording to be drafted with legal advice for each market.]"
+      },
+      "ending": {
+        "title": "Closing your account",
+        "body": "You can delete your account at any time from your account page, once nothing is still in progress. We may suspend or close an account that breaks these terms."
+      },
+      "law": {
+        "title": "Law and disputes",
+        "body": "[Governing law and how legal disputes are handled, for each market, to be added with legal advice.]"
+      },
+      "changes": {
+        "title": "Changes to these terms",
+        "body": "If we change these terms we'll update the date at the top, and tell you in the app before an important change takes effect. Continuing to use Errand.markets after that means you accept the new terms."
+      },
+      "contact": {
+        "title": "Contact",
+        "body": "Questions about these terms? Contact us through Help in the app."
+      }
+    }
   }
 }

@@ -12,6 +12,7 @@
 | 2026-11-26 | **Stage 4 built with:** min price / item cap **unset** (nothing enforced until decided); brief's payment order kept (accept → pay, Q22 still open); prohibited-items list **empty** until legal input; accepted defaults: expiry 48h, max 3 active errands per Runner, Q10 questions before acceptance, Q14 hold for review. |
 | 2026-11-28 | **Stage 5 built with recommended defaults:** **Q1c** Runners front item money (receipt + amount spent recorded; settlement in Stage 6). **Q11** ratings two-way, blind, 7-day window. Disputes resolved by `ops` admins (release or refund; splits need Stage 6). Until payments exist, a sandbox-only "Mark as paid" step reaches `funded`. See 12. |
 | 2026-11-29 | **Stage 6 (payments) decisions — all recommended defaults:** **Q5** customer cancels after paying → a **fixed** cancellation fee per market goes to the Runner, the rest (incl. service fee) is refunded; **amounts not set yet** (fee stays unset = no fee until configured). **Q6** Runner cancels after payment → customer chooses full refund or reopening; strike recorded, no money penalty. **Q17** always ask the customer to approve any amount over the item estimate (tolerance 0). **Q18** top-up declined → Runner buys within budget after the customer confirms in chat, otherwise cancel with no fee either side. **Q9 / Q1b** payouts: NG per errand on confirmation (Paystack Transfers); VC admin-approved bank batches **twice weekly**, four-eyes approval. **Q12** platform absorbs processing fees; chargebacks after payout recovered from future Runner earnings only if the dispute goes against the Runner. **Q1d** per-market item-cost cap set by admins (**amounts not set yet**). **Q3** VC card-only at launch (manual bank transfer can be added later). **Q4a** 5% service fee on the errand price only, not on items. |
+| 2026-12-06 | **Supabase Auth and Storage replaced** (Q0 revised). Phone codes are ours, delivered by Termii (NG) / Twilio Messaging (VC); Google sign-in through **Firebase Authentication**; files in **Cloud Storage for Firebase**. **Supabase stays as the Postgres host only.** See 01 §3 and 10. |
 
 ## Still open (blocking the stage shown)
 
@@ -23,7 +24,7 @@
 
 | # | Question | Recommended default |
 |---|---|---|
-| Q0 | **OTP path.** Option A: Supabase Auth + Send-SMS hook (Termii NG / Twilio *Messaging* VC). Option B: provider-verified OTP (Termii Token / Twilio *Verify*) + custom session minting. See 01 §3. | **A** |
+| Q0 | **OTP path.** Option A: Supabase Auth + Send-SMS hook (Termii NG / Twilio *Messaging* VC). Option B: provider-verified OTP (Termii Token / Twilio *Verify*) + custom session minting. See 01 §3. | **A** (decided 2026-11-26; replaced 2026-12-06 by our own codes + Firebase for Google) |
 | Q8 | **KYC approval.** Provider "approved" → auto-approve the Runner, or always require admin approval too? | Admin approval required at launch (the brief asks for an approve/reject screen); make auto-approve a per-market toggle. |
 | Q13 | Minimum Runner age? Required profile fields (photo, emergency contact)? | 18; profile photo required, emergency contact optional. |
 

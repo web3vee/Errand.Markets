@@ -40,13 +40,13 @@ export function randomMobile(region: string): string {
   throw new Error(`Could not generate a mobile number for ${region}`);
 }
 
-/** Creates auth.users + app user (as a verified sign-in would). Phone comes from one of the market's phone countries. */
+/** Creates a sign-in identity + app user (as a verified sign-in would). Phone comes from one of the market's phone countries. */
 export async function makeUser(code: string, name = 'Test User') {
   const m = await market(code);
   const id = randomUUID();
   const regions = marketConfig(code).phoneRegions;
   const phone = randomMobile(regions[Math.floor(Math.random() * regions.length)]!);
-  await db().execute(sql`insert into auth.users (id, phone) values (${id}, ${phone})`);
+  await db().execute(sql`insert into auth_identities (id, phone_e164) values (${id}, ${phone})`);
   await ensureUser(db(), { authUserId: id, phoneE164: phone, marketId: m.id, locale: 'en' });
   await db().execute(sql`update users set display_name = ${name} where id = ${id}`);
   return { id, phone, marketId: m.id, claims: claimsFor(id, phone) };

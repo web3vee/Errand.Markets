@@ -1,9 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useActionState } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import { describedBy, Field, Input, Notice } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
+import { Button } from '@/ui/primitives/button';
 import { submitWithoutReset } from '@/ui/forms/submit-without-reset';
 import type { FormState } from './actions';
 
@@ -34,16 +35,56 @@ function GoogleMark() {
   );
 }
 
-/** "Continue with Google" — a plain form so it works without JavaScript. */
-export function GoogleButton({ action }: { action: () => Promise<void> }) {
+export type FirebaseWebConfig = { apiKey: string; authDomain: string; projectId: string };
+
+/**
+ * "Continue with Google".
+ * - Firebase (production): Google's popup through Firebase Auth; the ID token goes to `finish`, which
+ *   verifies it on the server and signs in. The Firebase session itself isn't kept (we sign out of it).
+ *   The SDK is only downloaded when the button is pressed.
+ * - Local (sandbox): a plain form that opens the labelled stand-in page; works without JavaScript.
+ */
+export function GoogleButton({ firebase, sandboxAction, finish }: {
+  firebase: FirebaseWebConfig | null;
+  sandboxAction: () => Promise<void>;
+  finish: (idToken: string) => Promise<{ error: string } | void>;
+}) {
   const t = useTranslations('auth.google');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const label = <><GoogleMark />{t('continue')}</>;
+  if (!firebase) {
+    return (
+      <form action={sandboxAction}>
+        <SubmitButton size="lg" variant="secondary" className="w-full gap-3">{label}</SubmitButton>
+      </form>
+    );
+  }
+  const signIn = () => {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const [{ initializeApp, getApps }, { getAuth, GoogleAuthProvider, signInWithPopup, signOut }] = await Promise.all([import('firebase/app'), import('firebase/auth')]);
+        const app = getApps()[0] ?? initializeApp(firebase);
+        const fbAuth = getAuth(app);
+        const result = await signInWithPopup(fbAuth, new GoogleAuthProvider());
+        const idToken = await result.user.getIdToken();
+        await signOut(fbAuth).catch(() => {});
+        const res = await finish(idToken); // redirects on success
+        if (res?.error) setError(res.error);
+      } catch (e) {
+        const code = (e as { code?: string }).code ?? '';
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+        if ((e as { digest?: string }).digest?.startsWith('NEXT_REDIRECT')) throw e;
+        setError(code === 'auth/popup-blocked' ? t('popupBlocked') : t('failed'));
+      }
+    });
+  };
   return (
-    <form action={action}>
-      <SubmitButton size="lg" variant="secondary" className="w-full gap-3">
-        <GoogleMark />
-        {t('continue')}
-      </SubmitButton>
-    </form>
+    <div className="flex flex-col gap-3">
+      <Button type="button" size="lg" variant="secondary" className="w-full gap-3" onClick={signIn} disabled={pending} aria-disabled={pending}>{label}</Button>
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+    </div>
   );
 }
 

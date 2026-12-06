@@ -84,6 +84,20 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
         <p className="text-body">{t('account.postSoon')}</p>
         <Button asChild><Link href={`/${locale}/${slug}/errands/new`}>{t('account.postCta')}</Link></Button>
       </section>
+      <section aria-labelledby="data-h" className="mt-12 border-t border-line pt-6">
+        <h2 id="data-h" className="text-h3">{t('account.dataTitle')}</h2>
+        <p className="mt-2 text-body text-ink-2">{t('account.dataBody')}</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          {/* A file download, not a page: a plain link so the browser saves it. */}
+          <Button asChild variant="secondary"><a href={`/${locale}/${slug}/account/export`} download>{t('account.downloadData')}</a></Button>
+          <Button asChild variant="ghost"><Link href={`/${locale}/${slug}/account/delete`}>{t('account.deleteAccount')}</Link></Button>
+        </div>
+        <p className="mt-4 text-small text-ink-3">
+          <Link href={`/${locale}/${slug}/privacy`} className="underline">{t('legal.privacyTitle')}</Link>
+          {' · '}
+          <Link href={`/${locale}/${slug}/terms`} className="underline">{t('legal.termsTitle')}</Link>
+        </p>
+      </section>
     </Container>
   );
 }

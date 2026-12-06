@@ -17,6 +17,7 @@
 | 11 | [Errand marketplace](./11-marketplace.md) | As built in Stage 4: posting, screening, browsing, first-to-accept, privacy, messaging, notifications, images |
 | 12 | [Fulfilment](./12-fulfilment.md) | As built in Stage 5: sandbox payment, start, proof photos, confirm and auto-release, disputes, cancel/back out, blind ratings |
 | 13 | [Payments](./13-payments.md) | As built in Stage 6: checkout, ledger, escrow, refunds, cancellations, Runner payouts (NG transfers, VC four-eyes bank batches), funding timeout, paid back-outs, item top-ups, chargebacks, reconciliation |
+| 14 | [Privacy & account data](./14-privacy-and-account-data.md) | Terms and Privacy pages (draft for legal review), "Download my data", self-service account deletion: blockers, what's cleared vs kept, identity erasure |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

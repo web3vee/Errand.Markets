@@ -1,25 +1,27 @@
 # 10 — Identity, auth & KYC (as built in Stage 3)
 
-## Sign-in (Q0 = Option A)
+## Sign-in
+
+Phone codes are ours; Google sign-in is Firebase Authentication; the database (Postgres, hosted on Supabase) and its RLS are unchanged. Decision: [09](./09-open-questions.md) Q0, revised 2026-12-06.
 
 ```mermaid
 sequenceDiagram
   actor U as User
   participant App as Errand.markets
-  participant SB as Supabase Auth
+  participant DB as Postgres (otp_challenges, auth_identities)
   participant SMS as SmsProvider (Termii NG / Twilio VC)
   U->>App: phone number (validated against the market's phone rules)
   App->>App: rate limits (60s cooldown, 5/h per phone, 20/h per IP)
-  App->>SB: signInWithOtp(phone)
-  SB->>App: Send-SMS hook (Standard Webhooks signature) /api/auth/sms-hook
+  App->>DB: new challenge: keyed hash of a random 6-digit code, 5-minute expiry
   App->>SMS: send "Your Errand.markets code is …" via the phone's market provider
-  U->>App: 6-digit code (15/h per phone)
-  App->>SB: verifyOtp → session cookies
-  App->>App: ensureUser: users row in the phone's market + customer role
+  U->>App: 6-digit code (15/h per phone; 5 attempts per code)
+  App->>DB: consume the challenge; find or create the identity for that phone
+  App->>App: session cookie (HS256 JWT); ensureUser: users row in the phone's market + customer role
 ```
 
-- **Two gateways, one contract** (`src/server/auth`): `SupabaseAuth` (production) and `LocalAuth` (dev/sandbox: hashed OTPs in `auth.local_otp_challenges`, 5-minute expiry, 5 attempts, HS256 session JWT with the same claims as Supabase). `AUTH_MODE=local` is refused on production deploys.
-- **Supabase path not yet run against a real project.** It is written to the documented `@supabase/ssr` and Standard Webhooks contracts and is covered by a signature round-trip test only.
+- **One gateway** (`AppAuth` in `src/server/auth/app.ts`) in every environment. `AUTH_MODE` only decides how Google works: `firebase` (production) or `local` (a labelled sandbox stand-in; refused on production deploys). In sandbox provider mode the SMS goes to the sandbox outbox instead of Termii/Twilio.
+- **Identities** are `public.auth_identities` (id, phone, email, Google uid, name, erased_at), closed to the `anon`/`authenticated` roles. `users.id` references it. Migration 0024 created it from the existing users, keeping every id.
+- **Session**: an HS256 JWT `{ sub, role: 'authenticated', phone?, email? }` in the httpOnly cookie `em_session`, 12 hours, signed with `AUTH_SESSION_SECRET`. Server code sets it as `request.jwt.claims` per transaction (`asUser`), which is what `auth.uid()` / `auth.jwt()` read in RLS policies. Codes are never stored, only an HMAC keyed with the same secret.
 - The phone number travels between "send code" and "enter code" in a 10-minute signed httpOnly cookie, never in the URL.
 - `next` redirects are allow-listed to `/{locale}/…` after URL normalisation (open-redirect test included).
 
@@ -28,28 +30,39 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant App as Errand.markets
-  participant SB as Supabase Auth
+  participant B as Browser (Firebase JS SDK)
   participant G as Google
-  U->>App: "Continue with Google" on /{locale}/{market}/sign-in
-  App->>SB: signInWithOAuth(google, redirectTo=/api/auth/google/callback?locale&market&next)
-  SB->>G: consent
-  G->>SB: identity (email, name)
-  SB->>App: /api/auth/google/callback?code=…
-  App->>SB: exchangeCodeForSession(code) (PKCE)
+  participant App as Errand.markets server
+  participant FB as Firebase Admin
+  U->>B: "Continue with Google" on /{locale}/{market}/sign-in
+  B->>G: signInWithPopup(GoogleAuthProvider)
+  G->>B: Firebase ID token
+  B->>App: finishGoogleSignIn(idToken) (server action; 30/h per IP)
+  App->>FB: verifyIdToken(idToken, checkRevoked)
+  App->>App: provider google.com + verified email required
+  App->>App: identity: linked Google uid, else same email (linked), else new; session cookie
   App->>App: ensureUser: users row in the market they signed in from, Google name, email, NO phone
   Note over U,App: browsing is open; posting an errand or becoming a Runner first needs a verified phone
-  U->>App: /account/phone → number → 6-digit code
-  App->>SB: updateUser({phone}) → Send-SMS hook → verifyOtp(type phone_change)
+  U->>App: /account/phone → number → 6-digit code (same code path as phone sign-in)
   App->>App: linkVerifiedPhone (never replaces a number; a number on another account is refused)
 ```
+
+- The browser only signs in to Firebase to get an ID token, which is used once. The Firebase browser session isn't used afterwards; our session cookie is the session.
 
 - **Why a phone is still required to transact:** customers and Runners must be able to reach each other, Runner KYC and payouts are tied to the phone, and SMS is our fallback channel. `requireVerifiedPhone` guards posting and every Runner page/action, and DB triggers (migration 0020) refuse errands, Runner roles and Runner profiles for users without `phone_e164`. Users can't write `phone_e164` themselves (column grants); only the verified-OTP path can.
 - **Market** for Google users is the market they signed in from (not inferable from a phone). The phone they add must belong to one of that market's `phone_regions`.
 - **Same person, two accounts?** Google and phone sign-ins are separate identities. If a Google user tries to add a number that already has an account, they're told to sign in with that number instead. We don't merge accounts automatically.
 - **Local mode** has no Google: "Continue with Google" opens a labelled sandbox page (`/sign-in/google-sandbox`, 404 outside local auth) that signs in with any email, the way a Google identity arrives.
-- **Shown when** `AUTH_MODE=local`, or in Supabase mode when `AUTH_GOOGLE_ENABLED=1`. Setup: create a Google OAuth client (Web), add Supabase's callback URL to it, enable the Google provider in Supabase with the client ID/secret, and add `{APP_URL}/api/auth/google/callback` to Supabase's redirect allow-list.
-- **Not yet run against a real Supabase project or Google client.** In particular the Send-SMS hook payload field for phone changes (`user.phone_change`) must be confirmed.
+- **Shown when** `AUTH_MODE=local`, or in Firebase mode when `AUTH_GOOGLE_ENABLED=1` and both the web config and Admin credentials are set.
+- **Tested** against the Firebase Auth emulator (`tests/integration/firebase-emulator.test.ts`, optional; see README): unverified emails, non-Google providers, garbage and revoked tokens are refused, and account deletion removes the Firebase user. Token signatures (emulator tokens are unsigned) and the popup itself are **not yet run against a real Firebase project.**
+
+### Production setup (Firebase)
+
+1. Create a Firebase project (or add Firebase to the Google Cloud project). Add a **Web app**; its config gives `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`.
+2. Authentication → Sign-in method: enable **Google** only. Set the public-facing name and support email (shown on Google's consent screen). Authentication → Settings → **Authorized domains**: add the production domain(s).
+3. Service account (Project settings → Service accounts → Generate key) → `FIREBASE_SERVICE_ACCOUNT_JSON`. It needs Firebase Authentication Admin and Storage Object Admin on the bucket.
+4. Storage: create the default bucket in **europe-west2 (London)**, so the Privacy Policy's "stored in the United Kingdom" stays true (see [07](./07-data-residency.md)). Set the **security rules to deny all client access** (`allow read, write: if false;`). The app reads and writes through the Admin SDK and serves files only via `/api/media/:id`.
+5. Set `AUTH_MODE=firebase`, `AUTH_SESSION_SECRET` (≥32 random chars) and `AUTH_GOOGLE_ENABLED=1`. Phone codes need the market's SMS provider credentials (Termii NG, Twilio VC) and `PROVIDER_MODE_<MARKET>=live`.
 
 ## Roles & profiles
 
@@ -75,7 +88,7 @@ sequenceDiagram
 2. **Server guards** (`requireAccount`, `requireVerifiedPhone`, `requireAdmin(perm)`) on every page and action. Admin scope is re-checked inside `decideVerification`.
 3. **Postgres RLS**: user requests run as role `authenticated` with the user's JWT claims (`asUser`), so policies apply to server code, not just browser clients. Privileges start from `revoke all`, and clients get only listed columns (e.g. users can't update `kyc_status`).
 4. **Triggers** for invariants: same-market Runner profile, service areas and KYC rows, verified phone for errands and Runners, plus an append-only admin audit log.
-5. An **integration test pins the exact privilege list** for `anon` / `authenticated`. Supabase grants new `public` tables to those roles by default, so every new table must be explicitly revoked or granted, or this test fails.
+5. An **integration test pins the exact privilege list** for `anon` / `authenticated`. Supabase (which hosts the database) grants new `public` tables to those roles by default, so every new table must be explicitly revoked or granted, or this test fails.
 
 ## KYC
 
@@ -103,4 +116,4 @@ stateDiagram-v2
 
 ## Local development
 
-`pnpm db:local:reset` applies `db/local/supabase-shim.sql` (local only: roles `anon`/`authenticated`/`service_role`, `auth.users`, `auth.uid()`), then the migrations, then the seed. The same migrations run unchanged on Supabase.
+`pnpm db:local:reset` applies `db/local/supabase-shim.sql` (local only: roles `anon`/`authenticated`/`service_role`, `auth.uid()` / `auth.jwt()`, and a stub `auth.users` that migration 0001 still references), then the migrations, then the seed. The same migrations run unchanged on the Supabase-hosted database.

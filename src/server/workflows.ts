@@ -156,7 +156,9 @@ export async function sweep(now = new Date()) {
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
   const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, refundsRetried, ...payoutsDone, ...recon };
+  const { eraseDeletedIdentities } = await import('./account-deletion');
+  const identitiesErased = await eraseDeletedIdentities();
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));

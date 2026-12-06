@@ -39,7 +39,8 @@ export type PublishOutcome = { errandId: string; status: 'draft' | 'open'; heldF
 
 export async function createErrand(db: Db, input: CreateErrandInput, now = new Date()): Promise<PublishOutcome> {
   return asSystem(db, 'errands.create (customer session verified by caller)', async (tx) => {
-    const [u] = await tx.select({ marketId: users.marketId, status: users.status }).from(users).where(eq(users.id, input.customerId));
+    // Share lock: waits for an account deletion in progress (identity/deletion.ts), then sees its result.
+    const [u] = await tx.select({ marketId: users.marketId, status: users.status }).from(users).where(eq(users.id, input.customerId)).for('share');
     if (!u || u.status !== 'active' || u.marketId !== input.marketId) throw new ErrandError('account_not_allowed');
     const [cat] = await tx.select().from(errandCategories)
       .where(and(eq(errandCategories.marketId, input.marketId), eq(errandCategories.key, input.categoryKey), eq(errandCategories.active, true)));
@@ -170,7 +171,7 @@ export async function acceptErrand(db: Db, runnerId: string, errandId: string, e
     // Row lock serialises concurrent accepts; the loser sees status != open.
     const [e] = await tx.select().from(errands).where(eq(errands.id, errandId)).for('update');
     if (!e) throw new ErrandError('not_found');
-    const [u] = await tx.select({ marketId: users.marketId, status: users.status }).from(users).where(eq(users.id, runnerId));
+    const [u] = await tx.select({ marketId: users.marketId, status: users.status }).from(users).where(eq(users.id, runnerId)).for('share'); // see createErrand
     const [rp] = await tx.select({ kyc: runnerProfiles.kycStatus }).from(runnerProfiles).where(eq(runnerProfiles.userId, runnerId));
     const [role] = await tx.select().from(userRoles).where(and(eq(userRoles.userId, runnerId), eq(userRoles.role, 'runner'), eq(userRoles.status, 'active')));
     const [{ n }] = (await tx.execute(sql`select count(*)::int as n from errands where runner_id = ${runnerId} and status in (${sql.join(ACTIVE_RUNNER_STATUSES.map((s) => sql`${s}::errand_status`), sql`, `)})`)) as unknown as [{ n: number }];

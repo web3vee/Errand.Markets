@@ -24,6 +24,7 @@ I'm flagging these, not deciding them. Each row is a question a qualified lawyer
 | NG-6 | Processing **NIN** via Dojah: NIMC licensing / terms for verification partners; our retention of NIN-derived data (we store a hash only). |
 | VC-4 | Current SVG **data-protection legislation** status and obligations (e.g. Data Protection Act 2019, if in force): consent, transfer to UK, breach notification. |
 | BOTH-3 | Retention periods for: chat messages, proof photos (may show people/homes), receipts, KYC references, financial records (likely 5–7 years for tax/AML). Deletion requests vs. legally required retention. |
+| BOTH-8 | **Account deletion** (built, see 14): is our split right? Cleared at once: name, contacts, sign-in, place details, full bank number. Kept, unnamed: ledger, errands, messages, ratings, KYC result and ID hash, uploads. For how long? Must we also ask Dojah/Sumsub and Paystack to delete their copies? Is 18 the right minimum age for customers? |
 | BOTH-4 | Location data: Runners' live location sharing (if added) and pins of customers' homes. |
 
 ## C. Worker classification & consumer protection — launch markets

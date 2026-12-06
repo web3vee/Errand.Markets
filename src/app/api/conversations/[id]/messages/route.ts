@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Chat transport (polling; used while Supabase Realtime isn't configured). RLS decides access.
+ * Chat transport (polling). RLS decides access.
  * `?after=<id>` newer messages · `?before=<id>` an older page · `?typing=1|0` the caller's typing heartbeat.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {

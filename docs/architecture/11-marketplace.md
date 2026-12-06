@@ -55,7 +55,7 @@ Every stop has a **service area** (required), a **pin** and a **landmark note** 
 
 ## Images
 
-Uploads are downscaled on the device first (long edge 1600px). The server then verifies the image by decoding it (JPEG, PNG or WebP only), applies EXIF rotation, **strips all metadata including GPS**, re-encodes as WebP (q72) and stores it privately (Supabase Storage in production, local disk in sandbox). Images are served only through `/api/media/:id` after an access check. Reference photos of an *open* errand are visible to verified Runners of that market only.
+Uploads are downscaled on the device first (long edge 1600px). The server then verifies the image by decoding it (JPEG, PNG or WebP only), applies EXIF rotation, **strips all metadata including GPS**, re-encodes as WebP (q72) and stores it privately (Cloud Storage for Firebase in production, local disk in sandbox). Images are served only through `/api/media/:id` after an access check. Reference photos of an *open* errand are visible to verified Runners of that market only.
 
 ## Messaging and notifications
 
@@ -79,7 +79,7 @@ Uploads are downscaled on the device first (long edge 1600px). The server then v
   - Resolutions and account decisions go to `admin_audit_log`.
   - A suspended account is stopped on every page and action (`requireAccount`), and the errand service refuses its posts and acceptances. Payouts already owed are not stopped.
   - DB checks: a user report has a reporter and a system report doesn't; a resolved report records who resolved it and when.
-- The chat UI (`src/ui/chat/thread.tsx`) is shared by errand chats, the user's support chat and the support console. Its `perspective` setting decides which bubbles count as "mine". Supabase Realtime broadcast triggers and channel policies are in the migration and only switch on where the `realtime` schema exists (**not yet run on Supabase**).
+- The chat UI (`src/ui/chat/thread.tsx`) is shared by errand chats, the user's support chat and the support console. Its `perspective` setting decides which bubbles count as "mine". Messages arrive by polling. Supabase Realtime broadcast triggers and channel policies are in the migration and only switch on where the `realtime` schema exists; they're unused while chat polls.
 - Notifications are stored in-app. Delivery channels per type: push for most, and SMS only for acceptances, KYC decisions and rejections. Repeated chat alerts are merged into one unread notification per thread.
 - Delivery runs through Inngest (`notifications/deliver`, retries) or in-process without Inngest keys. The sweeper (Inngest cron every 5 minutes, plus `/api/cron/sweep` as a backstop) expires errands.
 - Web Push uses standard VAPID, so no vendor account is needed. Without keys, pushes are recorded in the sandbox outbox. The service worker also serves an offline page.
