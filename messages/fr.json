@@ -1070,6 +1070,7 @@
     "for": "Pour",
     "pay": "Payer {amount}",
     "decline": "Refuser le paiement",
+    "sandboxManualRefunds": "Les remboursements de ce paiement doivent être faits par l’équipe (pour essayer l’écran Remboursements de l’admin)",
     "returning": "Vérification de votre paiement…",
     "notFound": "Paiement introuvable.",
     "back": "Retour à la mission"
@@ -1188,6 +1189,58 @@
       "provider_payment_unrecorded": "Le prestataire a un paiement que nous n’avons pas enregistré",
       "amount_mismatch": "Montant différent de celui du prestataire",
       "payment_missing_at_provider": "Nous avons enregistré un paiement que le prestataire ne liste pas"
+    }
+  },
+  "adminRefunds": {
+    "nav": "Remboursements",
+    "title": "Remboursements à traiter",
+    "intro": "Les remboursements que l’application n’a pas pu terminer seule. Chacun correspond à de l’argent qu’un client attend.",
+    "none": "Aucun remboursement à traiter.",
+    "done": "Remboursement marqué comme effectué.",
+    "retried": "Renvoyé au prestataire de paiement.",
+    "errand": "Mission",
+    "why": "Motif",
+    "market": "Marché",
+    "provider": "Prestataire",
+    "waiting": "Demandé",
+    "lastError": "Dernière erreur",
+    "paymentRef": "paiement {ref}",
+    "refundRef": "remboursement {ref}",
+    "days": "{count, plural, =0 {aujourd’hui} one {il y a # jour} other {il y a # jours}}",
+    "attention": {
+      "manual": "À rembourser à la main",
+      "failed": "Refusé par le prestataire",
+      "erroring": "L’envoi échoue",
+      "stuck": "Non confirmé"
+    },
+    "help": {
+      "manual": "Ce prestataire ne peut pas rembourser via son API. Remboursez depuis son tableau de bord ou par virement, puis marquez-le comme effectué.",
+      "failed": "Le prestataire indique que ce remboursement a échoué. Réessayez, ou payez le client autrement et marquez-le comme effectué.",
+      "erroring": "L’envoi de ce remboursement échoue sans cesse ; l’application réessaie toutes les quelques minutes. Vérifiez l’erreur, puis réessayez.",
+      "stuck": "Envoyé il y a plus de 24 heures, sans confirmation du prestataire. Vérifiez son tableau de bord."
+    },
+    "retry": "Réessayer maintenant",
+    "markDone": "Marquer comme effectué",
+    "markDoneHelp": "Seulement une fois que le client a reçu l’argent. La référence est visible par le client et conservée avec le remboursement.",
+    "markDoneHelpPending": "Seulement si le tableau de bord du prestataire indique ce remboursement comme payé. La référence est visible par le client et conservée avec le remboursement.",
+    "reference": "Référence (virement ou identifiant de remboursement du prestataire)",
+    "note": "Note (facultative, réservée à l’équipe)",
+    "confirmDone": "Confirmer le remboursement",
+    "reasons": {
+      "unspent_items": "Argent des articles non dépensé",
+      "customer_cancelled": "Annulée par le client après paiement",
+      "reopened_cancel": "Annulée après le retrait du Runner",
+      "expired_unpaid_runner": "Expirée sans Runner",
+      "dispute_refund": "Problème résolu par un remboursement",
+      "late_payment": "Paiement arrivé après le changement de la mission",
+      "late_topup": "Complément arrivé trop tard",
+      "amount_mismatch": "Le montant payé ne correspondait pas"
+    },
+    "errors": {
+      "wrong_status": "Ce n’est plus possible pour ce remboursement. Rechargez la page pour voir où il en est.",
+      "out_of_scope": "Ce remboursement est hors de vos marchés.",
+      "not_found": "Remboursement introuvable.",
+      "reference_required": "Saisissez une référence de 3 à 100 caractères."
     }
   },
   "support": {

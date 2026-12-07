@@ -33,7 +33,7 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
     { href: `${base}/account`, label: t('nav.account') },
     ...(isOps ? [{ href: `/${locale}/admin/runners`, label: t('nav.admin') }, { href: `/${locale}/admin/errands`, label: t('adminErrands.nav') }, { href: `/${locale}/admin/disputes`, label: t('adminDisputes.nav') }] : []),
     ...(isSupport ? [{ href: `/${locale}/admin/support`, label: t('adminSupport.nav') }, { href: `/${locale}/admin/reports`, label: t('adminReports.nav') }] : []),
-    ...(isFinance ? [{ href: `/${locale}/admin/payouts`, label: t('adminPayouts.nav') }] : []),
+    ...(isFinance ? [{ href: `/${locale}/admin/payouts`, label: t('adminPayouts.nav') }, { href: `/${locale}/admin/refunds`, label: t('adminRefunds.nav') }] : []),
   ] : [];
   return (
     <header className="border-b border-line">

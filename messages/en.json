@@ -1070,6 +1070,7 @@
     "for": "For",
     "pay": "Pay {amount}",
     "decline": "Decline payment",
+    "sandboxManualRefunds": "Refunds of this payment need staff (to try the admin Refunds screen)",
     "returning": "Checking your payment…",
     "notFound": "Payment not found.",
     "back": "Back to errand"
@@ -1188,6 +1189,58 @@
       "provider_payment_unrecorded": "Provider has a payment we didn't record",
       "amount_mismatch": "Amount differs from the provider",
       "payment_missing_at_provider": "We recorded a payment the provider doesn't list"
+    }
+  },
+  "adminRefunds": {
+    "nav": "Refunds",
+    "title": "Refunds needing attention",
+    "intro": "Refunds the app couldn't finish on its own. Each one is money a customer is waiting for.",
+    "none": "No refunds need attention.",
+    "done": "Refund marked as done.",
+    "retried": "Sent to the payment provider again.",
+    "errand": "Errand",
+    "why": "Why",
+    "market": "Market",
+    "provider": "Provider",
+    "waiting": "Requested",
+    "lastError": "Last error",
+    "paymentRef": "payment {ref}",
+    "refundRef": "refund {ref}",
+    "days": "{count, plural, =0 {today} one {# day ago} other {# days ago}}",
+    "attention": {
+      "manual": "Refund by hand",
+      "failed": "Provider refused",
+      "erroring": "Sending fails",
+      "stuck": "Not confirmed"
+    },
+    "help": {
+      "manual": "This provider can't refund through its API. Refund it in the provider's dashboard or by bank transfer, then mark it done.",
+      "failed": "The provider said this refund failed. Try again, or pay the customer another way and mark it done.",
+      "erroring": "Sending this refund keeps failing, and the app retries every few minutes. Check the error, then try again.",
+      "stuck": "Sent more than 24 hours ago, but the provider hasn't confirmed it. Check the provider's dashboard."
+    },
+    "retry": "Try again now",
+    "markDone": "Mark as done",
+    "markDoneHelp": "Only once the customer has the money. The reference is shown to the customer and kept with the refund.",
+    "markDoneHelpPending": "Only if the provider's dashboard shows this refund as paid. The reference is shown to the customer and kept with the refund.",
+    "reference": "Reference (bank transfer or provider refund ID)",
+    "note": "Note (optional, staff only)",
+    "confirmDone": "Confirm refund done",
+    "reasons": {
+      "unspent_items": "Item money not spent",
+      "customer_cancelled": "Customer cancelled after paying",
+      "reopened_cancel": "Cancelled after the Runner backed out",
+      "expired_unpaid_runner": "Expired without a Runner",
+      "dispute_refund": "Problem resolved with a refund",
+      "late_payment": "Payment arrived after the errand moved on",
+      "late_topup": "Top-up arrived too late",
+      "amount_mismatch": "Paid amount didn't match"
+    },
+    "errors": {
+      "wrong_status": "That isn't possible for this refund any more. Reload to see where it is.",
+      "out_of_scope": "This refund is outside your markets.",
+      "not_found": "Refund not found.",
+      "reference_required": "Enter a reference of 3 to 100 characters."
     }
   },
   "support": {

@@ -7,7 +7,7 @@ import { providerMode } from '@/providers/registry';
 import { defaultDb, requireAccount } from '@/server/context';
 import { money } from '@/server/format';
 import { handlePaymentWebhook } from '@/server/payments';
-import { Notice } from '@/ui/forms/fields';
+import { Checkbox, Notice } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { Container } from '@/ui/primitives/container';
 
@@ -27,7 +27,8 @@ async function decide(locale: string, slug: string, intentId: string, form: Form
   const secret = process.env.SANDBOX_WEBHOOK_SECRET;
   if (!secret) throw new Error('SANDBOX_WEBHOOK_SECRET is required in sandbox mode');
   const body = form.get('outcome') === 'pay'
-    ? { type: 'payment.succeeded', eventId: `sbx-${randomUUID()}`, intentId, amountMinor: intent.amountMinor.toString(), currency: intent.currency }
+    ? { type: 'payment.succeeded', eventId: `sbx-${randomUUID()}`, intentId, amountMinor: intent.amountMinor.toString(), currency: intent.currency,
+        ...(form.get('manualRefunds') === 'on' ? { refunds: 'manual' } : {}) }
     : { type: 'payment.failed', eventId: `sbx-${randomUUID()}`, intentId, reason: 'declined_in_sandbox' };
   const raw = JSON.stringify(body);
   await handlePaymentWebhook('sandbox-pay', slug, raw, new Headers({ [SANDBOX_PAYMENT_SIGNATURE_HEADER]: signSandboxPayment(secret, raw) }));
@@ -55,6 +56,7 @@ export default async function SandboxCheckout({ params, searchParams }: { params
       </dl>
       {open ? (
         <form action={decide.bind(null, locale, slug, intent.id)} className="mt-6 flex flex-col gap-3">
+          <Checkbox name="manualRefunds" label={t('sandboxManualRefunds')} />
           <SubmitButton size="lg" name="outcome" value="pay">{t('pay', { amount })}</SubmitButton>
           <SubmitButton size="lg" variant="secondary" name="outcome" value="decline">{t('decline')}</SubmitButton>
         </form>
