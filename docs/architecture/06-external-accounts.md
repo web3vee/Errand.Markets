@@ -15,7 +15,7 @@ Lead times matter: payment and KYC onboarding and SMS sender-ID registration can
 | **Domain / DNS** | errand.markets | `NEXT_PUBLIC_APP_URL` | Needed for webhook URLs and PWA scope. |
 | Web Push (VAPID) | Push notifications | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No account; I'll generate. |
 | App secrets | Field encryption, hashing, sessions | `FIELD_ENCRYPTION_KEY`, `ID_HASH_PEPPER`, `APP_SECRET`, `AUTH_SESSION_SECRET` | I'll generate; store in Vercel. |
-| *Optional:* Sentry | Error monitoring | `SENTRY_DSN` | Needs your OK. |
+| **Sentry** (Team plan or higher, for alert rules and cron monitors) | Error monitoring, alerts, sweeper monitor | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Create the organisation in the **EU data region**. Set up alert rules as in 15. Approved 2026-12-08. |
 | *Optional:* transactional email (e.g. Resend/Postmark) | Receipts, admin alerts | — | Not in the brief; phone-first. Ask before adding. |
 
 ## Nigeria (NG)

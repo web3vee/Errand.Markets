@@ -11,6 +11,7 @@ import { participantNames } from '@/modules/messaging/service';
 import { paymentWebhookKey, ProviderUnavailableError } from '@/providers/registry';
 import type { PaymentEvent } from '@/providers/types';
 import { defaultDb, getMarket, getMarketById, providersFor } from './context';
+import { alert, reportError } from './observability';
 
 type Market = MarketRecord & { id: string };
 const MAX_BODY = 1_000_000;
@@ -50,7 +51,7 @@ async function checkout(market: Market, locale: string, customer: Customer, begi
     return out.checkoutUrl;
   } catch (e) {
     await abandonIntent(db, intent.id, String(e));
-    console.error(JSON.stringify({ level: 'error', msg: 'checkout.failed', market: market.code, intentId: intent.id, error: String(e) }));
+    reportError('checkout.failed', e, { market: market.code, provider: provider.key, intentId: intent.id });
     throw new PaymentError('checkout_failed');
   }
 }
@@ -93,7 +94,8 @@ export async function handlePaymentWebhook(providerKey: string, marketSlug: stri
     return { status: 400, body: { error: 'unparseable' } };
   }
   if (!verified.valid) {
-    console.warn(JSON.stringify({ level: 'warn', msg: 'webhook.rejected', provider: providerKey, market: market.code, reason: verified.reason }));
+    // Bad signatures: a misconfigured secret, or someone probing. One issue per provider and reason.
+    alert('webhook.rejected', { provider: providerKey, market: market.code, reason: verified.reason }, { level: 'warning', fingerprint: ['webhook.rejected', providerKey, verified.reason] });
     return { status: 401, body: { error: 'invalid_signature' } };
   }
   try {
@@ -110,7 +112,7 @@ export async function handlePaymentWebhook(providerKey: string, marketSlug: stri
     return { status: 200, body: { ok: true, outcome: r.outcome } };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    console.error(JSON.stringify({ level: 'error', msg: 'webhook.failed', provider: providerKey, market: market.code, eventId: verified.eventId, error: message }));
+    reportError('webhook.failed', e, { provider: providerKey, market: market.code, eventId: verified.eventId });
     await asSystem(defaultDb(), 'record failed webhook', (tx) => tx.insert(providerWebhookEvents).values({
       provider: providerKey, marketId: market.id, eventId: verified.eventId, eventType: verified.eventType, signatureValid: true, payload: {}, status: 'failed', attempts: 1, error: message.slice(0, 500),
     }).onConflictDoUpdate({ target: [providerWebhookEvents.provider, providerWebhookEvents.eventId], set: { status: 'failed', error: message.slice(0, 500) } })).catch(() => {});
@@ -146,7 +148,7 @@ export async function sendRefunds(refundIds: string[]) {
     const market = r ? await getMarketById(r.marketId) : null;
     if (!market?.id) continue;
     const { ctx, payment } = providersFor(market, market.uiLanguages[0] ?? 'en');
-    await executeRefund(db, id, payment(), ctx).catch((e) => console.error(JSON.stringify({ level: 'error', msg: 'refund.failed', refundId: id, error: String(e) })));
+    await executeRefund(db, id, payment(), ctx).catch((e) => reportError('refund.failed', e, { market: market.code, refundId: id }));
   }
 }
 

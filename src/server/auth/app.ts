@@ -9,6 +9,7 @@ import type { GoogleIdentity } from '@/modules/identity/domain/google';
 import { challengeUsable, generateOtp, hashOtp, OTP_POLICY, otpMatches } from '@/modules/identity/domain/otp';
 import { deleteFirebaseUser } from './google';
 import type { AuthGateway, Session, VerifyResult } from './types';
+import { reportError } from '../observability';
 
 /**
  * Sign-in for every environment (docs/architecture/10).
@@ -92,7 +93,7 @@ async function sendCode(phone: string, send: (code: string) => Promise<void>) {
     await send(code);
     return { ok: true as const };
   } catch (e) {
-    console.error('otp send failed', e);
+    reportError('otp.send_failed', e);
     return { ok: false as const, error: 'send_failed' as const };
   }
 }

@@ -266,7 +266,10 @@ describe('reconciliation', () => {
     // (Other tests' payments in this database also show as missing from this fake provider list; look only at ours.)
     expect(f1.filter((f) => f.subjectKey === intent.id || f.subjectKey === unknown).map((f) => f.kind).sort()).toEqual(['amount_mismatch', 'provider_payment_unrecorded']);
     expect(f1.some((f) => f.kind === 'payment_missing_at_provider')).toBe(true);
-    await recordFindings(db(), e.marketId, PROVIDER_KINDS, f1);
+    const ours = (fs: { subjectKey: string }[]) => fs.filter((f) => f.subjectKey === intent.id || f.subjectKey === unknown);
+    // New problems are reported as opened (the sweep alerts on those); the same ones next run are not.
+    expect(ours((await recordFindings(db(), e.marketId, PROVIDER_KINDS, f1)).opened)).toHaveLength(2);
+    expect(ours((await recordFindings(db(), e.marketId, PROVIDER_KINDS, f1)).opened)).toHaveLength(0);
     const open = await listIssues(db(), [e.marketId]);
     expect(open.filter((i) => i.subjectKey === intent.id || i.subjectKey === unknown)).toHaveLength(2);
     // Next run: provider agrees → both close automatically.

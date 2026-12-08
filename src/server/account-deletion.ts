@@ -2,6 +2,7 @@ import 'server-only';
 import { identitiesToErase, markIdentityErased } from '@/modules/identity/deletion';
 import { auth } from './auth';
 import { defaultDb } from './context';
+import { reportError } from './observability';
 
 /** Erase a deleted account's sign-in identity. Failures are logged; the sweep retries them. */
 export async function eraseIdentityNow(userId: string): Promise<boolean> {
@@ -10,7 +11,7 @@ export async function eraseIdentityNow(userId: string): Promise<boolean> {
     await markIdentityErased(defaultDb(), userId);
     return true;
   } catch (e) {
-    console.error(JSON.stringify({ level: 'error', msg: 'account.identity_erase_failed', userId, error: String(e) }));
+    reportError('account.identity_erase_failed', e, { userId });
     return false;
   }
 }

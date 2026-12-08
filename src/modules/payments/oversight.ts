@@ -95,7 +95,7 @@ export async function listChargebacks(db: Db, scope: Scope) {
 }
 
 // ── Reconciliation ──────────────────────────────────────────────────────────
-type Finding = { kind: string; subjectKey: string; detail: Record<string, unknown> };
+export type Finding = { kind: string; subjectKey: string; detail: Record<string, unknown> };
 const H24 = 24 * 3_600_000;
 
 /** Internal checks on our own books (cheap; safe to run every sweep). */
@@ -141,20 +141,25 @@ export async function providerChecks(db: Db, market: { id: string }, provider: s
 
 /**
  * Record findings: new ones open an issue, repeats update "last seen". Open issues of the kinds this run
- * checked that weren't found again are closed automatically (the condition cleared).
+ * checked that weren't found again are closed automatically (the condition cleared). Returns how many
+ * were found and which of them are new (the caller alerts on those, once per problem).
  */
 export async function recordFindings(db: Db, marketId: string, kinds: string[], findings: Finding[], now = new Date()) {
   return asSystem(db, 'oversight.recordFindings', async (tx) => {
+    const opened: Finding[] = [];
     for (const f of findings) {
       const [open] = await tx.select({ id: reconciliationIssues.id }).from(reconciliationIssues)
         .where(and(eq(reconciliationIssues.kind, f.kind), eq(reconciliationIssues.subjectKey, f.subjectKey), eq(reconciliationIssues.status, 'open')));
       if (open) await tx.update(reconciliationIssues).set({ lastSeenAt: now, detail: f.detail }).where(eq(reconciliationIssues.id, open.id));
-      else await tx.insert(reconciliationIssues).values({ id: uuidv7(), marketId, kind: f.kind, subjectKey: f.subjectKey, detail: f.detail, firstSeenAt: now, lastSeenAt: now });
+      else {
+        await tx.insert(reconciliationIssues).values({ id: uuidv7(), marketId, kind: f.kind, subjectKey: f.subjectKey, detail: f.detail, firstSeenAt: now, lastSeenAt: now });
+        opened.push(f);
+      }
     }
     const seen = new Set(findings.map((f) => `${f.kind}|${f.subjectKey}`));
     const open = await tx.select().from(reconciliationIssues).where(and(eq(reconciliationIssues.marketId, marketId), eq(reconciliationIssues.status, 'open'), inArray(reconciliationIssues.kind, kinds)));
     for (const o of open) if (!seen.has(`${o.kind}|${o.subjectKey}`)) await tx.update(reconciliationIssues).set({ status: 'resolved', resolvedAt: now }).where(eq(reconciliationIssues.id, o.id));
-    return findings.length;
+    return { total: findings.length, opened };
   });
 }
 export const INTERNAL_KINDS = ['trial_balance', 'escrow_left', 'payouts_in_transit', 'refund_stuck', 'payout_stuck'];

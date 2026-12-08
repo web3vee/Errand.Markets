@@ -1453,7 +1453,7 @@
       },
       "share": {
         "title": "Who sees it",
-        "body": "The other people on your errand. Before payment, Runners can see the errand's description, price, items, photos and the area it's in, but not the exact places or contact numbers. After payment, the Runner you chose sees the exact places and contact numbers they need. The people you deal with see your name, and your rating once it's revealed.\n\nCompanies that work for us: hosting and storage, text-message delivery, payments and payouts, identity verification and notifications. They may only use your data to provide their service to us.\n\nAuthorities, when the law requires it, and our staff, only as far as their job needs."
+        "body": "The other people on your errand. Before payment, Runners can see the errand's description, price, items, photos and the area it's in, but not the exact places or contact numbers. After payment, the Runner you chose sees the exact places and contact numbers they need. The people you deal with see your name, and your rating once it's revealed.\n\nCompanies that work for us: hosting and storage, text-message delivery, payments and payouts, identity verification, notifications, and error monitoring (error reports have phone numbers, email addresses and similar details removed before they are sent). They may only use your data to provide their service to us.\n\nAuthorities, when the law requires it, and our staff, only as far as their job needs."
       },
       "where": {
         "title": "Where it's stored",

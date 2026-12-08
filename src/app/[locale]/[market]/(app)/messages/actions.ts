@@ -10,6 +10,7 @@ import { defaultDb, requireAccount } from '@/server/context';
 import { onMessage } from '@/server/workflows';
 
 import type { SendState } from '@/ui/chat/types';
+import { reportError } from '@/server/observability';
 
 export async function sendMessageAction(locale: string, marketSlug: string, conversationId: string, _prev: SendState, form: FormData): Promise<SendState> {
   const { account } = await requireAccount(locale, marketSlug, `/${locale}/${marketSlug}/messages/${conversationId}`);
@@ -28,7 +29,7 @@ export async function sendMessageAction(locale: string, marketSlug: string, conv
   }
   // The message is saved: a failed notification must not make the sender think it wasn't.
   await onMessage({ recipientId: r.recipientId, marketId: r.marketId, conversationId, senderName: account.displayName ?? '', preview: previewText(body) || (r.message.mediaKind === 'audio' ? t('chat.voiceNote') : t('chat.photo')) })
-    .catch((e) => console.error(JSON.stringify({ level: 'error', msg: 'chat.notify_failed', conversationId, err: String(e) })));
+    .catch((e) => reportError('chat.notify_failed', e, { conversationId }));
   return { sentAt: Date.now(), message: { ...r.message, createdAt: r.message.createdAt.toISOString() } };
 }
 

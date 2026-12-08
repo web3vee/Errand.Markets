@@ -18,6 +18,7 @@
 | 12 | [Fulfilment](./12-fulfilment.md) | As built in Stage 5: sandbox payment, start, proof photos, confirm and auto-release, disputes, cancel/back out, blind ratings |
 | 13 | [Payments](./13-payments.md) | As built in Stage 6: checkout, ledger, escrow, refunds, cancellations, Runner payouts (NG transfers, VC four-eyes bank batches), funding timeout, paid back-outs, item top-ups, chargebacks, reconciliation |
 | 14 | [Privacy & account data](./14-privacy-and-account-data.md) | Terms and Privacy pages (draft for legal review), "Download my data", self-service account deletion: blockers, what's cleared vs kept, identity erasure |
+| 15 | [Error monitoring](./15-error-monitoring.md) | Sentry: what's reported, alerts, the sweeper monitor, personal-data scrubbing, setup |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

@@ -9,7 +9,7 @@ import { SiteHeader } from '@/ui/home/site-header';
  * (one title + body per section; blank lines split paragraphs) and is the same in every market.
  * DRAFT: shown with a "for legal review" notice until a lawyer approves it (docs/architecture/14).
  */
-export const LEGAL_UPDATED = '2026-12-03';
+export const LEGAL_UPDATED = '2026-12-08';
 export const PRIVACY_SECTIONS = ['who', 'collect', 'use', 'share', 'where', 'keep', 'rights', 'security', 'age', 'changes'] as const;
 export const TERMS_SECTIONS = ['about', 'accounts', 'errands', 'runners', 'payments', 'conduct', 'ratings', 'liability', 'ending', 'law', 'changes', 'contact'] as const;
 

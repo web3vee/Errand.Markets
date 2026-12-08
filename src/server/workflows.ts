@@ -9,6 +9,7 @@ import { supportStaffFor } from '@/modules/messaging/support';
 import { defaultDb, getMarketById } from './context';
 import { deliverNotification } from './deliver-notification';
 import { enqueue, registerInline } from './jobs';
+import { reportError } from './observability';
 
 /** Side effects after state changes: notifications (and later: payments, timers). */
 async function send(userIds: string[], marketId: string, type: NotificationType, payload: Record<string, unknown>, coalesceKey?: string) {
@@ -155,7 +156,7 @@ export async function sweep(now = new Date()) {
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
-  const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
+  const recon = await reconcileSweep(now).catch((e) => { reportError('reconcile.failed', e); return { reconciliationFindings: -1 }; });
   const { eraseDeletedIdentities } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
   return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, refundsRetried, ...payoutsDone, ...recon, identitiesErased };

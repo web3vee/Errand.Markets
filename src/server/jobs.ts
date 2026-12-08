@@ -1,6 +1,7 @@
 import 'server-only';
 import { Inngest } from 'inngest';
 import { after } from 'next/server';
+import { reportError } from './observability';
 
 /**
  * Background work. With INNGEST_EVENT_KEY set, events go to Inngest (retries, cron, observability).
@@ -26,7 +27,7 @@ export async function enqueue<K extends keyof JobEvents>(name: K, data: JobEvent
   }
   const h = inline[name] as Handler<K> | undefined;
   if (!h) throw new Error(`no inline handler for ${name}`);
-  const run = () => h(data).catch((e) => console.error(JSON.stringify({ level: 'error', msg: 'inline job failed', job: name, error: String(e) })));
+  const run = () => h(data).catch((e) => reportError('job.failed', e, { job: name }));
   try {
     after(run);
   } catch {

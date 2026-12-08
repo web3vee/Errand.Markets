@@ -5,6 +5,7 @@ import { providerWebhookEvents } from '../../db/schema';
 import { ingestKycWebhook } from '@/modules/kyc/service';
 import { kycWebhookKey } from '@/providers/registry';
 import { defaultDb, getMarket, providersFor } from './context';
+import { alert, reportError } from './observability';
 
 const MAX_BODY = 1_000_000;
 
@@ -25,7 +26,7 @@ export async function handleKycWebhook(providerKey: string, marketSlug: string, 
     return { status: 400, body: { error: 'unparseable' } };
   }
   if (!verified.valid) {
-    console.warn(JSON.stringify({ level: 'warn', msg: 'webhook.rejected', provider: providerKey, market: market.code, reason: verified.reason }));
+    alert('webhook.rejected', { provider: providerKey, market: market.code, reason: verified.reason }, { level: 'warning', fingerprint: ['webhook.rejected', providerKey, verified.reason] });
     return { status: 401, body: { error: 'invalid_signature' } };
   }
   const pepper = process.env.ID_HASH_PEPPER;
@@ -38,7 +39,7 @@ export async function handleKycWebhook(providerKey: string, marketSlug: string, 
     return { status: 200, body: { ok: true, outcome: r.outcome } };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    console.error(JSON.stringify({ level: 'error', msg: 'webhook.failed', provider: providerKey, market: market.code, eventId: verified.eventId, error: message }));
+    reportError('webhook.failed', e, { provider: providerKey, market: market.code, eventId: verified.eventId });
     await asSystem(defaultDb(), 'record failed webhook', (tx) => tx.insert(providerWebhookEvents).values({
       provider: providerKey, marketId: market.id, eventId: verified.eventId, eventType: verified.eventType, signatureValid: true,
       payload: {}, status: 'failed', attempts: 1, error: message.slice(0, 500),
