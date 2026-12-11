@@ -42,7 +42,7 @@ npx web-push generate-vapid-keys
 
 1. Push this repository to GitHub, then Vercel → Add New → Project → import it. Vercel reads `vercel.json`; leave the build settings as they are.
 2. Settings → Environment Variables. The table below says which environment each one goes in.
-3. Install the **Inngest** integration (Vercel Marketplace). It sets `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY` and syncs `/api/inngest`. Without it, jobs run in-process (fine for staging), and the cron in `vercel.json` sweeps expired errands every 15 minutes. Sub-daily crons need the Vercel **Pro** plan; on Hobby, delete the `crons` entry and rely on Inngest.
+3. Install the **Inngest** integration (Vercel Marketplace). It sets `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY` and syncs `/api/inngest`. Without it, jobs run in-process (fine for staging). Inngest sweeps expired errands every 5 minutes; the cron in `vercel.json` is a once-a-day backstop (03:00 UTC), which the Hobby plan allows. On Pro you can make it more frequent, e.g. `*/15 * * * *`.
 
 | Variable | Staging (Preview) | Production |
 |---|---|---|
