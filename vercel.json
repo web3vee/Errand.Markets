@@ -4,5 +4,5 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
   "regions": ["lhr1"],
-  "crons": [{ "path": "/api/cron/sweep", "schedule": "*/15 * * * *" }]
+  "crons": [{ "path": "/api/cron/sweep", "schedule": "0 3 * * *" }]
 }
