@@ -24,6 +24,9 @@ class SeedMarketSource implements MarketConfigSource {
   async byCode(code: string) { return this.all.find((m) => m.code === code && m.status === 'active') ?? null; }
 }
 
+/** Market text stored as a bare string (not keyed by language) is read as English. */
+const text = (v: unknown) => (typeof v === 'string' ? { en: v } : v);
+
 /** Source of truth: the `markets` table and its config tables. */
 class DbMarketSource implements MarketConfigSource {
   private load = cache(async (): Promise<MarketRecord[]> => {
@@ -32,13 +35,13 @@ class DbMarketSource implements MarketConfigSource {
     const areas = await db.select().from(serviceAreas).orderBy(asc(serviceAreas.sort));
     const cats = await db.select().from(errandCategories).orderBy(asc(errandCategories.sort));
     return rows.map((m) => MarketConfig.parse({
-      code: m.code, slug: m.slug, status: m.status, name: m.name, launchRegion: m.launchRegion, runnerIdRequirement: m.runnerIdRequirement,
+      code: m.code, slug: m.slug, status: m.status, name: text(m.name), launchRegion: text(m.launchRegion), runnerIdRequirement: text(m.runnerIdRequirement),
       currency: { code: m.currencyCode, minorUnit: m.currencyMinorUnit, displaySymbol: m.currencyDisplaySymbol },
       timezone: m.timezone, phoneRegions: m.phoneRegions, kycDocuments: m.kycDocuments, payoutBatchSchedule: m.payoutBatchSchedule ?? undefined, formatLocale: m.formatLocale,
       uiLanguages: m.uiLanguages, dataRegion: m.dataRegion,
       providers: { payment: m.paymentProvider, payout: m.payoutProvider, kyc: m.kycProvider, sms: m.smsProvider, maps: m.mapsProvider },
       geoCountries: m.geoCountries,
-      serviceAreas: areas.filter((a) => a.marketId === m.id).map((a) => ({ slug: a.slug, name: a.name, island: a.island, active: a.active })),
+      serviceAreas: areas.filter((a) => a.marketId === m.id).map((a) => ({ slug: a.slug, name: text(a.name), island: a.island, active: a.active })),
       categories: cats.filter((c) => c.marketId === m.id).map((c) => ({ key: c.key, nameKey: c.nameKey, descriptionKey: c.descriptionKey, purchaseAllowed: c.purchaseAllowed, sort: c.sort, active: c.active })),
     })).map((cfg, i) => ({ ...cfg, id: rows[i]!.id, kycAutoApprove: rows[i]!.kycAutoApprove, roundingMode: (rows[i]!.roundingMode === 'half_even' ? 'half_even' : 'half_up') as 'half_up' | 'half_even' }));
   });

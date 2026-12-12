@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { bigint, bigserial, boolean, char, index, integer, jsonb, numeric, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, char, index, integer, numeric, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { jsonb } from './json';
 import { actorType, disputeOutcome, disputeStatus, errandReviewState, errandStatus, mediaKind, offerKind, offerStatus, partyRole, pinSource, pricingMode, stopKind, timeWindowKind } from './enums';
 import { users } from './identity';
 import { errandCategories, marketFeeSchedules, markets, serviceAreas } from './markets';
