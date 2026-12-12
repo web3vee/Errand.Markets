@@ -50,8 +50,15 @@ class DbMarketSource implements MarketConfigSource {
   async byCode(code: string) { return (await this.load()).find((m) => m.code === code) ?? null; }
 }
 
+/**
+ * `next build` prerenders the public pages from the seed (what `pnpm db:migrate` writes), so a build never
+ * waits on the database: build machines may be far from it, and its pooler has hung builds. The pages
+ * revalidate, so they pick up the database's values at runtime.
+ */
+const isBuild = () => process.env.NEXT_PHASE === 'phase-production-build';
+
 export function marketSource(): MarketConfigSource {
-  return hasDatabase() ? new DbMarketSource() : new SeedMarketSource();
+  return hasDatabase() && !isBuild() ? new DbMarketSource() : new SeedMarketSource();
 }
 
 /** Current runner rules for a market (DB only). */
