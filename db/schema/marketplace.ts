@@ -62,6 +62,10 @@ export const errands = pgTable(
     itemActualMinor: bigint('item_actual_minor', { mode: 'bigint' }),
     /** Stage 5: how many "please confirm" reminders have gone out (index into the fee schedule's reminder offsets). */
     remindersSent: smallint('reminders_sent').notNull().default(0),
+    /** Safety: when the Runner is next asked "Are you OK?" while in progress (docs/architecture/15). */
+    checkInDueAt: timestamp('check_in_due_at', { withTimezone: true }),
+    /** Safety: when that question went out (cleared when they answer). Unanswered → an alert for staff. */
+    checkInPromptedAt: timestamp('check_in_prompted_at', { withTimezone: true }),
     priority: text('priority').notNull().default('standard'), // Phase 2: priority fulfilment
     businessAccountId: uuid('business_account_id'), // Phase 2: corporate accounts
     createdAt,

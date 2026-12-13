@@ -43,6 +43,11 @@ export const NOTIFICATION_TYPES = {
   topup_requested: { push: true, sms: true },
   topup_declined: { push: true, sms: false },
   topup_paid: { push: true, sms: true },
+  // Safety (docs/architecture/15): alerts reach staff by SMS too; a missed check-in costs someone their safety.
+  safety_alert: { push: true, sms: true },
+  safety_check_in: { push: true, sms: true },
+  safety_acknowledged: { push: true, sms: true },
+  safety_resolved: { push: true, sms: false },
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

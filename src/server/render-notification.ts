@@ -26,3 +26,10 @@ export function renderNotification(locale: string, type: string, payload: Record
   const body = t(`notify.${type}.body` as never, values as never) as string;
   return { title, body, sms: t('notify.sms', { title, body }) as string };
 }
+
+/** Render one catalog message (outside a request), e.g. an SMS to someone who isn't a user. */
+export function renderMessage(locale: string, key: string, values: Record<string, string>) {
+  const lang = CATALOGS[new Intl.Locale(locale).language] ? new Intl.Locale(locale).language : 'en';
+  const t = createTranslator({ locale: lang, messages: CATALOGS[lang]! });
+  return t(key as never, values as never) as string;
+}

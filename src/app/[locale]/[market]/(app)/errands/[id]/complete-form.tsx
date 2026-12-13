@@ -56,10 +56,12 @@ function PhotoPicker({ name, kind, label, hint, onBusy }: { name: string; kind: 
   );
 }
 
-export function CompleteForm({ action, requiresPurchase, estimateLabel, symbol }: {
+export function CompleteForm({ action, requiresPurchase, estimateLabel, symbol, askHandover }: {
   action: (s: CompleteState, f: FormData) => Promise<CompleteState>; requiresPurchase: boolean; estimateLabel: string; symbol: string;
+  /** The errand has a handover code the customer can read out (docs/architecture/15). */ askHandover: boolean;
 }) {
   const t = useTranslations('fulfil');
+  const ts = useTranslations('safety');
   const [state, formAction, pending] = useActionState(action, null);
   const [uploads, setUploads] = useState(0);
   const onBusy = (b: boolean) => setUploads((n) => n + (b ? 1 : -1));
@@ -74,6 +76,11 @@ export function CompleteForm({ action, requiresPurchase, estimateLabel, symbol }
             <Input id="spent" name="spent" inputMode="decimal" dir="ltr" className="text-start tabular-nums" />
           </Field>
         </>
+      ) : null}
+      {askHandover ? (
+        <Field id="handover" label={ts('handoverField')} hint={ts('handoverFieldHelp')} className="w-56">
+          <Input id="handover" name="handover" inputMode="numeric" autoComplete="off" maxLength={4} pattern="[0-9]{4}" dir="ltr" className="text-start tabular-nums tracking-widest" data-testid="handover-input" />
+        </Field>
       ) : null}
       {state?.error ? <Notice tone="danger">{state.error}</Notice> : null}
       <SubmitButton size="lg" className="self-start" disabled={uploads > 0 || pending}>{t('complete')}</SubmitButton>

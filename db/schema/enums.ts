@@ -67,3 +67,7 @@ export const payoutAccountStatus = pgEnum('payout_account_status', ['active', 'r
 export const topupStatus = pgEnum('topup_status', ['requested', 'approved', 'paid', 'declined', 'cancelled']);
 export const chargebackStatus = pgEnum('chargeback_status', ['open', 'won', 'lost']);
 export const reconIssueStatus = pgEnum('recon_issue_status', ['open', 'resolved']);
+
+// ── Safety (docs/architecture/15) ────────────────────────────────────────────
+export const safetyAlertKind = pgEnum('safety_alert_kind', ['sos', 'missed_check_in']);
+export const safetyAlertStatus = pgEnum('safety_alert_status', ['open', 'acknowledged', 'resolved']);
