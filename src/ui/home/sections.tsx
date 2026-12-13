@@ -14,12 +14,10 @@ import { HowScreen } from './how-screens';
 type P = { locale: string; market: MarketView };
 const sectionY = 'py-16 md:py-24';
 
-export async function HowItWorks({ locale, market }: P) {
+export async function HowItWorks({}: P) {
   const t = await getTranslations();
   const format = await getFormatter();
   const steps = ['post', 'offers', 'pay', 'track', 'confirm'] as const;
-  const firstArea = market.serviceAreas.find((a) => a.active);
-  const area = firstArea ? localized(firstArea.name, locale) : null;
   return (
     <section id="how" aria-labelledby="how-title" className={`hide-when-signed-in scroll-mt-16 border-b border-line ${sectionY}`}>
       <HowItWorksPlayer sectionId="how" />
@@ -30,7 +28,7 @@ export async function HowItWorks({ locale, market }: P) {
         <ol className="mt-12 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
           {steps.map((s, i) => (
             <li key={s} className="how-step relative flex flex-col border-t border-line py-6" style={{ '--i': i } as CSSProperties}>
-              <HowScreen step={s} symbol={market.symbol} area={area} />
+              <HowScreen step={s} />
               <span className="how-num mt-6 inline-block self-start text-small tabular-nums text-ink-3">{format.number(i + 1, { minimumIntegerDigits: 2 })}</span>
               <h3 className="mt-2 text-h3">{t(`how.steps.${s}.title`)}</h3>
               <p className="mt-2 text-small text-ink-2 text-pretty">{t(`how.steps.${s}.body`)}</p>
