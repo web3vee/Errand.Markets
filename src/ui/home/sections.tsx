@@ -21,7 +21,7 @@ export async function HowItWorks({ locale, market }: P) {
   const firstArea = market.serviceAreas.find((a) => a.active);
   const area = firstArea ? localized(firstArea.name, locale) : null;
   return (
-    <section id="how" aria-labelledby="how-title" className={`scroll-mt-16 border-b border-line ${sectionY}`}>
+    <section id="how" aria-labelledby="how-title" className={`hide-when-signed-in scroll-mt-16 border-b border-line ${sectionY}`}>
       <HowItWorksPlayer sectionId="how" />
       <Container>
         <div className="how-heading">
