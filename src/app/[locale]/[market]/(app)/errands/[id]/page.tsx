@@ -22,7 +22,7 @@ import { FulfilmentPanel, ProofSection } from './fulfilment-panel';
 import { PriceForm } from './price-form';
 import { localized } from '@/lib/localized-text';
 import { handoverCodeFor, handoverVerified, myActiveAlert } from '@/modules/safety/service';
-import { SafetyPanel } from './safety-panel';
+import { CheckInPrompt, SafetyPanel } from './safety-panel';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -96,6 +96,7 @@ export default async function ErrandDetail({ params, searchParams }: {
       </div>
 
       <div className="mt-6 flex flex-col gap-3">
+        <CheckInPrompt e={e} role={role} locale={locale} slug={slug} />
         {sp.posted ? <Notice tone="success">{t('post.posted')}</Notice> : null}
         {sp.held || e.reviewState === 'pending_review' ? <Notice>{t('errands.reviewPending', { note: e.reviewNote ?? '' })}</Notice> : null}
         {e.reviewState === 'rejected' ? <Notice tone="danger">{t('errands.reviewRejected')}</Notice> : null}

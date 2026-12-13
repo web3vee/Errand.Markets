@@ -1,6 +1,6 @@
 import { expect, test, type Browser } from '@playwright/test';
 import sharp from 'sharp';
-import { approveRunnerInDb, grantAdmin, MARKETS, rand, signIn } from './helpers';
+import { approveRunnerInDb, grantAdmin, MARKETS, promptCheckInInDb, rand, signIn } from './helpers';
 
 /**
  * Safety in the browser (docs/architecture/15): handover code, live location (faked GPS), "Get help"
@@ -68,6 +68,19 @@ test('safety: handover code, live location, "Get help" → staff, verified hando
   await expect(runner.getByText(/last sent/)).toBeVisible();
   await customer.reload();
   await expect(customer.getByTestId('live-eta')).toContainText(/About 1(\.\d)? km from the drop-off/);
+
+  // The errand runs long: "Are you OK?" shows at the top of the Runner's page (above "Mark as done"), not the customer's.
+  promptCheckInInDb(errandUrl.split('/').pop()!);
+  await runner.reload();
+  const checkIn = runner.getByTestId('check-in');
+  await expect(checkIn).toBeVisible();
+  const [promptTop, doneTop] = await Promise.all([checkIn, runner.getByRole('button', { name: 'Mark as done' })].map(async (l) => (await l.boundingBox())!.y));
+  expect(promptTop).toBeLessThan(doneTop!);
+  await customer.reload();
+  await expect(customer.getByTestId('check-in')).toHaveCount(0);
+  await runner.getByTestId('check-in-ok').click();
+  await expect(runner.getByTestId('check-in')).toHaveCount(0);
+  await expect(runner.getByText("Thanks. We'll check in again later.")).toBeVisible();
 
   // Runner asks for help. Only staff hear about it; the customer sees nothing different.
   await runner.getByText('Get help').click();

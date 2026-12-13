@@ -42,6 +42,13 @@ export function approveRunnerInDb(e164: string) {
   execFileSync('psql', [DB, '-qc', `update runner_profiles set kyc_status='approved', kyc_approved_at=now() where user_id=(select id from users where phone_e164='${e164.replace(/[^+\d]/g, '')}')`]);
 }
 
+/** Test shortcut (the timing is covered in safety.test.ts): make the "Are you OK?" check-in show now, in the LOCAL db. */
+export function promptCheckInInDb(errandId: string) {
+  if (!/@(localhost|127\.0\.0\.1)[:/]/.test(DB)) throw new Error('only on a local database');
+  if (!/^[0-9a-f-]{36}$/.test(errandId)) throw new Error('not an errand id');
+  execFileSync('psql', [DB, '-qc', `update errands set check_in_prompted_at=now() where id='${errandId}' and status='in_progress'`]);
+}
+
 export async function newPage(browser: Browser) {
   return (await browser.newContext()).newPage();
 }
