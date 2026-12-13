@@ -9,12 +9,23 @@ const m = MARKETS[market];
 
 const shot = async (page: Page, name: string) => {
   await page.waitForLoadState('networkidle');
-  await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: `${OUT}/${name}.png`, animations: 'disabled', caret: 'hide' });
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    // Visitors never see sandbox notices or the dev-mode badge: leave them out of the picture.
+    document.querySelectorAll('nextjs-portal').forEach((el) => el.remove());
+    document.querySelectorAll('p, div').forEach((el) => {
+      if (el.children.length === 0 && /^Sandbox\b/.test(el.textContent?.trim() ?? '')) (el as HTMLElement).style.display = 'none';
+    });
+  });
+  const png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
+  // A phone-shaped (9:16) crop from the top, small enough for the home page.
+  const { width = 0 } = await sharp(png).metadata();
+  await sharp(png).extract({ left: 0, top: 0, width, height: Math.round((width * 16) / 9) })
+    .resize({ width: 540 }).webp({ quality: 82 }).toFile(`${OUT}/${name}.webp`);
 };
-/** Scroll so `el` sits a little below the sticky header. */
-const scrollTo = async (page: Page, selector: string) => {
-  await page.locator(selector).first().evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 88));
+/** Scroll so `el` sits `gap` px below the top of the screen. */
+const scrollTo = async (page: Page, selector: string, gap = 24) => {
+  await page.locator(selector).first().evaluate((el, g) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - g), gap);
 };
 
 // A stand-in proof photo: a parcel on a doorstep.
@@ -60,19 +71,20 @@ test('capture How it works screens', async ({ browser }) => {
   await customer.goto(errandUrl);
   await shot(customer, 'offers');
 
-  // 3 — Pay upfront (sandbox checkout)
+  // 3 — Pay upfront: the errand once paid, with the money held (the checkout itself is the provider's page)
   await customer.getByRole('button', { name: /^Pay / }).click();
   await expect(customer).toHaveURL(/\/pay\/sandbox\?i=/);
-  await shot(customer, 'pay');
   await customer.getByRole('button', { name: /^Pay / }).click();
   await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'funded');
+  await shot(customer, 'pay');
 
   // 4 — Track and chat
   await runner.goto(errandUrl);
   await runner.getByRole('button', { name: 'Start errand' }).click();
   await expect(runner.getByTestId('errand-status')).toHaveAttribute('data-status', 'in_progress');
   await customer.reload();
-  await customer.getByRole('link', { name: 'Chat' }).first().click();
+  await customer.getByRole('link', { name: 'Message', exact: true }).first().click();
+  await expect(customer).toHaveURL(/\/messages\//);
   const threadUrl = customer.url();
   await customer.getByLabel('Write a message').fill('Hi Tunde, the envelope is at reception.');
   await customer.getByRole('button', { name: 'Send' }).click();
@@ -93,6 +105,5 @@ test('capture How it works screens', async ({ browser }) => {
   await expect(runner.getByTestId('errand-status')).toHaveAttribute('data-status', 'completed_pending_confirmation');
   await customer.goto(errandUrl);
   await expect(customer.getByTestId('proof-section').locator('img').first()).toBeVisible();
-  await scrollTo(customer, '[data-testid="proof-section"]');
   await shot(customer, 'confirm');
 });

@@ -10,7 +10,7 @@ export default defineConfig({
   testMatch: 'capture.ts',
   globalSetup: '../../tests/e2e/global-setup.ts',
   workers: 1,
-  timeout: 180_000,
+  timeout: 300_000,
   reporter: [['list']],
   use: { baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3100', trace: 'off' },
   projects: [{ name: 'phone', use: { ...devices['Pixel 7'], colorScheme: 'light' } }],
