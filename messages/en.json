@@ -91,6 +91,36 @@
         "title": "Confirm",
         "body": "Confirm and your Runner gets paid. If something's wrong, raise a dispute and our team steps in."
       }
+    },
+    "screens": {
+      "post": {
+        "heading": "New errand",
+        "field": "What do you need?",
+        "errand": "Collect documents",
+        "where": "Where",
+        "price": "Your price",
+        "button": "Post errand"
+      },
+      "offers": {
+        "runner": "Verified Runner",
+        "distance": "Nearby · ID checked",
+        "status": "Accepted your price",
+        "others": "Other Runners nearby can see it too"
+      },
+      "pay": {
+        "heading": "Pay upfront",
+        "status": "Held safely until you confirm",
+        "button": "Pay now"
+      },
+      "track": {
+        "runner": "On my way to collect them now.",
+        "you": "Thanks! The gate is by the pharmacy.",
+        "proof": "Photo proof added"
+      },
+      "confirm": {
+        "done": "Done — Runner paid",
+        "button": "Confirm and release"
+      }
     }
   },
   "categories": {
