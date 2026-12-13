@@ -604,6 +604,22 @@
     "support_message": {
       "title": "Assistance : nouveau message",
       "body": "{sender} : {preview}"
+    },
+    "safety_alert": {
+      "title": "Alerte de sécurité",
+      "body": "{kind, select, sos_runner {Un Runner a demandé de l’aide} sos_customer {Un client a demandé de l’aide} other {Un Runner a manqué une vérification}} sur « {title} ». Ouvrez-la maintenant."
+    },
+    "safety_check_in": {
+      "title": "Tout va bien ?",
+      "body": "« {title} » prend du temps. Touchez pour nous dire que tout va bien."
+    },
+    "safety_acknowledged": {
+      "title": "Notre équipe sécurité s’en occupe",
+      "body": "Un membre de notre équipe traite votre demande d’aide sur « {title} »."
+    },
+    "safety_resolved": {
+      "title": "Alerte de sécurité close",
+      "body": "Notre équipe a clos votre demande d’aide sur « {title} ». Contactez l’assistance si besoin."
     }
   },
   "errandStatus": {
@@ -1559,6 +1575,115 @@
         "title": "Contact",
         "body": "Des questions sur ces conditions ? Contactez-nous via Aide dans l’application."
       }
+    }
+  },
+  "safety": {
+    "title": "Sécurité",
+    "checkInAsk": "Tout va bien ?",
+    "checkInLead": "Cette mission prend plus de temps que prévu. Dites-nous que tout va bien. Sans réponse dans 15 minutes, notre équipe sécurité vous appellera.",
+    "checkInOk": "Tout va bien",
+    "checkedIn": "Merci. Nous reprendrons des nouvelles plus tard.",
+    "handoverTitle": "Code de remise",
+    "handoverLead": "Donnez ce code à {name} au moment de la remise. Si quelqu’un d’autre réceptionne, transmettez-le-lui. Ne le donnez jamais avant la remise.",
+    "handoverField": "Code de remise (facultatif)",
+    "handoverFieldHelp": "Demandez son code à 4 chiffres à la personne qui réceptionne. Si elle ne peut pas le donner, laissez vide : le client verra que la remise n’a pas été confirmée.",
+    "handoverWrong": "Ce code n’est pas le bon. {count, plural, one {Encore # essai.} other {Encore # essais.}}",
+    "handoverLocked": "Trop de codes erronés. Laissez le code vide pour terminer sans.",
+    "handoverVerified": "Remise confirmée avec le code du client.",
+    "handoverNotVerified": "La remise n’a pas été confirmée par un code.",
+    "alertOpen": "Nous avons alerté notre équipe sécurité. Elle va vous contacter rapidement.",
+    "alertAcknowledged": "Notre équipe sécurité s’en occupe.",
+    "alertCall": "Si vous êtes en danger, appelez les secours maintenant :",
+    "emergencyLine": "En cas d’urgence, appelez le",
+    "sosOpen": "Obtenir de l’aide",
+    "sosLead": "Notre équipe sécurité sera alertée immédiatement et vous contactera. Nous partagerons votre position si votre téléphone le permet. L’autre personne de cette mission n’en sera pas informée.",
+    "sosNote": "Que se passe-t-il ? (facultatif)",
+    "sosConfirm": "Alerter l’équipe sécurité",
+    "sosSending": "Alerte en cours…",
+    "shareTitle": "Partager votre position en direct",
+    "shareLead": "{name} voit à peu près où vous êtes pendant la mission, et notre équipe sécurité peut vous retrouver en cas de problème. Le partage s’arrête quand vous indiquez que la mission est faite.",
+    "sharing": "Partage de votre position…",
+    "sharingSince": "Position partagée · dernier envoi à {time}",
+    "shareDenied": "La localisation est bloquée pour ce site. Autorisez-la dans les réglages du navigateur pour la partager.",
+    "shareUnsupported": "Ce navigateur ne peut pas partager votre position.",
+    "shareError": "Impossible d’obtenir votre position. Vérifiez que la localisation est activée, puis réessayez.",
+    "shareEnded": "Cette mission n’est plus en cours : le partage s’est arrêté.",
+    "shareStart": "Partager",
+    "shareStop": "Arrêter le partage",
+    "shareKeepOpen": "Gardez cette page ouverte pendant le trajet : le téléphone arrête le partage quand l’application est fermée.",
+    "liveTitle": "Où se trouve {name}",
+    "liveLoading": "Vérification…",
+    "liveNone": "{name} ne partage pas sa position pour le moment.",
+    "liveEta": "Environ {distance} du point de livraison · à peu près {minutes, plural, one {# min} other {# min}}",
+    "liveStale": "Mis à jour {time}. Ce n’est peut-être plus exact.",
+    "liveUpdated": "Mis à jour {time}",
+    "liveMap": "Ouvrir dans Plans",
+    "contactSms": "Errand.markets : {runner} a appuyé sur le bouton d’urgence pendant une mission et vous a désigné comme contact d’urgence. Notre équipe sécurité est alertée et le contacte.",
+    "contactSmsWithPlace": "Errand.markets : {runner} a appuyé sur le bouton d’urgence pendant une mission et vous a désigné comme contact d’urgence. Notre équipe sécurité est alertée. Dernière position connue : {link}",
+    "errors": {
+      "not_found": "Cette mission n’est pas disponible.",
+      "wrong_status": "L’aide sur une mission est disponible une fois celle-ci payée. Pour le reste, contactez l’assistance."
+    }
+  },
+  "adminSafety": {
+    "nav": "Sécurité",
+    "title": "Alertes de sécurité",
+    "lead": "Les personnes qui ont appuyé sur « Obtenir de l’aide » et les Runners qui n’ont pas répondu à une vérification. Appelez d’abord, puis notez ce qui s’est passé.",
+    "status": "Afficher",
+    "filters": {
+      "active": "À traiter",
+      "resolved": "Résolues",
+      "all": "Toutes"
+    },
+    "empty": "Aucune alerte de sécurité.",
+    "raisedBy": "{role} : {name}",
+    "raisedByRole": "Par le {role}",
+    "roles": {
+      "customer": "client",
+      "runner": "Runner"
+    },
+    "system": "Vérification manquée (automatique)",
+    "kinds": {
+      "sos": "Aide demandée",
+      "missed_check_in": "Vérification manquée"
+    },
+    "statuses": {
+      "open": "Nouvelle",
+      "acknowledged": "En cours",
+      "resolved": "Résolue"
+    },
+    "back": "Retour aux alertes de sécurité",
+    "guidance": "Appelez d’abord la personne. Si quelqu’un peut être en danger, appelez les secours ({numbers}) et restez en ligne avec la personne.",
+    "raised": "Signalée",
+    "where": "Où",
+    "openMap": "Ouvrir la position dans Plans",
+    "noPlace": "Aucune position partagée",
+    "customer": "Client",
+    "runner": "Runner",
+    "noPhone": "pas de numéro",
+    "emergencyContact": "Contact d’urgence du Runner",
+    "noEmergencyContact": "Aucun",
+    "contactNotified": "SMS envoyé {when}",
+    "handover": "Code de remise",
+    "handoverVerified": "Confirmé {when}",
+    "handoverNotVerified": "Non confirmé ({attempts, plural, one {# essai erroné} other {# essais erronés}})",
+    "acknowledge": "Je m’en occupe",
+    "acknowledgeHelp": "Prévient la personne qu’on s’occupe de sa demande.",
+    "acknowledgeHelpSystem": "Indique que quelqu’un s’en occupe.",
+    "acknowledgedAt": "Prise en charge depuis {when}",
+    "acknowledgedDone": "Prise en charge enregistrée.",
+    "note": "Ce qui s’est passé (obligatoire pour résoudre)",
+    "resolve": "Résoudre",
+    "resolvedDone": "Alerte résolue.",
+    "resolvedAt": "Résolue {when}",
+    "trail": "Positions récentes du Runner",
+    "noTrail": "Le Runner n’a partagé aucune position sur cette mission.",
+    "errors": {
+      "already_resolved": "Cette alerte était déjà résolue.",
+      "already_acknowledged": "Quelqu’un s’occupe déjà de cette alerte.",
+      "out_of_scope": "Cette alerte est hors de vos marchés.",
+      "note_required": "Indiquez ce qui s’est passé avant de résoudre.",
+      "not_found": "Alerte introuvable."
     }
   }
 }

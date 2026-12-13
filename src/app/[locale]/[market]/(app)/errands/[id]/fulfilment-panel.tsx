@@ -22,7 +22,7 @@ export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
  * The "what happens next" block on the errand page, for the customer or the assigned Runner.
  * Forms post to server actions that re-check everything; this only decides what to offer.
  */
-export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups }: {
+export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups, askHandover }: {
   e: Errand; role: 'customer' | 'runner'; locale: string; slug: string; market: Market; sandbox: boolean; otherName: string;
   dispute: Dispute | null; myRating: Rating | null; theirRating: Rating | null; theirRatingHidden: boolean; now: Date;
   /** Customer total from the quote, formatted. */ payTotal: string;
@@ -30,6 +30,7 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
   refundRows: { id: string; amount: string; status: string }[];
   /** The errand still holds the customer's money (e.g. reopened after a paid back-out). */ heldPayment: boolean;
   topups: { id: string; status: string; amount: string; note: string | null }[];
+  /** Ask the Runner for the customer's handover code when they mark it done (docs/architecture/15). */ askHandover: boolean;
 }) {
   const t = await getTranslations('fulfil');
   const tAll = await getTranslations();
@@ -91,7 +92,7 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
     blocks.push(
       <div key="complete" className="rounded-md border border-line p-4">
         <CompleteForm action={bind(completeAction)} requiresPurchase={e.requiresPurchase} estimateLabel={money(market, e.itemEstimateMinor)}
-          symbol={currencySymbol(market.currency, market.formatLocale)} />
+          symbol={currencySymbol(market.currency, market.formatLocale)} askHandover={askHandover} />
       </div>,
     );
     if (e.requiresPurchase && !(latestTopup && (latestTopup.status === 'requested' || latestTopup.status === 'approved'))) {
@@ -202,11 +203,13 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
 }
 
 /** Proof + receipt photos and what was spent on items (shown once the Runner marks the errand done). */
-export async function ProofSection({ role, photos, e, market }: {
+export async function ProofSection({ role, photos, e, market, handoverVerified = null }: {
   role: 'customer' | 'runner' | 'admin'; photos: { id: string; kind: string; width: number; height: number }[]; e: Errand; market: Market;
+  /** Whether the handover was confirmed with the customer's code; null when there's nothing to say. */ handoverVerified?: boolean | null;
 }) {
   if (!photos.length && e.itemActualMinor === null) return null;
   const t = await getTranslations('fulfil');
+  const ts = await getTranslations('safety');
   const proofs = photos.filter((p) => p.kind === 'proof');
   const receipts = photos.filter((p) => p.kind === 'receipt');
   const diff = e.itemActualMinor !== null ? itemDifferenceMinor(e.itemEstimateMinor, e.itemActualMinor) : 0n;
@@ -217,6 +220,9 @@ export async function ProofSection({ role, photos, e, market }: {
   return (
     <section className="mt-6 flex flex-col gap-3" aria-labelledby="proof-h" data-testid="proof-section">
       <h2 id="proof-h" className="text-h3">{role === 'runner' ? t('proofTitleRunner') : t('proofTitle')}</h2>
+      {handoverVerified !== null ? (
+        <p className="text-small text-ink-2" data-testid="handover-result" data-verified={handoverVerified}>{handoverVerified ? ts('handoverVerified') : ts('handoverNotVerified')}</p>
+      ) : null}
       {proofs.length ? <div className="flex flex-wrap gap-3">{proofs.map(img)}</div> : null}
       {receipts.length ? <><h3 className="text-small font-medium">{t('receiptTitle')}</h3><div className="flex flex-wrap gap-3">{receipts.map(img)}</div></> : null}
       {e.itemActualMinor !== null ? (

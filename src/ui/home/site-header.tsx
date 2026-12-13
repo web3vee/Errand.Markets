@@ -8,6 +8,7 @@ import { Container } from '@/ui/primitives/container';
 import { MarketSwitcher } from './market-switcher';
 import { LanguageSwitcher } from '@/ui/i18n/language-switcher';
 import { SignedInSync } from './signed-in-sync';
+import { Dropdown } from '@/ui/primitives/dropdown';
 
 export async function SiteHeader({ locale, market, markets }: { locale: string; market: MarketView; markets: MarketView[] }) {
   const t = await getTranslations();
@@ -43,7 +44,7 @@ export async function SiteHeader({ locale, market, markets }: { locale: string; 
           <Button asChild variant="ink" className="hidden sm:inline-flex">
             <Link href={`${home}/get-started?intent=post`}>{t('hero.ctaPost')}</Link>
           </Button>
-          <details className="group relative md:hidden">
+          <Dropdown className="group relative md:hidden">
             <summary aria-label={t('nav.menu')} className="inline-flex size-11 items-center justify-center rounded-md text-ink hover:bg-sunken">
               <IconMenu width={20} height={20} />
             </summary>
@@ -56,7 +57,7 @@ export async function SiteHeader({ locale, market, markets }: { locale: string; 
                 {t('hero.ctaPost')}
               </Link>
             </nav>
-          </details>
+          </Dropdown>
         </div>
       </Container>
     </header>

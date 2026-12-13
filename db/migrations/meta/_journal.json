@@ -183,6 +183,20 @@
       "when": 1796574116981,
       "tag": "0025_refund_manual_reference",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797150510084,
+      "tag": "0026_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797150515022,
+      "tag": "0027_safety_security",
+      "breakpoints": true
     }
   ]
 }
