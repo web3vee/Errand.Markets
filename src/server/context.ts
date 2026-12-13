@@ -37,9 +37,18 @@ export function providerDeps(market: MarketRecord, locale: string) {
   };
 }
 
+/**
+ * A market's providers, each built only when it is used (destructure what you need), so a missing
+ * credential for one (say KYC) can't break another (say the sign-in SMS).
+ */
 export function providersFor(market: MarketRecord, locale: string) {
   const deps = providerDeps(market, locale);
-  return { ctx: providerContext(market, locale), sms: smsFor(market, deps), kyc: kycFor(market, deps), payment: () => paymentFor(market, deps) };
+  return {
+    get ctx() { return providerContext(market, locale); },
+    get sms() { return smsFor(market, deps); },
+    get kyc() { return kycFor(market, deps); },
+    payment: () => paymentFor(market, deps),
+  };
 }
 
 /** SANDBOX ONLY: most recent outbox message to a phone (shown on the code screen so testers can sign in). */
