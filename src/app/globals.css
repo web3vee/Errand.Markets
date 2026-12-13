@@ -96,3 +96,37 @@
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
+
+/* "How it works" — plays when reached from the nav link (see how-it-works-player.tsx). */
+@keyframes how-rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes how-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes how-pop {
+  0%, 100% { transform: none; color: var(--ink-3); }
+  45% { transform: scale(1.35); color: var(--accent-text); }
+}
+.how-step::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+[dir="rtl"] .how-step::before { transform-origin: right; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-how-play] .how-heading { animation: how-rise 500ms var(--ease-standard) both; }
+  [data-how-play] .how-step {
+    animation: how-rise 600ms var(--ease-standard) both;
+    animation-delay: calc(250ms + var(--i) * 220ms);
+  }
+  [data-how-play] .how-step::before {
+    animation: how-draw 500ms var(--ease-standard) both;
+    animation-delay: calc(400ms + var(--i) * 220ms);
+  }
+  [data-how-play] .how-num {
+    animation: how-pop 600ms var(--ease-standard) both;
+    animation-delay: calc(500ms + var(--i) * 220ms);
+  }
+}

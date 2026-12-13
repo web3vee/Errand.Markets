@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import type { MarketView } from '@/modules/markets/view';
@@ -7,6 +8,7 @@ import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
 import { SectionHeading } from '@/ui/patterns/section-heading';
 import { localized } from '@/lib/localized-text';
+import { HowItWorksPlayer } from './how-it-works-player';
 
 type P = { locale: string; market: MarketView };
 const sectionY = 'py-16 md:py-24';
@@ -17,12 +19,15 @@ export async function HowItWorks({}: P) {
   const steps = ['post', 'offers', 'pay', 'track', 'confirm'] as const;
   return (
     <section id="how" aria-labelledby="how-title" className={`scroll-mt-16 border-b border-line ${sectionY}`}>
+      <HowItWorksPlayer sectionId="how" />
       <Container>
-        <SectionHeading id="how-title" eyebrow={t('how.eyebrow')} title={t('how.title')} />
+        <div className="how-heading">
+          <SectionHeading id="how-title" eyebrow={t('how.eyebrow')} title={t('how.title')} />
+        </div>
         <ol className="mt-12 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-5">
           {steps.map((s, i) => (
-            <li key={s} className="border-t border-line py-6">
-              <span className="text-small tabular-nums text-ink-3">{format.number(i + 1, { minimumIntegerDigits: 2 })}</span>
+            <li key={s} className="how-step relative border-t border-line py-6" style={{ '--i': i } as CSSProperties}>
+              <span className="how-num inline-block text-small tabular-nums text-ink-3">{format.number(i + 1, { minimumIntegerDigits: 2 })}</span>
               <h3 className="mt-3 text-h3">{t(`how.steps.${s}.title`)}</h3>
               <p className="mt-2 text-small text-ink-2 text-pretty">{t(`how.steps.${s}.body`)}</p>
             </li>
