@@ -91,6 +91,36 @@
         "title": "Confirmez",
         "body": "Confirmez et votre Runner est payé. En cas de problème, signalez-le et notre équipe intervient."
       }
+    },
+    "screens": {
+      "post": {
+        "heading": "Nouvelle mission",
+        "field": "De quoi avez-vous besoin ?",
+        "errand": "Récupérer des documents",
+        "where": "Où",
+        "price": "Votre prix",
+        "button": "Publier la mission"
+      },
+      "offers": {
+        "runner": "Runner vérifié",
+        "distance": "À proximité · identité vérifiée",
+        "status": "A accepté votre prix",
+        "others": "Les autres Runners à proximité la voient aussi"
+      },
+      "pay": {
+        "heading": "Payer à l’avance",
+        "status": "Bloqué en sécurité jusqu’à votre confirmation",
+        "button": "Payer"
+      },
+      "track": {
+        "runner": "J’arrive pour les récupérer.",
+        "you": "Merci ! Le portail est près de la pharmacie.",
+        "proof": "Photo de preuve ajoutée"
+      },
+      "confirm": {
+        "done": "Terminé — Runner payé",
+        "button": "Confirmer et libérer"
+      }
     }
   },
   "categories": {
