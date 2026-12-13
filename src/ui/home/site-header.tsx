@@ -7,17 +7,19 @@ import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
 import { MarketSwitcher } from './market-switcher';
 import { LanguageSwitcher } from '@/ui/i18n/language-switcher';
+import { SignedInSync } from './signed-in-sync';
 
 export async function SiteHeader({ locale, market, markets }: { locale: string; market: MarketView; markets: MarketView[] }) {
   const t = await getTranslations();
   const home = `/${locale}/${market.slug}`;
   const nav = [
-    { href: `${home}#how`, label: t('nav.howItWorks') },
-    { href: `${home}#runners`, label: t('nav.runners') },
-    { href: `${home}#business`, label: t('nav.business') },
+    { href: `${home}#how`, label: t('nav.howItWorks'), signedOutOnly: true },
+    { href: `${home}#runners`, label: t('nav.runners'), signedOutOnly: false },
+    { href: `${home}#business`, label: t('nav.business'), signedOutOnly: false },
   ];
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-[color-mix(in_oklab,var(--bg),transparent_8%)] backdrop-blur-sm">
+      <SignedInSync />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-3 focus:text-bg">
         {t('nav.skipToContent')}
       </a>
@@ -27,7 +29,7 @@ export async function SiteHeader({ locale, market, markets }: { locale: string; 
         </Link>
         <nav aria-label={t('nav.label')} className="hidden items-center gap-1 md:flex">
           {nav.map((n) => (
-            <a key={n.href} href={n.href} className="inline-flex min-h-11 items-center rounded-md px-3 text-small font-medium text-ink-2 hover:bg-sunken hover:text-ink">
+            <a key={n.href} href={n.href} className={`inline-flex min-h-11 items-center rounded-md px-3 text-small font-medium text-ink-2 hover:bg-sunken hover:text-ink${n.signedOutOnly ? ' hide-when-signed-in' : ''}`}>
               {n.label}
             </a>
           ))}
@@ -47,7 +49,7 @@ export async function SiteHeader({ locale, market, markets }: { locale: string; 
             </summary>
             <nav aria-label={t('nav.label')} className="absolute end-0 z-20 mt-2 w-56 rounded-md border border-line bg-surface p-1 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)]">
               {nav.map((n) => (
-                <a key={n.href} href={n.href} className="flex min-h-11 items-center rounded-sm px-3 text-body hover:bg-sunken">{n.label}</a>
+                <a key={n.href} href={n.href} className={`flex min-h-11 items-center rounded-sm px-3 text-body hover:bg-sunken${n.signedOutOnly ? ' hide-when-signed-in' : ''}`}>{n.label}</a>
               ))}
               <Link href={`${home}/sign-in`} className="flex min-h-11 items-center rounded-sm px-3 text-body hover:bg-sunken">{t('nav.signIn')}</Link>
               <Link href={`${home}/get-started?intent=post`} className="flex min-h-11 items-center rounded-sm px-3 text-body font-medium text-accent-text hover:bg-sunken">

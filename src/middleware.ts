@@ -6,6 +6,7 @@ import { resolveMarket } from './modules/markets/domain/resolve';
 import { activeMarketRouting } from './modules/markets/static-routing';
 
 import { MARKET_COOKIE } from './modules/markets/cookie';
+import { SIGNED_IN_HINT_COOKIE } from './lib/signed-in-hint';
 const intl = createMiddleware(routing);
 const markets = activeMarketRouting();
 
@@ -42,6 +43,11 @@ export default async function middleware(req: NextRequest) {
   if (seg && markets.some((m) => m.slug === seg[1])) {
     res.cookies.set(MARKET_COOKIE, seg[1]!, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' });
   }
+  // Keep the signed-in hint in step with the session cookie (sessions from before the hint existed, expiry).
+  const hasSession = req.cookies.has('em_session');
+  const hasHint = req.cookies.get(SIGNED_IN_HINT_COOKIE)?.value === '1';
+  if (hasSession && !hasHint) res.cookies.set(SIGNED_IN_HINT_COOKIE, '1', { path: '/', maxAge: 12 * 3600, sameSite: 'lax' });
+  if (!hasSession && hasHint) res.cookies.delete(SIGNED_IN_HINT_COOKIE);
   return res;
 }
 

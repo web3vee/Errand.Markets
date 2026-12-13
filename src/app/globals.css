@@ -130,3 +130,6 @@
     animation-delay: calc(500ms + var(--i) * 220ms);
   }
 }
+
+/* Marketing-only links hidden once signed in (see lib/signed-in-hint.ts). */
+html[data-signed-in] .hide-when-signed-in { display: none !important; }
