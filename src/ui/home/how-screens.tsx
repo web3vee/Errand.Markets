@@ -3,6 +3,9 @@ import { IconChat, IconCheckCircle, IconLock, IconPencil, IconUserCheck } from '
 
 export type HowStep = 'post' | 'offers' | 'pay' | 'track' | 'confirm';
 
+const sizes = '(min-width: 1024px) 13rem, (min-width: 640px) 40vw, 80vw';
+const img = 'h-auto w-full rounded-[0.9rem] border border-line';
+
 const icons = { post: IconPencil, offers: IconUserCheck, pay: IconLock, track: IconChat, confirm: IconCheckCircle } as const;
 
 /**
@@ -18,14 +21,9 @@ export function HowScreen({ step }: { step: HowStep }) {
         <Icon width={20} height={20} />
       </span>
       <div className="overflow-hidden rounded-[1.25rem] border border-line-strong bg-surface p-1.5 shadow-[0_12px_32px_-18px_rgb(0_0_0/0.35)]">
-        <Image
-          src={`/how/${step}.webp`}
-          alt=""
-          width={540}
-          height={960}
-          sizes="(min-width: 1024px) 13rem, (min-width: 640px) 40vw, 80vw"
-          className="block h-auto w-full rounded-[0.9rem] border border-line"
-        />
+        {/* Light and dark captures; the browser only downloads the one that is displayed. */}
+        <Image src={`/how/${step}.webp`} alt="" width={540} height={960} sizes={sizes} className={`${img} block dark:hidden`} />
+        <Image src={`/how/${step}-dark.webp`} alt="" width={540} height={960} sizes={sizes} className={`${img} hidden dark:block`} />
       </div>
     </div>
   );
