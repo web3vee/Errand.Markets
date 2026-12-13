@@ -9,6 +9,7 @@ import { MarketSwitcher } from './market-switcher';
 import { LanguageSwitcher } from '@/ui/i18n/language-switcher';
 import { SignedInSync } from './signed-in-sync';
 import { Dropdown } from '@/ui/primitives/dropdown';
+import { SessionSwap } from './session-swap';
 
 export async function SiteHeader({ locale, market, markets }: { locale: string; market: MarketView; markets: MarketView[] }) {
   const t = await getTranslations();
@@ -18,6 +19,8 @@ export async function SiteHeader({ locale, market, markets }: { locale: string; 
     { href: `${home}#runners`, label: t('nav.runners'), signedOutOnly: false },
     { href: `${home}#business`, label: t('nav.business'), signedOutOnly: false },
   ];
+  const deskLink = 'hidden min-h-11 items-center rounded-md px-3 text-small font-medium text-ink-2 hover:bg-sunken hover:text-ink sm:inline-flex';
+  const menuLink = 'flex min-h-11 items-center rounded-sm px-3 text-body hover:bg-sunken';
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-[color-mix(in_oklab,var(--bg),transparent_8%)] backdrop-blur-sm">
       <SignedInSync />
@@ -38,9 +41,13 @@ export async function SiteHeader({ locale, market, markets }: { locale: string; 
         <div className="flex items-center gap-1">
           <LanguageSwitcher languages={market.uiLanguages} current={locale} label={t('nav.language')} compact />
           <MarketSwitcher locale={locale} current={market} markets={markets} />
-          <Link href={`${home}/sign-in`} className="hidden min-h-11 items-center rounded-md px-3 text-small font-medium text-ink-2 hover:bg-sunken hover:text-ink sm:inline-flex">
-            {t('nav.signIn')}
-          </Link>
+          <SessionSwap
+            signedOut={<Link href={`${home}/sign-in`} className={deskLink}>{t('nav.signIn')}</Link>}
+            signedIn={<>
+              <Link href={`${home}/errands`} className={deskLink} data-testid="home-my-errands">{t('nav.myErrands')}</Link>
+              <Link href={`${home}/account`} className={deskLink} data-testid="home-account">{t('nav.account')}</Link>
+            </>}
+          />
           <Button asChild variant="ink" className="hidden sm:inline-flex">
             <Link href={`${home}/get-started?intent=post`}>{t('hero.ctaPost')}</Link>
           </Button>
@@ -52,7 +59,13 @@ export async function SiteHeader({ locale, market, markets }: { locale: string; 
               {nav.map((n) => (
                 <a key={n.href} href={n.href} className={`flex min-h-11 items-center rounded-sm px-3 text-body hover:bg-sunken${n.signedOutOnly ? ' hide-when-signed-in' : ''}`}>{n.label}</a>
               ))}
-              <Link href={`${home}/sign-in`} className="flex min-h-11 items-center rounded-sm px-3 text-body hover:bg-sunken">{t('nav.signIn')}</Link>
+              <SessionSwap
+                signedOut={<Link href={`${home}/sign-in`} className={menuLink}>{t('nav.signIn')}</Link>}
+                signedIn={<>
+                  <Link href={`${home}/errands`} className={menuLink}>{t('nav.myErrands')}</Link>
+                  <Link href={`${home}/account`} className={menuLink}>{t('nav.account')}</Link>
+                </>}
+              />
               <Link href={`${home}/get-started?intent=post`} className="flex min-h-11 items-center rounded-sm px-3 text-body font-medium text-accent-text hover:bg-sunken">
                 {t('hero.ctaPost')}
               </Link>
