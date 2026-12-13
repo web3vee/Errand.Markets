@@ -84,6 +84,11 @@ const MarketConfigShape = z.object({
    * A market spanning several countries (e.g. a shared-currency region) lists them all.
    */
   phoneRegions: z.array(PhoneRegion).min(1),
+  /**
+   * Public emergency numbers (police / ambulance), shown next to the "Get help" button during an
+   * errand, most general first. Short codes only: digits, 2–6 long.
+   */
+  emergencyNumbers: z.array(z.string().regex(/^[0-9]{2,6}$/)).min(1),
   /** BCP 47 locale used for number/date/currency formatting in this market */
   formatLocale: z.string(),
   /** UI languages offered in this market (translation catalogs) */

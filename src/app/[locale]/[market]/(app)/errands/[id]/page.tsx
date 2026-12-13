@@ -21,6 +21,8 @@ import { editPriceAction, publishDraftAction } from './actions';
 import { FulfilmentPanel, ProofSection } from './fulfilment-panel';
 import { PriceForm } from './price-form';
 import { localized } from '@/lib/localized-text';
+import { handoverCodeFor, handoverVerified, myActiveAlert } from '@/modules/safety/service';
+import { SafetyPanel } from './safety-panel';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -74,6 +76,12 @@ export default async function ErrandDetail({ params, searchParams }: {
   const cancelFee = fees.cancellationFeeMinor ? money(market, fees.cancellationFeeMinor) : null;
   const topups = role && e.requiresPurchase ? (await topupsForErrand(db, session.claims, id)).map((x) => ({ id: x.id, status: x.status, amount: money(market, x.amountMinor), note: x.note })) : [];
   const heldPayment = isCustomer && e.status === 'open' ? await holdsPayment(db, id) : false;
+  // Safety (docs/architecture/15): the customer's handover code, whether it was used, the viewer's own alert.
+  const [handover, handoverState, myAlert] = await Promise.all([
+    isCustomer ? handoverCodeFor(db, session.claims, id) : Promise.resolve(null),
+    role ? handoverVerified(db, id) : Promise.resolve(null),
+    role ? myActiveAlert(db, session.claims, id) : Promise.resolve(null),
+  ]);
   const refundRows = isCustomer ? (await paymentsForErrand(db, session.claims, id)).refunds.map((r) => ({ id: r.id, amount: money(market, r.amountMinor), status: r.status })) : [];
 
   return (
@@ -95,13 +103,19 @@ export default async function ErrandDetail({ params, searchParams }: {
         {sp.error ? <Notice tone="danger">{t.has(`post.errors.${sp.error}`) ? t(`post.errors.${sp.error}` as never, { amount: '', labels: '' } as never) : t('common.error')}</Notice> : null}
         {sp.f === 'cancelled' ? <Notice tone="success">{t('fulfil.cancelled')}</Notice> : null}
         {sp.f === 'rated' ? <Notice tone="success">{t('fulfil.rated')}</Notice> : null}
+        {sp.f === 'checked_in' ? <Notice tone="success">{t('safety.checkedIn')}</Notice> : null}
         {sp.ferr ? <Notice tone="danger">{t.has(`fulfil.errors.${sp.ferr}`) ? t(`fulfil.errors.${sp.ferr}` as never) : t('common.error')}</Notice> : null}
       </div>
 
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
           dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
-          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} />
+          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} />
+      ) : null}
+
+      {role ? (
+        <SafetyPanel e={e} role={role} locale={locale} slug={slug} otherName={otherId ? names.get(otherId) ?? '' : ''} emergencyNumbers={market.emergencyNumbers}
+          handover={handover} myAlert={myAlert} />
       ) : null}
 
       <dl className="mt-8 border-b border-line">
@@ -160,7 +174,7 @@ export default async function ErrandDetail({ params, searchParams }: {
         ) : null}
       </dl>
 
-      {role ? <ProofSection role={role} photos={proofPhotos} e={e} market={market} /> : null}
+      {role ? <ProofSection role={role} photos={proofPhotos} e={e} market={market} handoverVerified={e.completedAt && handoverState ? handoverState.verified : null} /> : null}
 
       {isCustomer ? (
         <div className="mt-6">

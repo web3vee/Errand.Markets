@@ -574,6 +574,22 @@
     "support_message": {
       "title": "Support: new message",
       "body": "{sender}: {preview}"
+    },
+    "safety_alert": {
+      "title": "Safety alert",
+      "body": "{kind, select, sos_runner {A Runner asked for help} sos_customer {A customer asked for help} other {A Runner missed a check-in}} on “{title}”. Open it now."
+    },
+    "safety_check_in": {
+      "title": "Are you OK?",
+      "body": "“{title}” is taking a while. Tap to let us know you're fine."
+    },
+    "safety_acknowledged": {
+      "title": "Our safety team is on it",
+      "body": "Someone from our team is handling your request for help on “{title}”."
+    },
+    "safety_resolved": {
+      "title": "Safety alert closed",
+      "body": "Our team has closed your request for help on “{title}”. Contact support if you still need anything."
     }
   },
   "errandStatus": {
@@ -1529,6 +1545,115 @@
         "title": "Contact",
         "body": "Questions about these terms? Contact us through Help in the app."
       }
+    }
+  },
+  "safety": {
+    "title": "Safety",
+    "checkInAsk": "Are you OK?",
+    "checkInLead": "This errand is taking longer than expected. Let us know you're fine. If we don't hear back in 15 minutes, our safety team will call you.",
+    "checkInOk": "I'm OK",
+    "checkedIn": "Thanks. We'll check in again later.",
+    "handoverTitle": "Handover code",
+    "handoverLead": "Read this code to {name} when they hand over. If someone else is receiving, share it with them. Never share it before the handover.",
+    "handoverField": "Handover code (optional)",
+    "handoverFieldHelp": "Ask the person receiving for their 4-digit code. If they can't give it, leave this empty and the customer will see that the handover wasn't confirmed.",
+    "handoverWrong": "That code isn't right. {count, plural, one {# try left.} other {# tries left.}}",
+    "handoverLocked": "Too many wrong codes. Leave the code empty to finish without it.",
+    "handoverVerified": "Handover confirmed with the customer's code.",
+    "handoverNotVerified": "The handover wasn't confirmed with a code.",
+    "alertOpen": "We've alerted our safety team. They'll contact you shortly.",
+    "alertAcknowledged": "Our safety team is on it.",
+    "alertCall": "If you're in danger, call the emergency services now:",
+    "emergencyLine": "In an emergency, call",
+    "sosOpen": "Get help",
+    "sosLead": "Our safety team will be alerted straight away and will contact you. We'll share where you are if your phone allows it. The other person on this errand won't be told.",
+    "sosNote": "What's happening? (optional)",
+    "sosConfirm": "Alert the safety team now",
+    "sosSending": "Alerting…",
+    "shareTitle": "Share your live location",
+    "shareLead": "{name} sees roughly where you are while you're on this errand, and our safety team can find you if something goes wrong. Sharing stops when you mark the errand done.",
+    "sharing": "Sharing your location…",
+    "sharingSince": "Sharing your location · last sent {time}",
+    "shareDenied": "Location is blocked for this site. Allow it in your browser settings to share.",
+    "shareUnsupported": "This browser can't share your location.",
+    "shareError": "Couldn't get your location. Check that location is on, then try again.",
+    "shareEnded": "This errand is no longer in progress, so sharing has stopped.",
+    "shareStart": "Start sharing",
+    "shareStop": "Stop sharing",
+    "shareKeepOpen": "Keep this page open while you travel: your phone stops sharing when the app is closed.",
+    "liveTitle": "Where {name} is",
+    "liveLoading": "Checking…",
+    "liveNone": "{name} isn't sharing their location right now.",
+    "liveEta": "About {distance} from the drop-off · roughly {minutes, plural, one {# min} other {# min}}",
+    "liveStale": "Last updated {time}. This may be out of date.",
+    "liveUpdated": "Updated {time}",
+    "liveMap": "Open in maps",
+    "contactSms": "Errand.markets: {runner} pressed the emergency button during an errand and listed you as their emergency contact. Our safety team has been alerted and is contacting them.",
+    "contactSmsWithPlace": "Errand.markets: {runner} pressed the emergency button during an errand and listed you as their emergency contact. Our safety team has been alerted. Last known location: {link}",
+    "errors": {
+      "not_found": "This errand isn't available.",
+      "wrong_status": "Help on an errand is available once it's paid for. For anything else, contact support."
+    }
+  },
+  "adminSafety": {
+    "nav": "Safety",
+    "title": "Safety alerts",
+    "lead": "People who pressed “Get help”, and Runners who didn't answer a check-in. Call first, then record what happened.",
+    "status": "Show",
+    "filters": {
+      "active": "Needs handling",
+      "resolved": "Resolved",
+      "all": "All"
+    },
+    "empty": "No safety alerts.",
+    "raisedBy": "{role}: {name}",
+    "raisedByRole": "By the {role}",
+    "roles": {
+      "customer": "customer",
+      "runner": "Runner"
+    },
+    "system": "Missed check-in (automatic)",
+    "kinds": {
+      "sos": "Help requested",
+      "missed_check_in": "Missed check-in"
+    },
+    "statuses": {
+      "open": "New",
+      "acknowledged": "Being handled",
+      "resolved": "Resolved"
+    },
+    "back": "Back to safety alerts",
+    "guidance": "Call the person first. If anyone may be in danger, call the emergency services ({numbers}) and stay on the line with them.",
+    "raised": "Raised",
+    "where": "Where",
+    "openMap": "Open the location in maps",
+    "noPlace": "No location shared",
+    "customer": "Customer",
+    "runner": "Runner",
+    "noPhone": "no phone number",
+    "emergencyContact": "Runner's emergency contact",
+    "noEmergencyContact": "None given",
+    "contactNotified": "Sent an SMS {when}",
+    "handover": "Handover code",
+    "handoverVerified": "Confirmed {when}",
+    "handoverNotVerified": "Not confirmed ({attempts, plural, one {# wrong try} other {# wrong tries}})",
+    "acknowledge": "I'm handling this",
+    "acknowledgeHelp": "Lets the person who asked know someone is on it.",
+    "acknowledgeHelpSystem": "Marks that someone is handling this.",
+    "acknowledgedAt": "Being handled since {when}",
+    "acknowledgedDone": "Marked as being handled.",
+    "note": "What happened (required to resolve)",
+    "resolve": "Resolve",
+    "resolvedDone": "Alert resolved.",
+    "resolvedAt": "Resolved {when}",
+    "trail": "Runner's recent locations",
+    "noTrail": "The Runner hasn't shared a location on this errand.",
+    "errors": {
+      "already_resolved": "This alert was already resolved.",
+      "already_acknowledged": "Someone is already handling this alert.",
+      "out_of_scope": "This alert is outside your markets.",
+      "note_required": "Write what happened before resolving.",
+      "not_found": "Alert not found."
     }
   }
 }

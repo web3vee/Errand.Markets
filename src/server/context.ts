@@ -119,6 +119,18 @@ export async function requireAdmin(perm: AdminPermission) {
   return { session, account, scope };
 }
 
+/** Admin pages open to several permissions (e.g. safety: ops or support). Scope is the union of them. */
+export async function requireAdminAnyOf(perms: AdminPermission[]) {
+  const session = await getSession();
+  if (!session) notFound();
+  const account = await currentAccount();
+  if (!account) notFound();
+  const scopes = perms.map((p) => adminScope(account.roles, account.adminGrants, p));
+  const scope: 'all' | string[] = scopes.includes('all') ? 'all' : [...new Set(scopes.flatMap((s) => (s === 'all' ? [] : s)))];
+  if (scope !== 'all' && scope.length === 0) notFound();
+  return { session, account, scope };
+}
+
 /** The admin area itself: any admin permission. Each page then checks its own permission with requireAdmin. */
 export async function requireAnyAdmin() {
   const session = await getSession();

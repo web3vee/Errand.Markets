@@ -13,6 +13,8 @@ import { defaultDb, requireAccount, requireVerifiedPhone } from '@/server/contex
 import { sendRefunds, startCheckout, startTopupCheckout } from '@/server/payments';
 import { payRunnerIfAutomated } from '@/server/payouts';
 import { onDispute, onFulfilment, onRated, onTopup } from '@/server/workflows';
+import { HANDOVER_MAX_ATTEMPTS } from '@/modules/safety/domain/safety';
+import { handoverVerified, SafetyError, verifyHandover } from '@/modules/safety/service';
 
 /**
  * Fulfilment steps on the errand page. Each one re-checks the actor and status inside the service
@@ -70,6 +72,21 @@ export async function completeAction(locale: string, slug: string, id: string, _
   const spentRaw = String(form.get('spent') ?? '').trim();
   const spent = spentRaw ? parseAmountToMinor(spentRaw, market.currency.minorUnit, market.formatLocale) : null;
   if (spentRaw && spent === null) return { error: t('post.errors.amount') };
+  // Handover code (docs/architecture/15): optional; a wrong one stops here so the Runner can ask again.
+  const code = String(form.get('handover') ?? '').trim();
+  if (code) {
+    try {
+      const r = await verifyHandover(defaultDb(), account.id, id, code);
+      if (r === 'wrong') {
+        const left = HANDOVER_MAX_ATTEMPTS - ((await handoverVerified(defaultDb(), id))?.attempts ?? HANDOVER_MAX_ATTEMPTS);
+        return { error: left > 0 ? t('safety.handoverWrong', { count: left }) : t('safety.handoverLocked') };
+      }
+      if (r === 'locked') return { error: t('safety.handoverLocked') };
+    } catch (e) {
+      if (!(e instanceof SafetyError)) throw e;
+      return { error: t('common.error') };
+    }
+  }
   try {
     const f = await completeErrand(defaultDb(), account.id, id, { proofMediaIds: ids('proof'), receiptMediaIds: ids('receipt'), itemActualMinor: spent });
     await onFulfilment('completed', f, await names(f));
