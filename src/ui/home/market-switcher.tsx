@@ -3,12 +3,13 @@ import { getTranslations } from 'next-intl/server';
 import { IconCheck, IconChevron } from '@/ui/icons';
 import type { MarketView } from '@/modules/markets/view';
 import { localized } from '@/lib/localized-text';
+import { Dropdown } from '@/ui/primitives/dropdown';
 
-/** Native <details> disclosure: keyboard-accessible, zero JavaScript. */
+/** <details> disclosure: keyboard-accessible, works without JavaScript; closes on outside tap. */
 export async function MarketSwitcher({ locale, current, markets }: { locale: string; current: MarketView; markets: MarketView[] }) {
   const t = await getTranslations();
   return (
-    <details className="group relative">
+    <Dropdown className="group relative">
       <summary
         className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-small font-medium text-ink-2 hover:bg-sunken hover:text-ink"
         aria-label={t('market.switch')}
@@ -40,6 +41,6 @@ export async function MarketSwitcher({ locale, current, markets }: { locale: str
           })}
         </ul>
       </div>
-    </details>
+    </Dropdown>
   );
 }
