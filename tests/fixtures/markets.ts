@@ -22,6 +22,7 @@ export const TEST_MARKETS: MarketConfig[] = [
     currency: { code: 'XOF', minorUnit: 0, displaySymbol: null },
     timezone: 'Africa/Dakar',
     phoneRegions: ['SN', 'CI'],
+    emergencyNumbers: ['17', '112'],
     formatLocale: 'fr-SN',
     uiLanguages: ['fr', 'en'],
     dataRegion: 'eu-west-2',

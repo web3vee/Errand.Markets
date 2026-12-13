@@ -19,6 +19,13 @@
 | # | Question | Recommended default | Blocks |
 |---|---|---|---|
 | Q23 | **Business contact email** shown on the homepage. | Please provide the address. | Homepage |
+| Q24 | **Live location rate** (safety, 15). How often a Runner's position is sent while in progress. | Every 30 s; at most one point kept per 20 s. | Built with default |
+| Q25 | **Location retention.** How long Runner location points are kept. | 30 days (alerts keep their own snapshot). Confirm with counsel (NDPR / VC). | Built with default |
+| Q26 | **Check-in timing.** When a Runner is asked "Are you OK?". | Start + 90 min (or deadline + 30 min); then every 60 min. | Built with default |
+| Q27 | **Check-in answer window** before staff are alerted. | 15 min. | Built with default |
+| Q28 | **ETA speeds** used for "about N min away". | Walk 4.5 / bicycle 12 / motorbike 22 / car 18 km/h × 1.3. | Built with default |
+| Q29 | **Handover code required?** | Optional; finishing without it shows "not verified". Locks after 5 wrong tries. | Built with default |
+| Q30 | **Who answers safety alerts** out of hours, and **emergency numbers** (NG 112; VC 911/999). | An on-call rota per market; confirm the numbers locally. | Launch |
 
 ## Blocking Stage 3 (auth)
 
