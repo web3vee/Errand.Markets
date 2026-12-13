@@ -108,7 +108,7 @@ describe.each(['NG', 'VC'] as const)('fulfilment — %s', (code) => {
     expect(c!.status).toBe('confirmed');
     expect(c!.confirmedAt).toBeTruthy();
     expect(c!.autoReleaseAt).toBeNull();
-    const evs = (await db().select({ ev: errandEvents.event }).from(errandEvents).where(eq(errandEvents.errandId, errandId))).map((x) => x.ev);
+    const evs = (await db().select({ ev: errandEvents.event }).from(errandEvents).where(eq(errandEvents.errandId, errandId)).orderBy(errandEvents.id)).map((x) => x.ev);
     expect(evs).toEqual(['created', 'published', 'runner_accepted', 'payment_confirmed', 'started', 'completed', 'confirmed']);
   });
 });
