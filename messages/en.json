@@ -590,6 +590,14 @@
     "safety_resolved": {
       "title": "Safety alert closed",
       "body": "Our team has closed your request for help on “{title}”. Contact support if you still need anything."
+    },
+    "rehire_offer": {
+      "title": "A customer asked for you",
+      "body": "“{title}” · {price}. You have {minutes} min before it opens to everyone."
+    },
+    "rehire_opened": {
+      "title": "Your errand is open to all Runners",
+      "body": "Your Runner couldn’t take “{title}”, so all Runners can see it now."
     }
   },
   "errandStatus": {
@@ -680,14 +688,18 @@
       "phone": "Enter a valid phone number or leave it empty.",
       "amount": "Enter a valid amount.",
       "upload": "That photo couldn't be uploaded. Use a JPG, PNG or WebP under 8 MB.",
-      "contact_details": "Please take out {kinds}: Runners see the title, details and items before they're hired. Put the contact number on the stop instead. It's shared with your Runner once the errand is paid for."
+      "contact_details": "Please take out {kinds}: Runners see the title, details and items before they're hired. Put the contact number on the stop instead. It's shared with your Runner once the errand is paid for.",
+      "saved_runner_unavailable": "That Runner can’t take errands right now. Choose someone else, or offer it to all Runners."
     },
     "heldForReview": "Thanks — your errand is being reviewed before it goes live. We'll notify you.",
     "posted": "Your errand is live. We'll tell you when a Runner accepts.",
     "pickupKindPickup": "Pick something up",
     "pickupKindPurchase": "Buy the items here",
     "pickupKindCollect": "Collect documents",
-    "pickupToggle": "The Runner needs to go somewhere first"
+    "pickupToggle": "The Runner needs to go somewhere first",
+    "offerFirstTo": "Offer it first to",
+    "offerFirstToHint": "One of your Runners gets {minutes} minutes to accept before it opens to all Runners.",
+    "offerFirstToNobody": "All Runners straight away"
   },
   "errands": {
     "title": "My errands",
@@ -747,7 +759,10 @@
       "topup_declined": "Top-up declined",
       "topup_paid": "Top-up paid",
       "chargeback_opened": "Card payment disputed with the bank",
-      "chargeback_lost": "Chargeback lost — customer refunded by their bank"
+      "chargeback_lost": "Chargeback lost — customer refunded by their bank",
+      "offer_passed": "Your Runner couldn’t take it: open to all",
+      "offer_opened": "Opened to all Runners",
+      "offer_lapsed": "Open to all Runners"
     },
     "contact": "Contact"
   },
@@ -785,7 +800,8 @@
       "too_many_active": "You already have {max} active errands. Finish one first.",
       "under_review": "This errand is under review.",
       "price_changed": "The customer just changed the price to {amount}. Check and accept again.",
-      "not_found": "Errand not found."
+      "not_found": "Errand not found.",
+      "reserved": "The customer offered this errand to another Runner first. It opens to everyone in a few minutes."
     },
     "jobsTitle": "My jobs",
     "jobsEmpty": "You haven't accepted any errands yet.",
@@ -1716,5 +1732,39 @@
       "points": "{change} pts vs the previous {days} days",
       "minutes": "{change} min vs the previous {days} days"
     }
+  },
+  "rehire": {
+    "heldTitle": "Offered to {name} first",
+    "heldBody": "They have until {time} to accept. Then it opens to all Runners.",
+    "openNow": "Open to everyone now",
+    "saveTitle": "Happy with {name}?",
+    "saveBody": "Save {name} to your Runners. Next time you can offer them your errand first, before anyone else.",
+    "save": "Save {name}",
+    "savedTitle": "{name} is in your Runners",
+    "savedBody": "Offer them your next errand first. They don’t see your list.",
+    "postFor": "Post an errand for {name}",
+    "yourRunners": "Your Runners",
+    "saved": "Saved to your Runners.",
+    "opened": "It’s open to all Runners now.",
+    "errors": {
+      "rehire_not_allowed": "You can save a Runner once they’ve finished an errand for you.",
+      "rehire_too_many": "You’ve saved the most Runners you can. Remove one first.",
+      "rehire_not_found": "That errand wasn’t found.",
+      "rehire_not_held": "It’s already open to everyone."
+    },
+    "askedForYou": "Asked for you",
+    "passed": "Passed. Other Runners can take it now.",
+    "offeredTitle": "A customer you’ve done an errand for asked for you first",
+    "offeredBody": "Only you can see it for {minutes} more min. Then it opens to everyone.",
+    "pass": "I can’t take it",
+    "listTitle": "Your Runners",
+    "listLead": "Runners you saved after an errand. Offer one of them your next errand first: they get {minutes} minutes before it opens to everyone. They aren’t told you saved them.",
+    "listEmpty": "No saved Runners yet. After an errand is done, you can save the Runner from its page.",
+    "removed": "Removed from your Runners.",
+    "together": "{count, plural, one {# errand together} other {# errands together}}",
+    "unavailable": "Not taking errands right now.",
+    "postForShort": "Post an errand for them",
+    "remove": "Remove",
+    "removeName": "Remove {name}"
   }
 }

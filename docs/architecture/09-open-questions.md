@@ -29,6 +29,9 @@
 | Q31 | **Health dashboard access** (16). Who sees `/admin/health`, including its money totals. | Ops and finance, per market. Aggregates only; no person is named. | Built with default |
 | Q32 | **"Needs Runners" threshold** for an area. | Fill rate under 60% on at least 5 errands in the period. | Built with default |
 | Q33 | **Health alerts.** Should a falling fill rate or a run of expiries notify ops, not just show on the page? | Not yet: look at the numbers for a few weeks first, then pick thresholds. | Open |
+| Q34 | **Rehire head start** (17). How long a saved Runner has before an errand opens to everyone. | 10 minutes. Lapse notifications go out with the 5-minute sweep, but the errand is visible to all as soon as the time is up. | Built with default |
+| Q35 | **Who can be saved.** Any Runner, or only one who finished an errand for you? | Only a Runner whose errand with you was confirmed. Up to 50 per customer. The Runner is never told. | Built with default |
+| Q36 | **Customer name on a rehire offer.** Runners don't see who posted before accepting (Q10). Should a saved Runner see the name? | No: "a customer you've done an errand for". Revisit if Runners ask. | Built with default |
 
 ## Blocking Stage 3 (auth)
 

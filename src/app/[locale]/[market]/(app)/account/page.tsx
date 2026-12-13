@@ -82,7 +82,10 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
       </section>
       <section className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
         <p className="text-body">{t('account.postSoon')}</p>
-        <Button asChild><Link href={`/${locale}/${slug}/errands/new`}>{t('account.postCta')}</Link></Button>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild variant="secondary"><Link href={`/${locale}/${slug}/account/runners`}>{t('rehire.listTitle')}</Link></Button>
+          <Button asChild><Link href={`/${locale}/${slug}/errands/new`}>{t('account.postCta')}</Link></Button>
+        </div>
       </section>
       <section aria-labelledby="data-h" className="mt-12 border-t border-line pt-6">
         <h2 id="data-h" className="text-h3">{t('account.dataTitle')}</h2>

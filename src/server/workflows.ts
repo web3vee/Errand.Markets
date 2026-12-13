@@ -6,6 +6,7 @@ import { autoReleaseDue, confirmRemindersDue, releaseUnpaidAcceptances } from '@
 import { refundHeldOnExpiry } from '@/modules/payments/service';
 import { notify, type NotificationType } from '@/modules/notifications/service';
 import { supportStaffFor } from '@/modules/messaging/support';
+import { REHIRE_FIRST_MINUTES, reservationActive } from '@/modules/rehire/domain/rehire';
 import { defaultDb, getMarketById } from './context';
 import { deliverNotification } from './deliver-notification';
 import { enqueue, registerInline } from './jobs';
@@ -31,10 +32,24 @@ export async function fanOutPublished(errandId: string) {
   const db = defaultDb();
   const [e] = await db.select().from(errands).where(eq(errands.id, errandId));
   if (!e || e.status !== 'open') return;
-  const areas = [...new Set((await stopAreas(db, errandId)).map((a) => a.areaId))];
-  const runners = await runnersForAreas(db, e.marketId, areas, e.customerId);
   const pf = await priceFields(e.marketId, e.priceMinor);
-  await send(runners, e.marketId, 'errand_nearby', { title: e.title, errandId, ...pf, url: path(pf.marketSlug, `/runner/errands/${errandId}`) });
+  const payload = { title: e.title, errandId, ...pf, url: path(pf.marketSlug, `/runner/errands/${errandId}`) };
+  // Rehire (17): offered to a saved Runner first: only they hear about it until the hold ends (onOfferEnded).
+  if (e.reservedFor && reservationActive(e, new Date())) {
+    // No customer name: Runners never see who posted before accepting (Q10), saved or not.
+    await send([e.reservedFor], e.marketId, 'rehire_offer', { ...payload, minutes: REHIRE_FIRST_MINUTES });
+    return;
+  }
+  const areas = [...new Set((await stopAreas(db, errandId)).map((a) => a.areaId))];
+  const runners = (await runnersForAreas(db, e.marketId, areas, e.customerId)).filter((id) => id !== e.reservedFor);
+  await send(runners, e.marketId, 'errand_nearby', payload);
+}
+
+/** Rehire (17): the saved Runner's head start ended without them taking it. Tell the customer (unless they chose it), then everyone else. */
+export async function onOfferEnded(h: { errandId: string; marketId: string; customerId: string; title: string }, why: 'passed' | 'lapsed' | 'opened') {
+  const m = await getMarketById(h.marketId);
+  if (why !== 'opened') await send([h.customerId], h.marketId, 'rehire_opened', { title: h.title, errandId: h.errandId, url: path(m?.slug, `/errands/${h.errandId}`) });
+  await fanOutPublished(h.errandId);
 }
 
 export async function onAccepted(r: Awaited<ReturnType<typeof acceptErrand>>, runnerName: string) {
@@ -158,13 +173,17 @@ export async function sweep(now = new Date()) {
   const checkIns = await checkInsDue(db, now);
   await onCheckIns(checkIns);
   const locationsPurged = await purgeOldLocations(db, now);
+  // Rehire (17): saved Runners' head starts that ran out: tell the customer and the other Runners.
+  const { lapsedOffers } = await import('@/modules/rehire/service');
+  const lapsed = await lapsedOffers(db, now);
+  for (const h of lapsed) await onOfferEnded(h, 'lapsed');
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
   const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
   const { eraseDeletedIdentities } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));

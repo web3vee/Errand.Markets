@@ -48,6 +48,9 @@ export const NOTIFICATION_TYPES = {
   safety_check_in: { push: true, sms: true },
   safety_acknowledged: { push: true, sms: true },
   safety_resolved: { push: true, sms: false },
+  // Rehire (docs/architecture/17): a saved Runner's head start is short, so it goes by SMS too.
+  rehire_offer: { push: true, sms: true },
+  rehire_opened: { push: true, sms: false },
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

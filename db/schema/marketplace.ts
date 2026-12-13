@@ -66,6 +66,14 @@ export const errands = pgTable(
     checkInDueAt: timestamp('check_in_due_at', { withTimezone: true }),
     /** Safety: when that question went out (cleared when they answer). Unanswered → an alert for staff. */
     checkInPromptedAt: timestamp('check_in_prompted_at', { withTimezone: true }),
+    /**
+     * Rehire (docs/architecture/17): offered first to this saved Runner. While `reserved_until` is in the
+     * future and `reservation_ended_at` is null, only they see and can accept it; then it opens to everyone.
+     */
+    reservedFor: uuid('reserved_for').references(() => users.id),
+    reservedUntil: timestamp('reserved_until', { withTimezone: true }),
+    /** When the hold ended: accepted, passed, opened early by the customer, or lapsed (sweep). */
+    reservationEndedAt: timestamp('reservation_ended_at', { withTimezone: true }),
     priority: text('priority').notNull().default('standard'), // Phase 2: priority fulfilment
     businessAccountId: uuid('business_account_id'), // Phase 2: corporate accounts
     createdAt,
@@ -76,6 +84,7 @@ export const errands = pgTable(
     index('errands_customer').on(t.customerId, t.createdAt),
     index('errands_runner').on(t.runnerId, t.status),
     index('errands_expiry').on(t.status, t.expiresAt),
+    index('errands_reserved_for').on(t.reservedFor).where(sql`reserved_for is not null`),
   ],
 );
 
