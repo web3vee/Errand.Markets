@@ -19,6 +19,7 @@
 | 13 | [Payments](./13-payments.md) | As built in Stage 6: checkout, ledger, escrow, refunds, cancellations, Runner payouts (NG transfers, VC four-eyes bank batches), funding timeout, paid back-outs, item top-ups, chargebacks, reconciliation |
 | 14 | [Privacy & account data](./14-privacy-and-account-data.md) | Terms and Privacy pages (draft for legal review), "Download my data", self-service account deletion: blockers, what's cleared vs kept, identity erasure |
 | 15 | [Safety](./15-safety.md) | Live location while in progress, "Get help" alerts to staff (and the Runner's emergency contact), Runner check-ins, handover codes, the `/admin/safety` queue |
+| 16 | [Marketplace health](./16-marketplace-health.md) | The `/admin/health` dashboard: fill rate, time to first accept, expiries with no Runner, outcomes after payment, Runners per area, money in and out per market |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

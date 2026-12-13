@@ -18,6 +18,8 @@ export { defaultDb } from '../../db/client';
 
 export const getMarket = cache(async (slug: string) => marketSource().bySlug(slug));
 export const getMarketById = cache(async (id: string) => (await marketSource().list()).find((m) => m.id === id) ?? null);
+/** Every configured market that exists in the database (has an id). */
+export const listMarkets = cache(async () => (await marketSource().list()).filter((m): m is MarketRecord & { id: string } => m.id !== null));
 
 export async function requireMarket(slug: string): Promise<MarketRecord & { id: string }> {
   const m = await getMarket(slug);

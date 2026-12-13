@@ -143,3 +143,11 @@
 
 /* Marketing-only links hidden once signed in (see lib/signed-in-hint.ts). */
 html[data-signed-in] .hide-when-signed-in { display: none !important; }
+
+/*
+ * Chart series (admin health dashboard, docs/architecture/16). Emphasis form: the series that matters
+ * in the accent green, its context in a de-emphasis grey. Validated with the dataviz palette checks
+ * against each mode's surface; dark uses its own green (the UI accent is too light for a mark there).
+ */
+:root { --chart-emphasis: #0F6B45; --chart-context: #8C8B83; }
+@media (prefers-color-scheme: dark) { :root { --chart-emphasis: #3FB27E; --chart-context: #6A6964; } }

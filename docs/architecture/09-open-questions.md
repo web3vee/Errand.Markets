@@ -26,6 +26,9 @@
 | Q28 | **ETA speeds** used for "about N min away". | Walk 4.5 / bicycle 12 / motorbike 22 / car 18 km/h × 1.3. | Built with default |
 | Q29 | **Handover code required?** | Optional; finishing without it shows "not verified". Locks after 5 wrong tries. | Built with default |
 | Q30 | **Who answers safety alerts** out of hours, and **emergency numbers** (NG 112; VC 911/999). | An on-call rota per market; confirm the numbers locally. | Launch |
+| Q31 | **Health dashboard access** (16). Who sees `/admin/health`, including its money totals. | Ops and finance, per market. Aggregates only; no person is named. | Built with default |
+| Q32 | **"Needs Runners" threshold** for an area. | Fill rate under 60% on at least 5 errands in the period. | Built with default |
+| Q33 | **Health alerts.** Should a falling fill rate or a run of expiries notify ops, not just show on the page? | Not yet: look at the numbers for a few weeks first, then pick thresholds. | Open |
 
 ## Blocking Stage 3 (auth)
 
