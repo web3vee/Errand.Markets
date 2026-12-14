@@ -17,11 +17,16 @@ const shot = async (page: Page, name: string) => {
       if (el.children.length === 0 && /^Sandbox\b/.test(el.textContent?.trim() ?? '')) (el as HTMLElement).style.display = 'none';
     });
   });
-  const png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
-  // A phone-shaped (9:16) crop from the top, small enough for the home page.
-  const { width = 0 } = await sharp(png).metadata();
-  await sharp(png).extract({ left: 0, top: 0, width, height: Math.round((width * 16) / 9) })
-    .resize({ width: 540 }).webp({ quality: 82 }).toFile(`${OUT}/${name}.webp`);
+  // Light and dark versions of the same moment (the app follows the device's colour scheme).
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
+    // A phone-shaped (9:16) crop from the top, small enough for the home page.
+    const { width = 0 } = await sharp(png).metadata();
+    await sharp(png).extract({ left: 0, top: 0, width, height: Math.round((width * 16) / 9) })
+      .resize({ width: 540 }).webp({ quality: 82 }).toFile(`${OUT}/${name}${scheme === 'dark' ? '-dark' : ''}.webp`);
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
 };
 /** Scroll so `el` sits `gap` px below the top of the screen. */
 const scrollTo = async (page: Page, selector: string, gap = 24) => {
