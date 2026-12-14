@@ -7,7 +7,8 @@ import { MessagingError, startQuestionThread } from '@/modules/messaging/service
 import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireVerifiedPhone } from '@/server/context';
 import { money } from '@/server/format';
-import { onAccepted } from '@/server/workflows';
+import { onAccepted, onOfferEnded } from '@/server/workflows';
+import { passOnOffer, RehireError } from '@/modules/rehire/service';
 
 export type AcceptState = { error?: string } | null;
 
@@ -43,4 +44,16 @@ export async function askAction(locale: string, marketSlug: string, errandId: st
     throw e;
   }
   redirect(`/${locale}/${marketSlug}/messages/${conversationId}`);
+}
+
+/** Rehire (17): the saved Runner can't take it, so it opens to everyone now. */
+export async function passAction(locale: string, marketSlug: string, errandId: string): Promise<void> {
+  const { account } = await requireVerifiedPhone(locale, marketSlug, `/${locale}/${marketSlug}/runner/errands/${errandId}`);
+  try {
+    const h = await passOnOffer(defaultDb(), account.id, errandId);
+    await onOfferEnded(h, 'passed');
+  } catch (e) {
+    if (!(e instanceof RehireError)) throw e; // already ended: nothing to pass on
+  }
+  redirect(`/${locale}/${marketSlug}/runner/errands?passed=1`);
 }

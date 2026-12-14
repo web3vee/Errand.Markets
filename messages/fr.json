@@ -590,6 +590,14 @@
     "safety_resolved": {
       "title": "Alerte de sécurité close",
       "body": "Notre équipe a clos votre demande d’aide sur « {title} ». Contactez l’assistance si besoin."
+    },
+    "rehire_offer": {
+      "title": "Un client vous demande",
+      "body": "« {title} » · {price}. Vous avez {minutes} min avant qu’elle soit ouverte à tous."
+    },
+    "rehire_opened": {
+      "title": "Votre course est ouverte à tous les Runners",
+      "body": "Votre Runner n’a pas pu prendre « {title} », tous les Runners peuvent donc la voir."
     }
   },
   "errandStatus": {
@@ -680,14 +688,18 @@
       "phone": "Saisissez un numéro de téléphone valide ou laissez le champ vide.",
       "amount": "Saisissez un montant valide.",
       "upload": "Cette photo n’a pas pu être envoyée. Utilisez un JPG, PNG ou WebP de moins de 8 Mo.",
-      "contact_details": "Merci de retirer {kinds} : les Runners voient le titre, les détails et les articles avant d’être choisis. Indiquez plutôt le numéro du contact sur l’arrêt. Il est communiqué à votre Runner une fois la mission payée."
+      "contact_details": "Merci de retirer {kinds} : les Runners voient le titre, les détails et les articles avant d’être choisis. Indiquez plutôt le numéro du contact sur l’arrêt. Il est communiqué à votre Runner une fois la mission payée.",
+      "saved_runner_unavailable": "Ce Runner ne peut pas prendre de courses pour le moment. Choisissez quelqu’un d’autre ou proposez-la à tous les Runners."
     },
     "heldForReview": "Merci — votre mission est en cours d’examen avant sa mise en ligne. Nous vous préviendrons.",
     "posted": "Votre mission est en ligne. Nous vous préviendrons quand un Runner l’acceptera.",
     "pickupKindPickup": "Récupérer quelque chose",
     "pickupKindPurchase": "Acheter les articles ici",
     "pickupKindCollect": "Retirer des documents",
-    "pickupToggle": "Le Runner doit d’abord aller quelque part"
+    "pickupToggle": "Le Runner doit d’abord aller quelque part",
+    "offerFirstTo": "La proposer d’abord à",
+    "offerFirstToHint": "Un de vos Runners a {minutes} minutes pour accepter avant qu’elle soit ouverte à tous les Runners.",
+    "offerFirstToNobody": "Tous les Runners tout de suite"
   },
   "errands": {
     "title": "Mes missions",
@@ -747,7 +759,10 @@
       "topup_declined": "Complément refusé",
       "topup_paid": "Complément payé",
       "chargeback_opened": "Paiement par carte contesté auprès de la banque",
-      "chargeback_lost": "Contestation perdue — client remboursé par sa banque"
+      "chargeback_lost": "Contestation perdue — client remboursé par sa banque",
+      "offer_passed": "Votre Runner n’a pas pu la prendre : ouverte à tous",
+      "offer_opened": "Ouverte à tous les Runners",
+      "offer_lapsed": "Ouverte à tous les Runners"
     },
     "contact": "Contact"
   },
@@ -785,7 +800,8 @@
       "too_many_active": "Vous avez déjà {max} missions en cours. Terminez-en une d’abord.",
       "under_review": "Cette mission est en cours d’examen.",
       "price_changed": "Le client vient de modifier le prix : {amount}. Vérifiez et acceptez à nouveau.",
-      "not_found": "Mission introuvable."
+      "not_found": "Mission introuvable.",
+      "reserved": "Le client a d’abord proposé cette course à un autre Runner. Elle sera ouverte à tous dans quelques minutes."
     },
     "jobsTitle": "Mes travaux",
     "jobsEmpty": "Vous n’avez encore accepté aucune mission.",
@@ -1716,5 +1732,39 @@
       "points": "{change} pts par rapport aux {days} jours précédents",
       "minutes": "{change} min par rapport aux {days} jours précédents"
     }
+  },
+  "rehire": {
+    "heldTitle": "Proposée d’abord à {name}",
+    "heldBody": "La personne a jusqu’à {time} pour accepter. Ensuite, la course sera ouverte à tous les Runners.",
+    "openNow": "Ouvrir à tous maintenant",
+    "saveTitle": "Satisfait de {name} ?",
+    "saveBody": "Ajoutez {name} à vos Runners. La prochaine fois, vous pourrez lui proposer votre course en premier.",
+    "save": "Ajouter {name}",
+    "savedTitle": "{name} fait partie de vos Runners",
+    "savedBody": "Proposez-lui votre prochaine course en premier. Votre liste reste privée.",
+    "postFor": "Publier une course pour {name}",
+    "yourRunners": "Vos Runners",
+    "saved": "Ajouté à vos Runners.",
+    "opened": "Elle est maintenant ouverte à tous les Runners.",
+    "errors": {
+      "rehire_not_allowed": "Vous pourrez ajouter un Runner une fois qu’il aura terminé une course pour vous.",
+      "rehire_too_many": "Vous avez atteint le nombre maximum de Runners. Retirez-en un d’abord.",
+      "rehire_not_found": "Course introuvable.",
+      "rehire_not_held": "Elle est déjà ouverte à tous."
+    },
+    "askedForYou": "Demandé pour vous",
+    "passed": "C’est noté. Les autres Runners peuvent la prendre.",
+    "offeredTitle": "Un client pour qui vous avez déjà fait une course vous la propose en premier",
+    "offeredBody": "Vous seul la voyez encore {minutes} min. Ensuite, elle sera ouverte à tous.",
+    "pass": "Je ne peux pas la prendre",
+    "listTitle": "Vos Runners",
+    "listLead": "Les Runners que vous avez ajoutés après une course. Proposez votre prochaine course à l’un d’eux en premier : la personne a {minutes} minutes avant qu’elle soit ouverte à tous. Elle n’est pas prévenue que vous l’avez ajoutée.",
+    "listEmpty": "Aucun Runner pour le moment. Une fois une course terminée, vous pouvez ajouter le Runner depuis sa page.",
+    "removed": "Retiré de vos Runners.",
+    "together": "{count, plural, one {# course ensemble} other {# courses ensemble}}",
+    "unavailable": "Ne prend pas de courses pour le moment.",
+    "postForShort": "Lui proposer une course",
+    "remove": "Retirer",
+    "removeName": "Retirer {name}"
   }
 }

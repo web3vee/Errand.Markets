@@ -23,6 +23,8 @@ import { PriceForm } from './price-form';
 import { localized } from '@/lib/localized-text';
 import { handoverCodeFor, handoverVerified, myActiveAlert } from '@/modules/safety/service';
 import { CheckInPrompt, SafetyPanel } from './safety-panel';
+import { RehirePanel } from './rehire-panel';
+import { isSaved } from '@/modules/rehire/service';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -48,7 +50,7 @@ export default async function ErrandDetail({ params, searchParams }: {
   const isRunner = e.runnerId === account.id;
   const areas = await stopAreas(db, id);
   const threads = isCustomer || isRunner ? await listErrandConversations(db, session.claims, id) : [];
-  const names = await participantNames(db, [...threads.map((c) => c.runnerId), ...(e.runnerId ? [e.runnerId] : []), e.customerId]);
+  const names = await participantNames(db, [...threads.map((c) => c.runnerId), ...(e.runnerId ? [e.runnerId] : []), ...(e.reservedFor ? [e.reservedFor] : []), e.customerId]);
   const when = (d: Date) => format.dateTime(d, { dateStyle: 'medium', timeStyle: 'short', timeZone: market.timezone });
   const editable = isCustomer && (e.status === 'open' || e.status === 'draft') && e.reviewState !== 'pending_review';
   const myThread = threads.find((c) => (isRunner ? c.runnerId === account.id : c.runnerId === e.runnerId));
@@ -105,13 +107,20 @@ export default async function ErrandDetail({ params, searchParams }: {
         {sp.f === 'cancelled' ? <Notice tone="success">{t('fulfil.cancelled')}</Notice> : null}
         {sp.f === 'rated' ? <Notice tone="success">{t('fulfil.rated')}</Notice> : null}
         {sp.f === 'checked_in' ? <Notice tone="success">{t('safety.checkedIn')}</Notice> : null}
-        {sp.ferr ? <Notice tone="danger">{t.has(`fulfil.errors.${sp.ferr}`) ? t(`fulfil.errors.${sp.ferr}` as never) : t('common.error')}</Notice> : null}
+        {sp.f === 'runner_saved' ? <Notice tone="success">{t('rehire.saved')}</Notice> : null}
+        {sp.f === 'opened' ? <Notice tone="success">{t('rehire.opened')}</Notice> : null}
+        {sp.ferr ? <Notice tone="danger">{t.has(`fulfil.errors.${sp.ferr}`) ? t(`fulfil.errors.${sp.ferr}` as never) : t.has(`rehire.errors.${sp.ferr}`) ? t(`rehire.errors.${sp.ferr}` as never) : t('common.error')}</Notice> : null}
       </div>
 
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
           dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
           payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} />
+      ) : null}
+
+      {isCustomer ? (
+        <RehirePanel e={e} locale={locale} slug={slug} timeZone={market.timezone} names={names}
+          saved={!!e.runnerId && (e.status === 'confirmed' || e.status === 'paid_out') ? await isSaved(db, session.claims, e.runnerId) : false} />
       ) : null}
 
       {role ? (

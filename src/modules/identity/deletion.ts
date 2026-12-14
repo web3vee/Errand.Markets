@@ -1,7 +1,7 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { asSystem, type Db, type Tx } from '../../../db/client';
 import {
-  blocks, errandLocations, notificationDeliveries, notifications, payoutAccounts, places, pushSubscriptions, runnerProfiles, runnerServiceAreas, sandboxOutbox,
+  blocks, errandLocations, favouriteRunners, notificationDeliveries, notifications, payoutAccounts, places, pushSubscriptions, runnerProfiles, runnerServiceAreas, sandboxOutbox,
   userRoles, users,
 } from '../../../db/schema';
 import { ACTIVE_RUNNER_STATUSES } from '@/modules/errands/domain/state-machine';
@@ -73,6 +73,8 @@ export async function deleteAccount(db: Db, userId: string, now = new Date()): P
     await tx.delete(runnerServiceAreas).where(eq(runnerServiceAreas.userId, userId));
     // Live locations they shared as a Runner (docs/architecture/15). Safety alerts stay, as evidence.
     await tx.delete(errandLocations).where(eq(errandLocations.runnerId, userId));
+    // Saved Runners (docs/architecture/17): their own list, and their place on other customers' lists.
+    await tx.delete(favouriteRunners).where(or(eq(favouriteRunners.customerId, userId), eq(favouriteRunners.runnerId, userId)));
     // Their addresses: contact details and notes go; the pin is coarsened to about 1 km.
     await tx.update(places).set({
       contactName: null, contactPhoneE164: null, addressText: null, landmark: '',

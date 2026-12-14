@@ -19,6 +19,8 @@ type Props = {
   categories: Category[]; areas: AreaOption[]; currencyCode: string; currencySymbol: string; minPriceLabel: string | null;
   timezoneLabel: string; initialCategory: string | null; formatLocale: string; minorUnit: number;
   fees: SerializedFees; rounding: RoundingMode; displaySymbol: string | null;
+  /** Rehire (17): saved Runners who can be offered this errand first, and how long they get. */
+  savedRunners: { id: string; name: string }[]; initialOfferTo: string | null; offerMinutes: number;
 };
 type Item = { name: string; qty: number; price: string };
 
@@ -74,6 +76,7 @@ export function PostErrandForm(p: Props) {
     price: (form.elements.namedItem('price') as HTMLInputElement).value,
     windowKind,
     windowLocal: windowKind === 'by_time' ? (form.elements.namedItem('windowLocal') as HTMLInputElement).value : null,
+    offerFirstTo: (form.elements.namedItem('offerFirstTo') as HTMLSelectElement | null)?.value || null,
     mediaIds: photos.map((ph) => ph.id),
     publish,
   });
@@ -175,6 +178,15 @@ export function PostErrandForm(p: Props) {
           ) : null}
         </fieldset>
       </div>
+
+      {p.savedRunners.length ? (
+        <Field id="offerFirstTo" label={t('offerFirstTo')} hint={t('offerFirstToHint', { minutes: p.offerMinutes })}>
+          <Select id="offerFirstTo" name="offerFirstTo" defaultValue={p.initialOfferTo ?? ''} className="max-w-[24rem]" aria-describedby="offerFirstTo-hint">
+            <option value="">{t('offerFirstToNobody')}</option>
+            {p.savedRunners.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </Select>
+        </Field>
+      ) : null}
 
       <div>
         <p className="text-small font-medium">{t('photos')}</p>

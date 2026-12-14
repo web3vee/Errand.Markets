@@ -197,6 +197,20 @@
       "when": 1797150515022,
       "tag": "0027_safety_security",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797184283071,
+      "tag": "0028_rehire",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797184287573,
+      "tag": "0029_rehire_security",
+      "breakpoints": true
     }
   ]
 }
