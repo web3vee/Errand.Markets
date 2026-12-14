@@ -31,6 +31,16 @@ export async function startTipCheckout(market: Market, locale: string, customer:
   return checkout(market, locale, customer, (provider) => beginTipFunding(defaultDb(), { customerId: customer.id, errandId, amountMinor, provider }), `Tip ${errandId}`);
 }
 
+/** Business invoicing (22): charge an errand, or a top-up on it, to the business's account. */
+export async function chargeToBusiness(customerId: string, errandId: string) {
+  const { chargeErrandToBusiness } = await import('@/modules/payments/on-account');
+  await afterApply([await chargeErrandToBusiness(defaultDb(), { customerId, errandId })]);
+}
+export async function chargeTopupToBusiness(customerId: string, topupId: string) {
+  const { chargeTopupToBusiness: charge } = await import('@/modules/payments/on-account');
+  await afterApply([await charge(defaultDb(), { customerId, topupId })]);
+}
+
 /** Who pays. Email (Google accounts have one) goes to the provider; Paystack needs one per payment. */
 type Customer = { id: string; phoneE164: string; email?: string | null };
 type Begin = (provider: string) => Promise<{ intent: { id: string; amountMinor: bigint; currency: string; checkoutUrl: string | null }; reuse: boolean }>;

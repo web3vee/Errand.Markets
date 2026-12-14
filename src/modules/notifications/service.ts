@@ -65,6 +65,9 @@ export const NOTIFICATION_TYPES = {
   tip_received: { push: true, sms: false, category: 'money', urgent: false },
   // Notification settings (docs/architecture/21): the daily summary of new errands near a Runner.
   jobs_digest: { push: true, sms: false, category: 'jobs', urgent: false },
+  // Business invoicing (22): sent to the business's admins.
+  business_invoice_issued: { push: true, sms: false, category: 'money', urgent: false },
+  business_invoice_overdue: { push: true, sms: true, category: 'money', urgent: false },
 } as const satisfies Record<string, TypeSpec>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

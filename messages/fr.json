@@ -740,6 +740,14 @@
     "jobs_digest": {
       "title": "Nouvelles courses près de vous",
       "body": "{count, plural, one {# nouvelle course a été publiée} other {# nouvelles courses ont été publiées}} dans vos zones depuis votre dernier résumé."
+    },
+    "business_invoice_issued": {
+      "title": "Facture {number} pour {business}",
+      "body": "{amount} pour le mois dernier, à régler avant le {due}. Payez par virement en indiquant {number}."
+    },
+    "business_invoice_overdue": {
+      "title": "La facture {number} est en retard",
+      "body": "{business} doit {amount}. Rien de plus ne peut être facturé au compte de l’équipe tant qu’elle n’est pas réglée."
     }
   },
   "errandStatus": {
@@ -1202,7 +1210,12 @@
       "tip_invalid": "Saisissez le montant du pourboire.",
       "tip_closed": "Un pourboire peut être ajouté pendant 14 jours après la confirmation de la course.",
       "tip_too_much": "C’est plus que le pourboire maximum pour cette course.",
-      "already_tipped": "Vous avez déjà laissé un pourboire pour cette course."
+      "already_tipped": "Vous avez déjà laissé un pourboire pour cette course.",
+      "account_not_invoice_billed": "Cette équipe n’est pas facturée mensuellement. Payez plutôt par carte.",
+      "account_closed": "Ce compte d’équipe est fermé.",
+      "account_overdue": "L’équipe a une facture en retard : rien de plus ne peut lui être facturé tant qu’elle n’est pas réglée. Vous pouvez payer par carte.",
+      "account_over_credit": "Cela dépasserait la limite de crédit de l’équipe. Payez par carte, ou demandez à un admin de l’équipe de régler la dernière facture.",
+      "account_not_allowed": "Vous ne pouvez pas facturer de courses à cette équipe."
     },
     "panelLabel": "Prochaines étapes",
     "pay": "Payer {amount}",
@@ -1234,7 +1247,10 @@
     "topupDecline": "Refuser",
     "topupDeclineHelp": "Si vous refusez, convenez avec votre Runner par message de ce qu’il faut acheter dans le budget, ou annulez.",
     "topupPaidCustomer": "Vous avez ajouté {amount} pour les articles.",
-    "topupDeclinedCustomer": "Vous avez refusé les {amount} supplémentaires."
+    "topupDeclinedCustomer": "Vous avez refusé les {amount} supplémentaires.",
+    "chargeBusiness": "Facturer {amount} à {business}",
+    "topupChargeBusiness": "Facturer {amount} de plus à {business}",
+    "chargedBusiness": "Facturé sur le compte de {business}. Ce montant figurera sur la prochaine facture mensuelle de l’équipe."
   },
   "adminDisputes": {
     "nav": "Litiges",
@@ -2075,6 +2091,74 @@
       "invalid_quiet": "Choisissez deux heures différentes pour les heures calmes.",
       "invalid_jobs": "Choisissez comment être prévenu des nouvelles courses.",
       "generic": "Une erreur s’est produite. Veuillez réessayer."
+    }
+  },
+  "invoicing": {
+    "title": "Facturation",
+    "cardOnly": "Chaque course est payée par carte quand un Runner l’accepte.",
+    "onAccount": "Les courses peuvent être facturées au compte de l’équipe. Vous recevez une facture par mois, à régler sous {days, plural, one {# jour} other {# jours}} après son émission.",
+    "overdueNotice": "Une facture est en retard. Rien de plus ne peut être facturé à l’équipe tant qu’elle n’est pas réglée ; les membres peuvent toujours payer par carte.",
+    "owed": "Dû à ce jour",
+    "limit": "Limite de crédit",
+    "available": "Encore disponible",
+    "noInvoices": "Pas encore de facture. La première arrivera le 1er du mois prochain.",
+    "dueOn": "À régler avant le {date}",
+    "status": {
+      "open": "Ouverte",
+      "overdue": "En retard",
+      "paid": "Payée"
+    },
+    "invoiceTitle": "Facture",
+    "forPeriod": "Pour les courses de {month}",
+    "amountDue": "Montant",
+    "issued": "Émise le",
+    "due": "À régler avant le",
+    "paidOn": "Payée le",
+    "paidNotice": "Payée, référence {reference}. Merci.",
+    "howToPay": "Payez par virement en indiquant {number} comme référence. Nous la marquons payée à réception du virement.",
+    "payOverdue": "Cette facture est en retard. Payez par virement en indiquant {number} ; la facturation à l’équipe reprend dès réception.",
+    "linesCaption": "Lignes de la facture {number}",
+    "col": {
+      "what": "Objet",
+      "amount": "Montant"
+    },
+    "kinds": {
+      "escrow_funded": "Course",
+      "topup_funded": "Complément d’articles",
+      "refund_settled": "Remboursement (avoir)"
+    },
+    "total": "Total"
+  },
+  "adminBusiness": {
+    "nav": "Facturation entreprises",
+    "title": "Facturation des entreprises",
+    "intro": "Activez la facturation mensuelle pour les entreprises de confiance, et marquez les factures payées à réception de leur virement.",
+    "saved": "Facturation enregistrée.",
+    "paid": "Facture marquée comme payée.",
+    "none": "Pas encore de compte entreprise dans vos marchés.",
+    "closed": "fermé",
+    "billing": {
+      "card": "Paie par carte",
+      "invoice": "Facturée mensuellement"
+    },
+    "position": "Doit {owed} · limite {limit} · {days, plural, =0 {sans délai} one {# jour} other {# jours}} pour payer",
+    "edit": "Modifier la facturation",
+    "billingLabel": "Facturation",
+    "limitLabel": "Limite de crédit ({currency})",
+    "termsLabel": "Délai de paiement",
+    "termsDays": "{days} jours",
+    "editHelp": "Revenir à la carte arrête les nouvelles facturations ; ce qui est déjà dû reste facturé.",
+    "save": "Enregistrer",
+    "reference": "Référence du virement",
+    "markPaid": "Marquer payée",
+    "paidLine": "Payée le {date}, référence {reference}",
+    "errors": {
+      "not_found": "Cette entreprise ou facture n’est pas dans vos marchés.",
+      "invalid_billing": "Choisissez carte ou facture.",
+      "invalid_credit_limit": "Saisissez une limite de crédit supérieure à zéro.",
+      "invalid_terms": "Choisissez un délai de paiement.",
+      "reference_required": "Saisissez la référence du virement (3 à 100 caractères).",
+      "already_paid": "Cette facture est déjà payée."
     }
   }
 }

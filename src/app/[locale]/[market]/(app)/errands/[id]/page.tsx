@@ -28,6 +28,7 @@ import { TipPanel } from './tip-panel';
 import { tipForErrand, tipLimitFor } from '@/modules/payments/tips';
 import { isSaved } from '@/modules/rehire/service';
 import { errandBusiness } from '@/modules/business/service';
+import { chargedToBusiness } from '@/modules/payments/on-account';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -54,6 +55,9 @@ export default async function ErrandDetail({ params, searchParams }: {
   const areas = await stopAreas(db, id);
   // Business accounts (18): posted for a team the viewer is on (Runners are never told who posted, Q10).
   const team = isRunner ? null : await errandBusiness(db, session.claims, e.businessAccountId);
+  // Business invoicing (22): the poster can charge it (and its top-ups) to the team instead of a card.
+  const onAccount = isCustomer && team && team.billing === 'invoice' && team.status === 'active' && (team.role === 'admin' || team.role === 'poster')
+    ? { name: team.name, charged: await chargedToBusiness(db, id) } : isCustomer && team ? { name: team.name, charged: await chargedToBusiness(db, id), only: true } : null;
   const threads = isCustomer || isRunner ? await listErrandConversations(db, session.claims, id) : [];
   const names = await participantNames(db, [...threads.map((c) => c.runnerId), ...(e.runnerId ? [e.runnerId] : []), ...(e.reservedFor ? [e.reservedFor] : []), e.customerId]);
   const when = (d: Date) => format.dateTime(d, { dateStyle: 'medium', timeStyle: 'short', timeZone: market.timezone });
@@ -132,7 +136,7 @@ export default async function ErrandDetail({ params, searchParams }: {
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
           dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
-          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} />
+          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} onAccount={onAccount} />
       ) : null}
 
       {role && e.runnerId ? (

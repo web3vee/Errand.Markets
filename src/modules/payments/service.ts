@@ -18,6 +18,7 @@ import { cancellationSettled, escrowFunded, escrowReleased, freezeQuote, fullRef
 import { balanceOf, post } from './ledger';
 import { applyPayoutOutcome } from './payouts';
 import { openChargeback } from './oversight';
+import { isAccountProvider } from '../business/domain/billing';
 
 export class PaymentError extends Error {
   constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
@@ -41,18 +42,23 @@ export async function beginFunding(db: Db, input: { customerId: string; errandId
     if (current?.status === 'succeeded') throw new PaymentError('already_paid');
     if (current && current.provider === input.provider && current.checkoutUrl) return { intent: current, reuse: true };
     if (current) await tx.update(paymentIntents).set({ status: 'expired', failureReason: 'superseded' }).where(eq(paymentIntents.id, current.id));
-    const [m] = await tx.select({ minorUnit: markets.currencyMinorUnit, rounding: markets.roundingMode }).from(markets).where(eq(markets.id, e.marketId));
-    const [f] = await tx.select().from(marketFeeSchedules).where(eq(marketFeeSchedules.id, e.feeScheduleId!));
-    const q = quote({
-      currency: e.currency, minorUnit: m!.minorUnit, rounding: m!.rounding as RoundingMode, errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor,
-      fees: { id: f!.id, commissionBps: f!.commissionBps, serviceFeeBps: f!.serviceFeeBps, serviceFeeFixedMinor: f!.serviceFeeFixedMinor, serviceFeeMinMinor: f!.serviceFeeMinMinor, serviceFeeMaxMinor: f!.serviceFeeMaxMinor },
-      taxRules: [],
-    });
+    const q = await errandQuote(tx, e);
     const [intent] = await tx.insert(paymentIntents).values({
       id: uuidv7(), marketId: e.marketId, errandId: e.id, customerId: e.customerId, purpose: 'escrow_funding', provider: input.provider,
       amountMinor: q.customerTotalMinor, currency: e.currency, quote: freezeQuote(q),
     }).returning();
     return { intent: intent!, reuse: false };
+  });
+}
+
+/** What the customer pays for an accepted errand, from the fee schedule frozen at publication. */
+export async function errandQuote(tx: Tx, e: ErrandRow) {
+  const [m] = await tx.select({ minorUnit: markets.currencyMinorUnit, rounding: markets.roundingMode }).from(markets).where(eq(markets.id, e.marketId));
+  const [f] = await tx.select().from(marketFeeSchedules).where(eq(marketFeeSchedules.id, e.feeScheduleId!));
+  return quote({
+    currency: e.currency, minorUnit: m!.minorUnit, rounding: m!.rounding as RoundingMode, errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor,
+    fees: { id: f!.id, commissionBps: f!.commissionBps, serviceFeeBps: f!.serviceFeeBps, serviceFeeFixedMinor: f!.serviceFeeFixedMinor, serviceFeeMinMinor: f!.serviceFeeMinMinor, serviceFeeMaxMinor: f!.serviceFeeMaxMinor },
+    taxRules: [],
   });
 }
 
@@ -351,6 +357,11 @@ export async function executeRefund(db: Db, refundId: string, provider: PaymentP
   });
   if (!claimed) return null;
   const { r } = claimed;
+  if (isAccountProvider(r.provider)) {
+    // Charged to a business's account (22): nothing to send back; the refund is a credit on its next invoice.
+    await asSystem(db, 'payments.refund on account', (tx) => settleRefund(tx, r.id, now));
+    return 'succeeded' as const;
+  }
   if (!provider.capabilities.refundsViaApi) {
     await asSystem(db, 'payments.refund manual', (tx) => tx.update(refunds).set({ status: 'manual_required', updatedAt: now }).where(eq(refunds.id, r.id)));
     return 'manual_required' as const;

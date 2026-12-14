@@ -189,13 +189,14 @@ export async function sweep(now = new Date()) {
   // Scheduled errands (19): remind posters an hour ahead, then post (or skip) what's due.
   const scheduled = await runSchedules(now);
   const held = await runNotificationHolds(now);
+  const invoicing = await runInvoicing(now);
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
   const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
   const { eraseDeletedIdentities } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
 }
 
 /**
@@ -213,6 +214,24 @@ async function runNotificationHolds(now: Date) {
     await send([d.userId], d.marketId, 'jobs_digest', { count: d.count, url: path(m?.slug, '/runner/errands') });
   }
   return { notificationsReleased: released.length, digestsSent: digests.length };
+}
+
+/** Business invoicing (22): issue last month's invoices on the 1st, and tell admins when one is overdue. */
+async function runInvoicing(now: Date) {
+  const db = defaultDb();
+  const { businessAdmins, issueInvoices, newlyOverdue } = await import('@/modules/business/invoicing');
+  const { formatMoney } = await import('@/lib/money');
+  const tell = async (i: { invoiceId: string; businessId: string; marketId: string; number: string; amountMinor: bigint }, type: NotificationType, extra: Record<string, unknown> = {}) => {
+    const m = await getMarketById(i.marketId);
+    const admins = await businessAdmins(db, i.businessId);
+    await send(admins.ids, i.marketId, type, { business: admins.name, number: i.number, amount: m ? formatMoney(i.amountMinor, m.currency, m.formatLocale) : '', ...extra,
+      url: path(m?.slug, `/account/business/${i.businessId}/invoices/${i.invoiceId}`) });
+  };
+  const issued = await issueInvoices(db, now);
+  for (const i of issued) await tell(i, 'business_invoice_issued', { due: i.dueAt.toISOString().slice(0, 10) });
+  const overdue = await newlyOverdue(db, now);
+  for (const i of overdue) await tell(i, 'business_invoice_overdue');
+  return { invoicesIssued: issued.length, invoicesOverdue: overdue.length };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));

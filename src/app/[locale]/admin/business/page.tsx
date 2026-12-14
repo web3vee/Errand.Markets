@@ -1,0 +1,154 @@
+import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
+import { redirect } from 'next/navigation';
+import { BILLING_MODES, TERMS_CHOICES } from '@/modules/business/domain/billing';
+import { businessesForFinance, invoicesForFinance, markInvoicePaid, setBilling } from '@/modules/business/invoicing';
+import { BusinessError } from '@/modules/business/service';
+import { minorToInput, parseAmountToMinor } from '@/modules/errands/domain/amount';
+import { marketSource } from '@/modules/markets/source';
+import { defaultDb, requireAdmin } from '@/server/context';
+import { money } from '@/server/format';
+import { Input, Notice, Select } from '@/ui/forms/fields';
+import { SubmitButton } from '@/ui/forms/submit-button';
+import { Badge } from '@/ui/primitives/badge';
+import { Container } from '@/ui/primitives/container';
+import { localized } from '@/lib/localized-text';
+
+export const dynamic = 'force-dynamic';
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const t = await getTranslations({ locale: (await params).locale });
+  return { title: t('adminBusiness.title') };
+}
+
+const back = (locale: string, q: string) => `/${locale}/admin/business?${q}`;
+const errorQuery = (e: unknown) => {
+  if (!(e instanceof BusinessError)) throw e;
+  return `error=${encodeURIComponent(e.code)}`;
+};
+
+/** Finance: turn invoice billing on or off for a business, with its credit limit and terms. */
+async function saveBilling(locale: string, businessId: string, marketId: string, form: FormData) {
+  'use server';
+  const { account, scope } = await requireAdmin('finance');
+  const m = (await marketSource().list()).find((x) => x.id === marketId);
+  const billing = String(form.get('billing') ?? '');
+  const limitText = String(form.get('creditLimit') ?? '').trim();
+  const creditLimitMinor = billing === 'invoice' && m ? parseAmountToMinor(limitText, m.currency.minorUnit, m.formatLocale) : null;
+  const termsDays = billing === 'invoice' ? Number(form.get('terms')) || null : null;
+  let q = `saved=1#b-${businessId}`;
+  try {
+    await setBilling(defaultDb(), { adminId: account.id, scope, businessId, billing, creditLimitMinor, termsDays });
+  } catch (e) {
+    q = `${errorQuery(e)}#b-${businessId}`;
+  }
+  redirect(back(locale, q));
+}
+
+/** Finance: the business's bank transfer arrived. */
+async function markPaid(locale: string, businessId: string, invoiceId: string, form: FormData) {
+  'use server';
+  const { account, scope } = await requireAdmin('finance');
+  let q = `paid=1#b-${businessId}`;
+  try {
+    await markInvoicePaid(defaultDb(), { adminId: account.id, scope, invoiceId, reference: String(form.get('reference') ?? '') });
+  } catch (e) {
+    q = `${errorQuery(e)}#b-${businessId}`;
+  }
+  redirect(back(locale, q));
+}
+
+/** Business accounts and their invoices (docs/architecture/22). Finance only, within their markets. */
+export default async function AdminBusiness({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; paid?: string; error?: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const { scope } = await requireAdmin('finance');
+  const t = await getTranslations();
+  const format = await getFormatter();
+  const sp = await searchParams;
+  const db = defaultDb();
+  const [list, markets] = await Promise.all([businessesForFinance(db, scope), marketSource().list()]);
+  const byId = new Map(markets.map((m) => [m.id, m]));
+  // Invoices only for businesses that have ever been on account (most never are).
+  const invoices = new Map(await Promise.all(list.filter((b) => b.billing === 'invoice' || b.owedMinor !== 0n || b.overdue)
+    .map(async (b) => [b.id, await invoicesForFinance(db, scope, b.id)] as const)));
+  return (
+    <Container className="max-w-[52rem] py-10">
+      <h1 className="text-h1">{t('adminBusiness.title')}</h1>
+      <p className="mt-2 text-ink-2">{t('adminBusiness.intro')}</p>
+      {sp.saved ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.saved')}</Notice></div> : null}
+      {sp.paid ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.paid')}</Notice></div> : null}
+      {sp.error ? <div className="mt-4"><Notice tone="danger">{t.has(`adminBusiness.errors.${sp.error}`) ? t(`adminBusiness.errors.${sp.error}` as never) : t('common.error')}</Notice></div> : null}
+
+      {list.length === 0 ? <p className="mt-8 text-ink-2">{t('adminBusiness.none')}</p> : (
+        <ul className="mt-8 border-t border-line" data-testid="admin-businesses">
+          {list.map((b) => {
+            const m = byId.get(b.marketId);
+            if (!m) return null;
+            const own = invoices.get(b.id) ?? [];
+            return (
+              <li key={b.id} id={`b-${b.id}`} className="flex flex-col gap-3 border-b border-line py-5 text-small" data-testid="admin-business">
+                <span className="flex flex-wrap items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block font-medium text-body">{b.name}</span>
+                    <span className="block text-ink-3">{localized(m.name, locale)}{b.status === 'closed' ? ` · ${t('adminBusiness.closed')}` : ''}</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {b.overdue ? <Badge tone="accent">{t('invoicing.status.overdue')}</Badge> : null}
+                    <Badge tone={b.billing === 'invoice' ? 'accent' : 'neutral'}>{t(`adminBusiness.billing.${b.billing as 'card' | 'invoice'}`)}</Badge>
+                  </span>
+                </span>
+                {b.billing === 'invoice' || b.owedMinor !== 0n ? (
+                  <p className="text-ink-2 tabular-nums">{t('adminBusiness.position', { owed: money(m, b.owedMinor), limit: b.creditLimitMinor !== null ? money(m, b.creditLimitMinor) : '—', days: b.termsDays ?? 0 })}</p>
+                ) : null}
+
+                <details className="rounded-md border border-line p-3">
+                  <summary className="cursor-pointer font-medium">{t('adminBusiness.edit')}</summary>
+                  <form action={saveBilling.bind(null, locale, b.id, b.marketId)} className="mt-3 grid gap-3 sm:grid-cols-3">
+                    <label className="flex flex-col gap-1">{t('adminBusiness.billingLabel')}
+                      <Select name="billing" defaultValue={b.billing}>
+                        {BILLING_MODES.map((x) => <option key={x} value={x}>{t(`adminBusiness.billing.${x}`)}</option>)}
+                      </Select>
+                    </label>
+                    <label className="flex flex-col gap-1">{t('adminBusiness.limitLabel', { currency: m.currency.code })}
+                      <Input name="creditLimit" inputMode="decimal" autoComplete="off" defaultValue={b.creditLimitMinor !== null ? minorToInput(b.creditLimitMinor, m.currency.minorUnit, m.formatLocale) : ''} />
+                    </label>
+                    <label className="flex flex-col gap-1">{t('adminBusiness.termsLabel')}
+                      <Select name="terms" defaultValue={String(b.termsDays ?? 14)}>
+                        {TERMS_CHOICES.map((d) => <option key={d} value={d}>{t('adminBusiness.termsDays', { days: d })}</option>)}
+                      </Select>
+                    </label>
+                    <p className="text-ink-3 sm:col-span-3">{t('adminBusiness.editHelp')}</p>
+                    <span className="sm:col-span-3"><SubmitButton>{t('adminBusiness.save')}</SubmitButton></span>
+                  </form>
+                </details>
+
+                {own.length > 0 ? (
+                  <ul className="flex flex-col gap-2" data-testid="admin-invoices">
+                    {own.map((i) => (
+                      <li key={i.id} className="flex flex-col gap-2 rounded-md border border-line p-3">
+                        <span className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-medium">{i.number} · <span className="tabular-nums">{money(m, i.amountMinor)}</span></span>
+                          <Badge tone={i.status === 'paid' ? 'outline' : i.overdue ? 'accent' : 'neutral'}>{t(i.status === 'paid' ? 'invoicing.status.paid' : i.overdue ? 'invoicing.status.overdue' : 'invoicing.status.open')}</Badge>
+                        </span>
+                        <span className="text-ink-3">
+                          {i.status === 'paid' && i.paidAt
+                            ? t('adminBusiness.paidLine', { date: format.dateTime(i.paidAt, { dateStyle: 'medium', timeZone: m.timezone }), reference: i.paidReference ?? '' })
+                            : t('invoicing.dueOn', { date: format.dateTime(i.dueAt, { dateStyle: 'medium', timeZone: m.timezone }) })}
+                        </span>
+                        {i.status === 'open' ? (
+                          <form action={markPaid.bind(null, locale, b.id, i.id)} className="flex flex-wrap items-end gap-3">
+                            <label className="flex grow flex-col gap-1">{t('adminBusiness.reference')}<Input name="reference" required minLength={3} maxLength={100} autoComplete="off" /></label>
+                            <SubmitButton variant="secondary">{t('adminBusiness.markPaid')}</SubmitButton>
+                          </form>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Container>
+  );
+}

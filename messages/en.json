@@ -740,6 +740,14 @@
     "jobs_digest": {
       "title": "New errands near you",
       "body": "{count, plural, one {# new errand was} other {# new errands were}} posted in your areas since your last summary."
+    },
+    "business_invoice_issued": {
+      "title": "Invoice {number} for {business}",
+      "body": "{amount} for last month, due by {due}. Pay by bank transfer quoting {number}."
+    },
+    "business_invoice_overdue": {
+      "title": "Invoice {number} is overdue",
+      "body": "{business} owes {amount}. Nothing more can be charged to the team’s account until it’s paid."
     }
   },
   "errandStatus": {
@@ -1202,7 +1210,12 @@
       "tip_invalid": "Enter a tip amount.",
       "tip_closed": "Tips can be added for 14 days after an errand is confirmed.",
       "tip_too_much": "That's more than the tip limit for this errand.",
-      "already_tipped": "You've already tipped for this errand."
+      "already_tipped": "You've already tipped for this errand.",
+      "account_not_invoice_billed": "This team isn’t set up to be invoiced. Pay by card instead.",
+      "account_closed": "This team account is closed.",
+      "account_overdue": "The team has an overdue invoice, so nothing more can be charged to it until it’s paid. You can pay by card.",
+      "account_over_credit": "That would take the team over its credit limit. Pay by card, or ask a team admin to settle the latest invoice.",
+      "account_not_allowed": "You can’t charge errands to this team."
     },
     "panelLabel": "Next steps",
     "pay": "Pay {amount}",
@@ -1234,7 +1247,10 @@
     "topupDecline": "Decline",
     "topupDeclineHelp": "If you decline, agree with your Runner in chat what to buy within the budget, or cancel.",
     "topupPaidCustomer": "You added {amount} for items.",
-    "topupDeclinedCustomer": "You declined the extra {amount}."
+    "topupDeclinedCustomer": "You declined the extra {amount}.",
+    "chargeBusiness": "Charge {amount} to {business}",
+    "topupChargeBusiness": "Charge {amount} extra to {business}",
+    "chargedBusiness": "Charged to {business}’s account. It will be on the team’s next monthly invoice."
   },
   "adminDisputes": {
     "nav": "Disputes",
@@ -2075,6 +2091,74 @@
       "invalid_quiet": "Choose two different times for quiet hours.",
       "invalid_jobs": "Choose how to hear about new errands.",
       "generic": "Something went wrong. Please try again."
+    }
+  },
+  "invoicing": {
+    "title": "Billing",
+    "cardOnly": "Each errand is paid by card when a Runner accepts it.",
+    "onAccount": "Errands can be charged to the team’s account. You get one invoice a month, due {days, plural, one {# day} other {# days}} after it’s issued.",
+    "overdueNotice": "An invoice is overdue. Nothing more can be charged to the team until it’s paid; posters can still pay by card.",
+    "owed": "Owed so far",
+    "limit": "Credit limit",
+    "available": "Still available",
+    "noInvoices": "No invoices yet. The first one comes on the 1st of next month.",
+    "dueOn": "Due {date}",
+    "status": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "paid": "Paid"
+    },
+    "invoiceTitle": "Invoice",
+    "forPeriod": "For errands in {month}",
+    "amountDue": "Amount",
+    "issued": "Issued",
+    "due": "Due",
+    "paidOn": "Paid",
+    "paidNotice": "Paid, reference {reference}. Thank you.",
+    "howToPay": "Pay by bank transfer and quote {number} as the reference. We mark it paid when the transfer arrives.",
+    "payOverdue": "This invoice is overdue. Pay by bank transfer quoting {number}; charges to the team resume once it arrives.",
+    "linesCaption": "Lines on invoice {number}",
+    "col": {
+      "what": "What",
+      "amount": "Amount"
+    },
+    "kinds": {
+      "escrow_funded": "Errand",
+      "topup_funded": "Item top-up",
+      "refund_settled": "Refund (credit)"
+    },
+    "total": "Total"
+  },
+  "adminBusiness": {
+    "nav": "Business billing",
+    "title": "Business billing",
+    "intro": "Turn monthly invoicing on for trusted businesses, and mark invoices paid when their bank transfer arrives.",
+    "saved": "Billing saved.",
+    "paid": "Invoice marked as paid.",
+    "none": "No business accounts in your markets yet.",
+    "closed": "closed",
+    "billing": {
+      "card": "Pays by card",
+      "invoice": "Invoiced monthly"
+    },
+    "position": "Owes {owed} · limit {limit} · {days, plural, =0 {no terms} one {# day} other {# days}} to pay",
+    "edit": "Change billing",
+    "billingLabel": "Billing",
+    "limitLabel": "Credit limit ({currency})",
+    "termsLabel": "Payment terms",
+    "termsDays": "{days} days",
+    "editHelp": "Switching back to card stops new charges; anything already owed is still invoiced.",
+    "save": "Save billing",
+    "reference": "Bank transfer reference",
+    "markPaid": "Mark paid",
+    "paidLine": "Paid {date}, reference {reference}",
+    "errors": {
+      "not_found": "That business or invoice isn’t in your markets.",
+      "invalid_billing": "Choose card or invoice.",
+      "invalid_credit_limit": "Enter a credit limit above zero.",
+      "invalid_terms": "Choose payment terms.",
+      "reference_required": "Enter the transfer reference (3 to 100 characters).",
+      "already_paid": "That invoice is already paid."
     }
   }
 }
