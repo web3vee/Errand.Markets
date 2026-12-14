@@ -51,6 +51,9 @@ export const NOTIFICATION_TYPES = {
   // Rehire (docs/architecture/17): a saved Runner's head start is short, so it goes by SMS too.
   rehire_offer: { push: true, sms: true },
   rehire_opened: { push: true, sms: false },
+  // Business accounts (docs/architecture/18): in-app and push only (never an SMS to a number we were given).
+  business_invite: { push: true, sms: false },
+  business_joined: { push: true, sms: false },
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

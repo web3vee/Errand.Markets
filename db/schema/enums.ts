@@ -71,3 +71,5 @@ export const reconIssueStatus = pgEnum('recon_issue_status', ['open', 'resolved'
 // ── Safety (docs/architecture/15) ────────────────────────────────────────────
 export const safetyAlertKind = pgEnum('safety_alert_kind', ['sos', 'missed_check_in']);
 export const safetyAlertStatus = pgEnum('safety_alert_status', ['open', 'acknowledged', 'resolved']);
+export const businessRole = pgEnum('business_role', ['admin', 'poster', 'viewer']);
+export const businessStatus = pgEnum('business_status', ['active', 'closed']);

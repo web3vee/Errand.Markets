@@ -609,7 +609,7 @@ What we put in the MVP so these slot in without rewrites:
 |---|---|
 | Ride-hailing | `places` is shared. `payment_intents` and `ledger_transactions` use "one-of nullable FKs" (`errand_id` now, `ride_id` added later with a CHECK). `MapsProvider` already has `route()`/`eta()`. `driver` is reserved in the role enum. |
 | Driver accounts | Role enum value reserved. KYC tables are role-agnostic (`kyc_verifications.level`). |
-| Corporate accounts | `errands.business_account_id` nullable. `admin_grants.permissions` style reused for `business_members.role`. |
+| Corporate accounts | **Built** without invoice billing: see [18](./18-business-accounts.md). `errands.business_account_id` is now a foreign key; `business_members.role` is admin, poster or viewer. |
 | Subscriptions | Ledger and payment intent purposes are open enums (text + check), so adding `subscription_charge` is additive. |
 | Priority fulfilment | `errands.priority` column (default `standard`). Fee schedule can gain `priority_fee_*` columns. |
 | Inter-island (SVG) | `service_areas.island`. Multi-stop `errand_stops`, each with its own `place.service_area_id`. Errands aren't tied to one area. |

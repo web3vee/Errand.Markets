@@ -127,7 +127,7 @@ export async function ForBusiness({ locale, market }: P) {
       <Container className="grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-16">
         <div>
           <SectionHeading id="biz-title" eyebrow={t('business.eyebrow')} title={t('business.title')} lead={t('business.lead')} />
-          <p className="mt-4 max-w-[40rem] text-small text-ink-3">{t('business.soon')}</p>
+          <p className="mt-4 max-w-[40rem] text-small text-ink-3">{t('business.teams')}</p>
         </div>
         <Button asChild size="lg" variant="secondary">
           <Link href={`/${locale}/${market.slug}/get-started?intent=post&category=business`}>{t('business.cta')}<IconArrow /></Link>

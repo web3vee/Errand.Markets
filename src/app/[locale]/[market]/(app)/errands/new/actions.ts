@@ -35,6 +35,7 @@ const Payload = z.object({
   mediaIds: z.array(z.string().uuid()).max(3),
   publish: z.boolean(),
   offerFirstTo: z.string().uuid().nullable().optional(),
+  businessAccountId: z.string().uuid().nullable().optional(),
 });
 
 export async function postErrandAction(locale: string, marketSlug: string, _prev: PostState, form: FormData): Promise<PostState> {
@@ -80,7 +81,7 @@ export async function postErrandAction(locale: string, marketSlug: string, _prev
     outcome = await createErrand(defaultDb(), {
       customerId: account.id, marketId: market.id, categoryKey: p.categoryKey, title: p.title, description: p.description, priceMinor,
       requiresPurchase: p.requiresPurchase, items, stops, windowKind: p.windowKind, windowEnd, mediaIds: p.mediaIds, publish: p.publish,
-      offerFirstTo: p.offerFirstTo ?? null,
+      offerFirstTo: p.offerFirstTo ?? null, businessAccountId: p.businessAccountId ?? null,
     });
   } catch (e) {
     if (e instanceof ErrandError) {

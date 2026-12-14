@@ -21,6 +21,7 @@
 | 15 | [Safety](./15-safety.md) | Live location while in progress, "Get help" alerts to staff (and the Runner's emergency contact), Runner check-ins, handover codes, the `/admin/safety` queue |
 | 16 | [Marketplace health](./16-marketplace-health.md) | The `/admin/health` dashboard: fill rate, time to first accept, expiries with no Runner, outcomes after payment, Runners per area, money in and out per market |
 | 17 | [Rehire this Runner](./17-rehire.md) | "Your Runners": save a Runner after a finished errand, and offer them your next errand first for 10 minutes before it opens to everyone |
+| 18 | [Business accounts](./18-business-accounts.md) | Teams that post errands together: invitations by phone, admin/poster/viewer roles, monthly budget and per-errand cap enforced in the DB, monthly statement and CSV |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

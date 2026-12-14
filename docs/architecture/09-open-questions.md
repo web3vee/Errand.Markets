@@ -32,6 +32,9 @@
 | Q34 | **Rehire head start** (17). How long a saved Runner has before an errand opens to everyone. | 10 minutes. Lapse notifications go out with the 5-minute sweep, but the errand is visible to all as soon as the time is up. | Built with default |
 | Q35 | **Who can be saved.** Any Runner, or only one who finished an errand for you? | Only a Runner whose errand with you was confirmed. Up to 50 per customer. The Runner is never told. | Built with default |
 | Q36 | **Customer name on a rehire offer.** Runners don't see who posted before accepting (Q10). Should a saved Runner see the name? | No: "a customer you've done an errand for". Revisit if Runners ask. | Built with default |
+| Q37 | **Inviting someone without an account** (18). Text them a link, or wait for them to sign up? | Wait: the invitation is matched to their verified number when they sign up. We don't send SMS to numbers we were given (consent, cost, spoofing). | Built with default |
+| Q38 | **Who pays for a team errand** (18). The poster per errand, or the business monthly on invoice? | The poster, per errand, as today. Invoice billing needs credit terms and collections: a later step. | Built with default |
+| Q39 | **What the budget counts** (18). | Price plus estimated items, before fees, for errands published this month (market time) that are live or done. Cancelled ones free their share. | Built with default |
 
 ## Blocking Stage 3 (auth)
 

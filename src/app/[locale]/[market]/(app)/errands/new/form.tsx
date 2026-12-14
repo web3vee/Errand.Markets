@@ -21,6 +21,8 @@ type Props = {
   fees: SerializedFees; rounding: RoundingMode; displaySymbol: string | null;
   /** Rehire (17): saved Runners who can be offered this errand first, and how long they get. */
   savedRunners: { id: string; name: string }[]; initialOfferTo: string | null; offerMinutes: number;
+  /** Business accounts (18): teams this person may post for, with their limits (minor units as strings). */
+  businesses: { id: string; name: string; capMinor: string | null; leftMinor: string | null }[]; initialBusiness: string | null;
 };
 type Item = { name: string; qty: number; price: string };
 
@@ -42,6 +44,8 @@ export function PostErrandForm(p: Props) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [publish, setPublish] = useState(true);
+  const [businessId, setBusinessId] = useState(p.initialBusiness ?? '');
+  const business = p.businesses.find((b) => b.id === businessId);
   const requiresPurchase = buying && !!category?.purchaseAllowed;
 
 
@@ -49,6 +53,10 @@ export function PostErrandForm(p: Props) {
   const itemsMinor = requiresPurchase
     ? items.reduce((s, i) => s + (parseAmountToMinor(i.price, p.minorUnit, p.formatLocale) ?? 0n) * BigInt(i.qty), 0n) : 0n;
   const fees = deserializeFees(p.fees);
+  const fmt = (m: bigint) => formatMoney(m, { code: p.currencyCode, minorUnit: p.minorUnit, displaySymbol: p.displaySymbol }, p.formatLocale);
+  const value = priceMinor + itemsMinor;
+  const overCap = !!business?.capMinor && value > BigInt(business.capMinor);
+  const overBudget = !!business?.leftMinor && publish && value > BigInt(business.leftMinor);
 
   const toStop = (kind: string, v: LocationValue) => ({
     kind, serviceAreaId: v.serviceAreaId, lat: v.lat, lng: v.lng, pinSource: v.pinSource, landmark: v.landmark,
@@ -77,6 +85,7 @@ export function PostErrandForm(p: Props) {
     windowKind,
     windowLocal: windowKind === 'by_time' ? (form.elements.namedItem('windowLocal') as HTMLInputElement).value : null,
     offerFirstTo: (form.elements.namedItem('offerFirstTo') as HTMLSelectElement | null)?.value || null,
+    businessAccountId: businessId || null,
     mediaIds: photos.map((ph) => ph.id),
     publish,
   });
@@ -185,6 +194,20 @@ export function PostErrandForm(p: Props) {
             <option value="">{t('offerFirstToNobody')}</option>
             {p.savedRunners.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </Select>
+        </Field>
+      ) : null}
+
+      {p.businesses.length ? (
+        <Field id="postFor" label={t('postFor')} hint={business ? [
+          business.capMinor ? t('postForCap', { amount: fmt(BigInt(business.capMinor)) }) : null,
+          business.leftMinor ? t('postForLeft', { amount: fmt(BigInt(business.leftMinor)) }) : null,
+          t('postForPaying'),
+        ].filter(Boolean).join(' ') : t('postForHint')}>
+          <Select id="postFor" name="postFor" value={businessId} onChange={(e) => setBusinessId(e.target.value)} className="max-w-[24rem]" aria-describedby="postFor-hint">
+            <option value="">{t('postForMe')}</option>
+            {p.businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </Select>
+          {overCap || overBudget ? <p className="mt-2 text-small text-danger" role="status">{overCap ? t('errors.business_over_cap') : t('errors.business_over_budget')}</p> : null}
         </Field>
       ) : null}
 
