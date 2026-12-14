@@ -177,13 +177,15 @@ export async function sweep(now = new Date()) {
   const { lapsedOffers } = await import('@/modules/rehire/service');
   const lapsed = await lapsedOffers(db, now);
   for (const h of lapsed) await onOfferEnded(h, 'lapsed');
+  // Scheduled errands (19): remind posters an hour ahead, then post (or skip) what's due.
+  const scheduled = await runSchedules(now);
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
   const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
   const { eraseDeletedIdentities } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));
@@ -199,4 +201,42 @@ export async function onBusinessInvite(r: { inviteeId: string; marketId: string;
 export async function onBusinessJoined(r: { businessId: string; invitedBy: string; marketId: string; businessName: string; memberName: string }) {
   const m = await getMarketById(r.marketId);
   await send([r.invitedBy], r.marketId, 'business_joined', { business: r.businessName, name: r.memberName, url: path(m?.slug, `/account/business/${r.businessId}`) });
+}
+
+/**
+ * Scheduled errands (docs/architecture/19). Reminders go out an hour before a run; due runs are claimed
+ * (the schedule moves on first), then each is posted as an ordinary errand. The poster hears either way.
+ */
+export async function runSchedules(now = new Date()) {
+  const db = defaultDb();
+  const { claimDueRuns, postRun, remindersDue } = await import('@/modules/schedules/service');
+  for (const r of await remindersDue(db, now)) {
+    const m = await getMarketById(r.marketId);
+    await send([r.customerId], r.marketId, 'schedule_reminder', {
+      title: r.title, whenAt: r.dueAt.toISOString(), timeZone: m?.timezone, formatLocale: m?.formatLocale, url: path(m?.slug, '/errands/scheduled'),
+    });
+  }
+  let posted = 0, skipped = 0;
+  for (const run of await claimDueRuns(db, now)) {
+    const s = run.schedule;
+    const m = await getMarketById(s.marketId);
+    if (run.decision === 'missed') {
+      skipped++;
+      await send([s.customerId], s.marketId, 'schedule_skipped', { title: s.title, reason: 'missed', url: path(m?.slug, '/errands/scheduled') });
+      continue;
+    }
+    const r = await postRun(db, run, now).catch((e) => {
+      console.error(JSON.stringify({ level: 'error', msg: 'schedules.post_failed', scheduleId: s.id, error: String(e) }));
+      return { ok: false as const, reason: 'error', ended: false };
+    });
+    if (r.ok) {
+      posted++;
+      if (r.outcome.status === 'open') await onErrandPublished(r.outcome.errandId);
+      await send([s.customerId], s.marketId, 'schedule_posted', { title: s.title, errandId: r.outcome.errandId, url: path(m?.slug, `/errands/${r.outcome.errandId}`) });
+    } else {
+      skipped++;
+      await send([s.customerId], s.marketId, 'schedule_skipped', { title: s.title, reason: r.reason, url: path(m?.slug, '/errands/scheduled') });
+    }
+  }
+  return { schedulesPosted: posted, schedulesSkipped: skipped };
 }

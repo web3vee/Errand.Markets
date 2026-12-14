@@ -77,6 +77,8 @@ export const errands = pgTable(
     priority: text('priority').notNull().default('standard'), // Phase 2: priority fulfilment
     /** Business accounts (docs/architecture/18): posted for this team. Fixed at creation. */
     businessAccountId: uuid('business_account_id'),
+    /** Scheduled errands (docs/architecture/19): posted by this schedule. */
+    scheduleId: uuid('schedule_id'),
     createdAt,
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

@@ -720,6 +720,18 @@
     "business_joined": {
       "title": "{name} joined {business}",
       "body": "They accepted your invitation."
+    },
+    "schedule_reminder": {
+      "title": "“{title}” goes live soon",
+      "body": "We'll post it at {when}. Open your scheduled errands to skip it or pause."
+    },
+    "schedule_posted": {
+      "title": "“{title}” is live",
+      "body": "Your scheduled errand was posted. We'll tell you when a Runner accepts."
+    },
+    "schedule_skipped": {
+      "title": "“{title}” wasn't posted",
+      "body": "We skipped it this time: {reason, select, missed {we couldn't post it on time} business_over_budget {it would have gone over the team's monthly budget} business_over_cap {it's worth more than the team allows per errand} business_not_allowed {you can no longer post for that team} account_not_allowed {your account can't post errands right now} prohibited {it mentions something we can't carry} price_below_minimum {the price is now below the market's minimum} invalid_category {that kind of errand isn't offered any more} invalid_area {one of its areas isn't served any more} other {something went wrong}}."
     }
   },
   "errandStatus": {
@@ -814,7 +826,17 @@
       "saved_runner_unavailable": "That Runner can’t take errands right now. Choose someone else, or offer it to all Runners.",
       "business_not_allowed": "You can't post for that business account. Ask one of its admins.",
       "business_over_cap": "This errand is worth more than the team allows per errand (price plus items). Lower it, or ask an admin to raise the limit.",
-      "business_over_budget": "This errand would take the team over its monthly budget. Lower it, or ask an admin to raise the budget."
+      "business_over_budget": "This errand would take the team over its monthly budget. Lower it, or ask an admin to raise the budget.",
+      "schedule_not_found": "We couldn't find that schedule.",
+      "schedule_invalid_time": "Choose a time at least 5 minutes from now and within the next 30 days.",
+      "schedule_invalid_days": "Choose at least one day of the week.",
+      "schedule_invalid_until": "Enter a valid end date, or leave it empty.",
+      "schedule_invalid_window": "Choose how soon it needs doing.",
+      "schedule_no_runs": "None of the chosen days fall before the end date.",
+      "schedule_too_many": "You have the most scheduled errands allowed (20). Stop one first.",
+      "schedule_ended": "This schedule has ended.",
+      "schedule_not_paused": "This schedule isn't paused.",
+      "schedule_not_active": "This schedule isn't running."
     },
     "heldForReview": "Thanks — your errand is being reviewed before it goes live. We'll notify you.",
     "posted": "Your errand is live. We'll tell you when a Runner accepts.",
@@ -830,7 +852,21 @@
     "postForMe": "Just me",
     "postForCap": "Up to {amount} per errand.",
     "postForLeft": "{amount} left in this month's budget.",
-    "postForPaying": "You pay for it as usual; the team sees it."
+    "postForPaying": "You pay for it as usual; the team sees it.",
+    "goLive": "When should it go live?",
+    "goLiveNow": "Now",
+    "goLiveLater": "Later",
+    "goLiveWeekly": "Every week",
+    "liveAtLabel": "Post it at ({tz})",
+    "liveDays": "On these days",
+    "liveTimeLabel": "At ({tz})",
+    "liveUntilLabel": "Until (optional)",
+    "liveUntilHint": "Leave empty to keep going until you stop it.",
+    "scheduleHint": "We'll post it for you at that time and tell you when it's live. Prices, limits and checks apply when it's posted.",
+    "doneWithin": "Needs doing",
+    "withinHours": "{hours, plural, one {Within # hour of posting} other {Within # hours of posting}}",
+    "scheduleNoPhotos": "Photos can't be added to scheduled errands.",
+    "scheduleSubmit": "Schedule errand"
   },
   "errands": {
     "title": "My errands",
@@ -1897,5 +1933,54 @@
     "postForShort": "Post an errand for them",
     "remove": "Remove",
     "removeName": "Remove {name}"
+  },
+  "scheduled": {
+    "title": "Scheduled errands",
+    "lead": "Errands you've set to post later or every week. We post each one at its time and let you know.",
+    "ok": {
+      "created": "Scheduled. We'll post it at the time you chose.",
+      "pause": "Paused. Nothing will be posted until you resume.",
+      "resume": "Resumed.",
+      "skip": "The next one is skipped.",
+      "stop": "Stopped. Errands already posted carry on."
+    },
+    "errors": {
+      "not_found": "We couldn't find that schedule.",
+      "ended": "This schedule has ended.",
+      "not_paused": "This schedule isn't paused.",
+      "not_active": "This schedule isn't running."
+    },
+    "new": "Schedule an errand",
+    "empty": "Nothing scheduled. When posting an errand, choose “Later” or “Every week”.",
+    "weekly": "Every {days} at {time}",
+    "once": "Once, on {when}",
+    "until": "until {date}",
+    "status": {
+      "active": "Scheduled",
+      "paused": "Paused",
+      "ended": "Ended"
+    },
+    "next": "Next: {when}",
+    "pausedHelp": "Paused: nothing is posted. Runs missed while paused aren't posted when you resume.",
+    "lastPosted": "Last posted {when}",
+    "viewErrand": "View errand",
+    "lastSkipped": "Not posted {when}: {reason}.",
+    "skip": {
+      "missed": "we couldn't post it on time",
+      "business_over_budget": "it would have gone over the team's monthly budget",
+      "business_over_cap": "it's worth more than the team allows per errand",
+      "business_not_allowed": "you can no longer post for that team",
+      "account_not_allowed": "your account can't post errands right now",
+      "prohibited": "it mentions something we can't carry",
+      "price_below_minimum": "the price is now below the market's minimum",
+      "invalid_category": "that kind of errand isn't offered any more",
+      "invalid_area": "one of its areas isn't served any more",
+      "other": "something went wrong"
+    },
+    "pause": "Pause",
+    "resume": "Resume",
+    "skipNext": "Skip next",
+    "stop": "Stop",
+    "stopName": "Stop “{title}”"
   }
 }

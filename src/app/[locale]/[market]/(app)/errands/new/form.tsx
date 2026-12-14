@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
 import { formatMoney } from '@/lib/money';
 import { Checkbox, Field, Input, Notice, Radio, Select, Textarea } from '@/ui/forms/fields';
@@ -44,6 +44,12 @@ export function PostErrandForm(p: Props) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [publish, setPublish] = useState(true);
+  // Scheduled errands (19): post now, once later, or every week on chosen days.
+  const [goLive, setGoLive] = useState<'now' | 'later' | 'weekly'>('now');
+  const [weekdays, setWeekdays] = useState<number[]>([]);
+  const scheduling = goLive !== 'now';
+  const locale = useLocale();
+  const dayName = (iso: number) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, iso))); // 1 Jan 2024 was a Monday
   const [businessId, setBusinessId] = useState(p.initialBusiness ?? '');
   const business = p.businesses.find((b) => b.id === businessId);
   const requiresPurchase = buying && !!category?.purchaseAllowed;
@@ -56,7 +62,7 @@ export function PostErrandForm(p: Props) {
   const fmt = (m: bigint) => formatMoney(m, { code: p.currencyCode, minorUnit: p.minorUnit, displaySymbol: p.displaySymbol }, p.formatLocale);
   const value = priceMinor + itemsMinor;
   const overCap = !!business?.capMinor && value > BigInt(business.capMinor);
-  const overBudget = !!business?.leftMinor && publish && value > BigInt(business.leftMinor);
+  const overBudget = !!business?.leftMinor && publish && !scheduling && value > BigInt(business.leftMinor);
 
   const toStop = (kind: string, v: LocationValue) => ({
     kind, serviceAreaId: v.serviceAreaId, lat: v.lat, lng: v.lng, pinSource: v.pinSource, landmark: v.landmark,
@@ -82,12 +88,16 @@ export function PostErrandForm(p: Props) {
     items: requiresPurchase ? items.filter((i) => i.name.trim()) : [],
     stops: [...(hasPickup ? [toStop(pickupKind, pickup)] : []), toStop('dropoff', dropoff)],
     price: (form.elements.namedItem('price') as HTMLInputElement).value,
-    windowKind,
-    windowLocal: windowKind === 'by_time' ? (form.elements.namedItem('windowLocal') as HTMLInputElement).value : null,
+    windowKind: scheduling ? 'asap' : windowKind,
+    windowLocal: !scheduling && windowKind === 'by_time' ? (form.elements.namedItem('windowLocal') as HTMLInputElement).value : null,
     offerFirstTo: (form.elements.namedItem('offerFirstTo') as HTMLSelectElement | null)?.value || null,
     businessAccountId: businessId || null,
-    mediaIds: photos.map((ph) => ph.id),
-    publish,
+    mediaIds: scheduling ? [] : photos.map((ph) => ph.id),
+    publish: scheduling ? true : publish,
+    schedule: goLive === 'later' ? { kind: 'once', local: (form.elements.namedItem('liveAt') as HTMLInputElement).value }
+      : goLive === 'weekly' ? { kind: 'weekly', weekdays, time: (form.elements.namedItem('liveTime') as HTMLInputElement).value, until: (form.elements.namedItem('liveUntil') as HTMLInputElement).value || null }
+      : null,
+    windowMinutes: scheduling ? Number((form.elements.namedItem('windowMinutes') as HTMLSelectElement).value) || null : null,
   });
 
   return (
@@ -176,6 +186,43 @@ export function PostErrandForm(p: Props) {
             currency={{ code: p.currencyCode, minorUnit: p.minorUnit, displaySymbol: p.displaySymbol }}
             labels={{ title: tp('title'), errandFee: tp('errandFee'), serviceFee: tp('serviceFee', { rate: rateLabel(p.fees.serviceFeeBps, p.formatLocale) }), items: tp('items'), total: tp('total'), note: tp('whenPaid') }} />
         </div>
+        <fieldset data-testid="go-live">
+          <legend className="text-small font-medium">{t('goLive')}</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            <Radio name="goLive" value="now" checked={goLive === 'now'} onChange={() => setGoLive('now')} label={t('goLiveNow')} />
+            <Radio name="goLive" value="later" checked={goLive === 'later'} onChange={() => setGoLive('later')} label={t('goLiveLater')} />
+            <Radio name="goLive" value="weekly" checked={goLive === 'weekly'} onChange={() => setGoLive('weekly')} label={t('goLiveWeekly')} />
+          </div>
+          {goLive === 'later' ? (
+            <Field id="liveAt" label={t('liveAtLabel', { tz: p.timezoneLabel })} className="mt-3 max-w-[18rem]"><Input id="liveAt" name="liveAt" type="datetime-local" required /></Field>
+          ) : null}
+          {goLive === 'weekly' ? (
+            <div className="mt-3 flex flex-col gap-3">
+              <fieldset>
+                <legend className="text-small text-ink-2">{t('liveDays')}</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                    <Checkbox key={d} name="liveDays" value={String(d)} label={dayName(d)} checked={weekdays.includes(d)}
+                      onChange={(e) => setWeekdays((w) => (e.target.checked ? [...w, d].sort((a, b) => a - b) : w.filter((x) => x !== d)))} className="min-w-[5.5rem]" />
+                  ))}
+                </div>
+              </fieldset>
+              <div className="flex flex-wrap gap-4">
+                <Field id="liveTime" label={t('liveTimeLabel', { tz: p.timezoneLabel })} className="w-[12rem]"><Input id="liveTime" name="liveTime" type="time" required /></Field>
+                <Field id="liveUntil" label={t('liveUntilLabel')} hint={t('liveUntilHint')} className="w-[14rem]"><Input id="liveUntil" name="liveUntil" type="date" aria-describedby="liveUntil-hint" /></Field>
+              </div>
+            </div>
+          ) : null}
+          {scheduling ? <p className="mt-2 text-small text-ink-3">{t('scheduleHint')}</p> : null}
+        </fieldset>
+        {scheduling ? (
+          <Field id="windowMinutes" label={t('doneWithin')}>
+            <Select id="windowMinutes" name="windowMinutes" defaultValue="" className="max-w-[18rem]">
+              <option value="">{t('asap')}</option>
+              {[60, 120, 180, 240, 360, 480].map((m) => <option key={m} value={m}>{t('withinHours', { hours: m / 60 })}</option>)}
+            </Select>
+          </Field>
+        ) : (
         <fieldset>
           <legend className="text-small font-medium">{t('when')}</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -186,6 +233,7 @@ export function PostErrandForm(p: Props) {
             <Field id="windowLocal" label={t('byTimeLabel', { tz: p.timezoneLabel })} className="mt-3 max-w-[18rem]"><Input id="windowLocal" name="windowLocal" type="datetime-local" required /></Field>
           ) : null}
         </fieldset>
+        )}
       </div>
 
       {p.savedRunners.length ? (
@@ -211,6 +259,7 @@ export function PostErrandForm(p: Props) {
         </Field>
       ) : null}
 
+      {scheduling ? <p className="text-small text-ink-3">{t('scheduleNoPhotos')}</p> : (
       <div>
         <p className="text-small font-medium">{t('photos')}</p>
         <p className="mt-1 text-small text-ink-3">{t('photosHint')}</p>
@@ -231,10 +280,17 @@ export function PostErrandForm(p: Props) {
         ) : null}
         {uploadError ? <p role="alert" className="mt-2 text-small text-danger">{uploadError}</p> : null}
       </div>
+      )}
 
       <div className="flex flex-wrap gap-3">
-        <SubmitButton size="lg" onClick={() => setPublish(true)} disabled={uploading || pending}>{t('submit')}</SubmitButton>
-        <SubmitButton size="lg" variant="ghost" onClick={() => setPublish(false)} disabled={uploading || pending}>{t('saveDraft')}</SubmitButton>
+        {scheduling ? (
+          <SubmitButton size="lg" onClick={() => setPublish(true)} disabled={pending || (goLive === 'weekly' && weekdays.length === 0)}>{t('scheduleSubmit')}</SubmitButton>
+        ) : (
+          <>
+            <SubmitButton size="lg" onClick={() => setPublish(true)} disabled={uploading || pending}>{t('submit')}</SubmitButton>
+            <SubmitButton size="lg" variant="ghost" onClick={() => setPublish(false)} disabled={uploading || pending}>{t('saveDraft')}</SubmitButton>
+          </>
+        )}
       </div>
     </form>
   );

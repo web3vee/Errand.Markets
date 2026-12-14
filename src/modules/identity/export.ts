@@ -61,6 +61,8 @@ export async function exportAccountData(db: Db, userId: string, now = new Date()
         from safety_alerts where raised_by = ${uid} order by created_at`),
       locationsShared: await rows(tx, sql`select errand_id, lat, lng, accuracy_m, recorded_at from errand_locations where runner_id = ${uid} order by recorded_at`),
       savedRunners: await rows(tx, sql`select runner_id, created_at as saved_at from favourite_runners where customer_id = ${uid} order by created_at`),
+      scheduledErrands: await rows(tx, sql`select id, title, kind, weekdays, local_time, until_date, first_run_at, next_run_at, status, runs, created_at
+        from errand_schedules where customer_id = ${uid} order by created_at`),
       businessAccounts: await rows(tx, sql`select b.id, b.name, m.role, m.created_at as joined_at, b.status from business_members m
         join business_accounts b on b.id = m.business_id where m.user_id = ${uid} order by m.created_at`),
       reportsFiled: await rows(tx, sql`select subject_type, reason_code, details, status, created_at from reports where reporter_id = ${uid} order by created_at`),
