@@ -720,6 +720,18 @@
     "business_joined": {
       "title": "{name} a rejoint {business}",
       "body": "Votre invitation a été acceptée."
+    },
+    "schedule_reminder": {
+      "title": "« {title} » sera bientôt publiée",
+      "body": "Nous la publierons le {when}. Ouvrez vos courses programmées pour la sauter ou la mettre en pause."
+    },
+    "schedule_posted": {
+      "title": "« {title} » est en ligne",
+      "body": "Votre course programmée a été publiée. Nous vous préviendrons quand un Runner l’acceptera."
+    },
+    "schedule_skipped": {
+      "title": "« {title} » n’a pas été publiée",
+      "body": "Nous l’avons sautée cette fois-ci : {reason, select, missed {nous n’avons pas pu la publier à l’heure} business_over_budget {elle aurait dépassé le budget mensuel de l’équipe} business_over_cap {elle dépasse le montant autorisé par course pour l’équipe} business_not_allowed {vous ne pouvez plus publier pour cette équipe} account_not_allowed {votre compte ne peut pas publier de courses pour le moment} prohibited {elle mentionne quelque chose que nous ne pouvons pas transporter} price_below_minimum {le prix est désormais inférieur au minimum du marché} invalid_category {ce type de course n’est plus proposé} invalid_area {l’une de ses zones n’est plus desservie} other {un problème est survenu}}."
     }
   },
   "errandStatus": {
@@ -814,7 +826,17 @@
       "saved_runner_unavailable": "Ce Runner ne peut pas prendre de courses pour le moment. Choisissez quelqu’un d’autre ou proposez-la à tous les Runners.",
       "business_not_allowed": "Vous ne pouvez pas publier pour ce compte entreprise. Demandez à l’un de ses admins.",
       "business_over_cap": "Cette course dépasse le montant autorisé par course pour l’équipe (prix plus articles). Baissez-le ou demandez à un admin de relever la limite.",
-      "business_over_budget": "Cette course ferait dépasser le budget mensuel de l’équipe. Baissez-le ou demandez à un admin de relever le budget."
+      "business_over_budget": "Cette course ferait dépasser le budget mensuel de l’équipe. Baissez-le ou demandez à un admin de relever le budget.",
+      "schedule_not_found": "Cette programmation est introuvable.",
+      "schedule_invalid_time": "Choisissez une heure dans au moins 5 minutes et dans les 30 prochains jours.",
+      "schedule_invalid_days": "Choisissez au moins un jour de la semaine.",
+      "schedule_invalid_until": "Saisissez une date de fin valide, ou laissez vide.",
+      "schedule_invalid_window": "Choisissez le délai de réalisation.",
+      "schedule_no_runs": "Aucun des jours choisis ne tombe avant la date de fin.",
+      "schedule_too_many": "Vous avez atteint le nombre maximal de courses programmées (20). Arrêtez-en une d’abord.",
+      "schedule_ended": "Cette programmation est terminée.",
+      "schedule_not_paused": "Cette programmation n’est pas en pause.",
+      "schedule_not_active": "Cette programmation n’est pas active."
     },
     "heldForReview": "Merci — votre mission est en cours d’examen avant sa mise en ligne. Nous vous préviendrons.",
     "posted": "Votre mission est en ligne. Nous vous préviendrons quand un Runner l’acceptera.",
@@ -830,7 +852,21 @@
     "postForMe": "Moi seulement",
     "postForCap": "Jusqu’à {amount} par course.",
     "postForLeft": "Reste {amount} sur le budget du mois.",
-    "postForPaying": "Vous la payez comme d’habitude ; l’équipe la voit."
+    "postForPaying": "Vous la payez comme d’habitude ; l’équipe la voit.",
+    "goLive": "Quand doit-elle être publiée ?",
+    "goLiveNow": "Maintenant",
+    "goLiveLater": "Plus tard",
+    "goLiveWeekly": "Chaque semaine",
+    "liveAtLabel": "La publier le ({tz})",
+    "liveDays": "Ces jours-là",
+    "liveTimeLabel": "À ({tz})",
+    "liveUntilLabel": "Jusqu’au (facultatif)",
+    "liveUntilHint": "Laissez vide pour continuer jusqu’à ce que vous l’arrêtiez.",
+    "scheduleHint": "Nous la publierons pour vous à cette heure et vous préviendrons quand elle sera en ligne. Les prix, limites et vérifications s’appliquent au moment de la publication.",
+    "doneWithin": "À faire",
+    "withinHours": "{hours, plural, one {Dans l’heure qui suit la publication} other {Dans les # heures qui suivent la publication}}",
+    "scheduleNoPhotos": "Impossible d’ajouter des photos aux courses programmées.",
+    "scheduleSubmit": "Programmer la course"
   },
   "errands": {
     "title": "Mes missions",
@@ -1897,5 +1933,54 @@
     "postForShort": "Lui proposer une course",
     "remove": "Retirer",
     "removeName": "Retirer {name}"
+  },
+  "scheduled": {
+    "title": "Courses programmées",
+    "lead": "Les courses que vous avez programmées pour plus tard ou chaque semaine. Nous publions chacune à son heure et vous prévenons.",
+    "ok": {
+      "created": "Programmée. Nous la publierons à l’heure choisie.",
+      "pause": "En pause. Rien ne sera publié tant que vous n’aurez pas repris.",
+      "resume": "Reprise.",
+      "skip": "La prochaine est sautée.",
+      "stop": "Arrêtée. Les courses déjà publiées continuent."
+    },
+    "errors": {
+      "not_found": "Cette programmation est introuvable.",
+      "ended": "Cette programmation est terminée.",
+      "not_paused": "Cette programmation n’est pas en pause.",
+      "not_active": "Cette programmation n’est pas active."
+    },
+    "new": "Programmer une course",
+    "empty": "Rien n’est programmé. En publiant une course, choisissez « Plus tard » ou « Chaque semaine ».",
+    "weekly": "Chaque {days} à {time}",
+    "once": "Une fois, le {when}",
+    "until": "jusqu’au {date}",
+    "status": {
+      "active": "Programmée",
+      "paused": "En pause",
+      "ended": "Terminée"
+    },
+    "next": "Prochaine : {when}",
+    "pausedHelp": "En pause : rien n’est publié. Les publications manquées pendant la pause ne sont pas rattrapées à la reprise.",
+    "lastPosted": "Dernière publication {when}",
+    "viewErrand": "Voir la course",
+    "lastSkipped": "Non publiée {when} : {reason}.",
+    "skip": {
+      "missed": "nous n’avons pas pu la publier à l’heure",
+      "business_over_budget": "elle aurait dépassé le budget mensuel de l’équipe",
+      "business_over_cap": "elle dépasse le montant autorisé par course pour l’équipe",
+      "business_not_allowed": "vous ne pouvez plus publier pour cette équipe",
+      "account_not_allowed": "votre compte ne peut pas publier de courses pour le moment",
+      "prohibited": "elle mentionne quelque chose que nous ne pouvons pas transporter",
+      "price_below_minimum": "le prix est désormais inférieur au minimum du marché",
+      "invalid_category": "ce type de course n’est plus proposé",
+      "invalid_area": "l’une de ses zones n’est plus desservie",
+      "other": "un problème est survenu"
+    },
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "skipNext": "Sauter la prochaine",
+    "stop": "Arrêter",
+    "stopName": "Arrêter « {title} »"
   }
 }

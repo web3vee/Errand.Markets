@@ -41,63 +41,87 @@ export type CreateErrandInput = {
   offerFirstTo?: string | null;
   /** Business accounts (18): post it for this team (the poster must be one of its admins or posters). */
   businessAccountId?: string | null;
+  /** Scheduled errands (19): posted by this schedule. */
+  scheduleId?: string | null;
 };
 export type PublishOutcome = { errandId: string; status: 'draft' | 'open'; heldForReview: boolean };
 
+/**
+ * Every check createErrand makes before writing anything, plus prohibited-item screening's hard
+ * blocks. Scheduled errands (19) run it when the schedule is made, so a bad template fails then and
+ * not every week. `now` is when the errand would be posted.
+ */
+export async function validateErrandInput(db: Db, input: CreateErrandInput, now: Date): Promise<void> {
+  await asSystem(db, 'errands.validate (customer session verified by caller)', async (tx) => {
+    const prepared = await prepareErrand(tx, input, now);
+    const rules = await tx.select().from(prohibitedItems).where(and(eq(prohibitedItems.marketId, input.marketId), eq(prohibitedItems.active, true)));
+    const screen = screenText(
+      [input.title, input.description, ...prepared.items.map((i) => i.name), ...input.stops.flatMap((st) => [st.instructions ?? '', st.landmark])],
+      rules.map((r) => ({ id: r.id, label: r.label, keywords: r.keywords, action: r.action })),
+    );
+    if (screen.action === 'block') throw new ErrandError('prohibited', { labels: [...new Set(screen.matches.map((m) => m.label))] });
+  });
+}
+
+async function prepareErrand(tx: Tx, input: CreateErrandInput, now: Date) {
+  // Share lock: waits for an account deletion in progress (identity/deletion.ts), then sees its result.
+  const [u] = await tx.select({ marketId: users.marketId, status: users.status }).from(users).where(eq(users.id, input.customerId)).for('share');
+  if (!u || u.status !== 'active' || u.marketId !== input.marketId) throw new ErrandError('account_not_allowed');
+  const [cat] = await tx.select().from(errandCategories)
+    .where(and(eq(errandCategories.marketId, input.marketId), eq(errandCategories.key, input.categoryKey), eq(errandCategories.active, true)));
+  if (!cat) throw new ErrandError('invalid_category');
+  if (input.requiresPurchase && !cat.purchaseAllowed) throw new ErrandError('purchase_not_allowed');
+  const { fees } = await marketplaceConfig(tx, input.marketId);
+
+  if (input.priceMinor <= 0n) throw new ErrandError('price_required');
+  if (fees.minErrandPriceMinor !== null && input.priceMinor < fees.minErrandPriceMinor) throw new ErrandError('price_below_minimum', { min: fees.minErrandPriceMinor });
+  const items = input.requiresPurchase ? input.items : [];
+  if (input.requiresPurchase && items.length === 0) throw new ErrandError('items_required');
+  const itemEstimate = items.reduce((s, i) => s + i.estUnitPriceMinor * BigInt(i.qty), 0n);
+  if (fees.maxItemCostMinor !== null && itemEstimate > fees.maxItemCostMinor) throw new ErrandError('items_over_cap', { max: fees.maxItemCostMinor });
+  if (!input.stops.some((s) => s.kind === 'dropoff')) throw new ErrandError('dropoff_required');
+  // Q10: Runners see the title, details and item names before they're hired, so no contact details there.
+  // (Each stop has its own contact-phone field, which stays private until the errand is paid for.)
+  const [mk] = await tx.select({ regions: markets.phoneRegions }).from(markets).where(eq(markets.id, input.marketId));
+  for (const [field, text] of [['title', input.title], ['description', input.description], ['items', items.map((i) => i.name).join('\n')]] as const) {
+    const kinds = findContactDetails(text, mk!.regions);
+    if (kinds.length) throw new ErrandError('contact_details', { field, kinds });
+  }
+  if (input.windowKind === 'by_time') {
+    const w = input.windowEnd?.getTime() ?? 0;
+    if (w < now.getTime() + 15 * 60_000 || w > now.getTime() + 30 * 86_400_000) throw new ErrandError('invalid_window');
+  }
+
+  if (input.offerFirstTo) await checkOfferFirstTo(tx, input.customerId, input.offerFirstTo);
+  if (input.businessAccountId) {
+    await requireBusinessLimits(tx, { userId: input.customerId, marketId: input.marketId, businessId: input.businessAccountId,
+      valueMinor: errandValue(input.priceMinor, itemEstimate), publishing: input.publish, now });
+  }
+
+  const areas = await tx.select().from(serviceAreas).where(and(eq(serviceAreas.marketId, input.marketId), eq(serviceAreas.active, true)));
+  const placeRows = input.stops.map((s) => {
+    const area = areas.find((a) => a.id === s.serviceAreaId);
+    if (!area) throw new ErrandError('invalid_area');
+    let lat = Number(area.centerLat), lng = Number(area.centerLng), source: StopInput['pinSource'] = 'area_center';
+    if (s.lat !== null && s.lng !== null) {
+      const p = { lat: s.lat, lng: s.lng };
+      if (!isValidLatLng(p)) throw new ErrandError('invalid_pin');
+      // The pin must fall inside the chosen service area (we only operate there).
+      if (!area.boundary || !pointInGeometry(p, area.boundary as AreaGeometry)) throw new ErrandError('pin_outside_area');
+      ({ lat, lng } = p); source = s.pinSource === 'area_center' ? 'map' : s.pinSource;
+    }
+    return {
+      id: uuidv7(), marketId: input.marketId, ownerId: input.customerId, lat: lat.toFixed(6), lng: lng.toFixed(6), pinSource: source,
+      serviceAreaId: area.id, landmark: s.landmark, addressText: null, contactName: s.contactName, contactPhoneE164: s.contactPhoneE164,
+    };
+  });
+  return { cat, items, itemEstimate, placeRows };
+}
+
 export async function createErrand(db: Db, input: CreateErrandInput, now = new Date()): Promise<PublishOutcome> {
   return asSystem(db, 'errands.create (customer session verified by caller)', async (tx) => {
-    // Share lock: waits for an account deletion in progress (identity/deletion.ts), then sees its result.
-    const [u] = await tx.select({ marketId: users.marketId, status: users.status }).from(users).where(eq(users.id, input.customerId)).for('share');
-    if (!u || u.status !== 'active' || u.marketId !== input.marketId) throw new ErrandError('account_not_allowed');
-    const [cat] = await tx.select().from(errandCategories)
-      .where(and(eq(errandCategories.marketId, input.marketId), eq(errandCategories.key, input.categoryKey), eq(errandCategories.active, true)));
-    if (!cat) throw new ErrandError('invalid_category');
-    if (input.requiresPurchase && !cat.purchaseAllowed) throw new ErrandError('purchase_not_allowed');
-    const { fees } = await marketplaceConfig(tx, input.marketId);
-
-    if (input.priceMinor <= 0n) throw new ErrandError('price_required');
-    if (fees.minErrandPriceMinor !== null && input.priceMinor < fees.minErrandPriceMinor) throw new ErrandError('price_below_minimum', { min: fees.minErrandPriceMinor });
-    const items = input.requiresPurchase ? input.items : [];
-    if (input.requiresPurchase && items.length === 0) throw new ErrandError('items_required');
-    const itemEstimate = items.reduce((s, i) => s + i.estUnitPriceMinor * BigInt(i.qty), 0n);
-    if (fees.maxItemCostMinor !== null && itemEstimate > fees.maxItemCostMinor) throw new ErrandError('items_over_cap', { max: fees.maxItemCostMinor });
-    if (!input.stops.some((s) => s.kind === 'dropoff')) throw new ErrandError('dropoff_required');
-    // Q10: Runners see the title, details and item names before they're hired, so no contact details there.
-    // (Each stop has its own contact-phone field, which stays private until the errand is paid for.)
-    const [mk] = await tx.select({ regions: markets.phoneRegions }).from(markets).where(eq(markets.id, input.marketId));
-    for (const [field, text] of [['title', input.title], ['description', input.description], ['items', items.map((i) => i.name).join('\n')]] as const) {
-      const kinds = findContactDetails(text, mk!.regions);
-      if (kinds.length) throw new ErrandError('contact_details', { field, kinds });
-    }
-    if (input.windowKind === 'by_time') {
-      const w = input.windowEnd?.getTime() ?? 0;
-      if (w < now.getTime() + 15 * 60_000 || w > now.getTime() + 30 * 86_400_000) throw new ErrandError('invalid_window');
-    }
-
-    if (input.offerFirstTo) await checkOfferFirstTo(tx, input.customerId, input.offerFirstTo);
-    if (input.businessAccountId) {
-      await requireBusinessLimits(tx, { userId: input.customerId, marketId: input.marketId, businessId: input.businessAccountId,
-        valueMinor: errandValue(input.priceMinor, itemEstimate), publishing: input.publish, now });
-    }
-
-    const areas = await tx.select().from(serviceAreas).where(and(eq(serviceAreas.marketId, input.marketId), eq(serviceAreas.active, true)));
+    const { cat, items, itemEstimate, placeRows } = await prepareErrand(tx, input, now);
     const errandId = uuidv7();
-    const placeRows = input.stops.map((s) => {
-      const area = areas.find((a) => a.id === s.serviceAreaId);
-      if (!area) throw new ErrandError('invalid_area');
-      let lat = Number(area.centerLat), lng = Number(area.centerLng), source: StopInput['pinSource'] = 'area_center';
-      if (s.lat !== null && s.lng !== null) {
-        const p = { lat: s.lat, lng: s.lng };
-        if (!isValidLatLng(p)) throw new ErrandError('invalid_pin');
-        // The pin must fall inside the chosen service area (we only operate there).
-        if (!area.boundary || !pointInGeometry(p, area.boundary as AreaGeometry)) throw new ErrandError('pin_outside_area');
-        ({ lat, lng } = p); source = s.pinSource === 'area_center' ? 'map' : s.pinSource;
-      }
-      return {
-        id: uuidv7(), marketId: input.marketId, ownerId: input.customerId, lat: lat.toFixed(6), lng: lng.toFixed(6), pinSource: source,
-        serviceAreaId: area.id, landmark: s.landmark, addressText: null, contactName: s.contactName, contactPhoneE164: s.contactPhoneE164,
-      };
-    });
     const origin = placeRows[0]!.serviceAreaId;
 
     await tx.insert(places).values(placeRows);
@@ -105,7 +129,7 @@ export async function createErrand(db: Db, input: CreateErrandInput, now = new D
       id: errandId, marketId: input.marketId, customerId: input.customerId, categoryId: cat.id, title: input.title, description: input.description,
       currency: (await currencyOf(tx, input.marketId)), priceMinor: input.priceMinor, requiresPurchase: input.requiresPurchase, itemEstimateMinor: itemEstimate,
       originServiceAreaId: origin, windowKind: input.windowKind, windowEnd: input.windowKind === 'by_time' ? input.windowEnd : null,
-      reservedFor: input.offerFirstTo ?? null, businessAccountId: input.businessAccountId ?? null,
+      reservedFor: input.offerFirstTo ?? null, businessAccountId: input.businessAccountId ?? null, scheduleId: input.scheduleId ?? null,
     });
     await tx.insert(errandStops).values(input.stops.map((s, i) => ({ errandId, seq: i + 1, kind: s.kind, placeId: placeRows[i]!.id, instructions: s.instructions })));
     if (items.length) await tx.insert(errandItems).values(items.map((i) => ({ errandId, name: i.name, qty: i.qty, estUnitPriceMinor: i.estUnitPriceMinor })));

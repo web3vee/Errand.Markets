@@ -54,6 +54,10 @@ export const NOTIFICATION_TYPES = {
   // Business accounts (docs/architecture/18): in-app and push only (never an SMS to a number we were given).
   business_invite: { push: true, sms: false },
   business_joined: { push: true, sms: false },
+  // Scheduled errands (docs/architecture/19).
+  schedule_reminder: { push: true, sms: false },
+  schedule_posted: { push: true, sms: false },
+  schedule_skipped: { push: true, sms: false },
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

@@ -225,6 +225,20 @@
       "when": 1797238584364,
       "tag": "0031_business_accounts_security",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797240576357,
+      "tag": "0032_errand_schedules",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797240577132,
+      "tag": "0033_errand_schedules_security",
+      "breakpoints": true
     }
   ]
 }

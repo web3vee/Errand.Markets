@@ -35,6 +35,12 @@
 | Q37 | **Inviting someone without an account** (18). Text them a link, or wait for them to sign up? | Wait: the invitation is matched to their verified number when they sign up. We don't send SMS to numbers we were given (consent, cost, spoofing). | Built with default |
 | Q38 | **Who pays for a team errand** (18). The poster per errand, or the business monthly on invoice? | The poster, per errand, as today. Invoice billing needs credit terms and collections: a later step. | Built with default |
 | Q39 | **What the budget counts** (18). | Price plus estimated items, before fees, for errands published this month (market time) that are live or done. Cancelled ones free their share. | Built with default |
+| Q40 | **Late runs** (19). If posting is held up (an outage), post late or skip? | Skip if more than 60 minutes late, and tell the customer. A late errand could arrive after it's needed. | Built with default |
+| Q41 | **Resuming a paused schedule.** Post the runs missed while paused? | No: carry on from the next run. | Built with default |
+| Q42 | **Photos on scheduled errands.** | Not yet: uploads are tied to one errand and expire. Revisit by copying media per run. | Built with default |
+| Q43 | **Team limits for scheduled errands.** Check the budget when scheduling, or at each run? | At each run, as for any errand; a run over budget is skipped and the customer told. | Built with default |
+| Q44 | **A saved Runner offered first is no longer available** at run time. | Post to everyone instead of skipping the run. | Built with default |
+| Q45 | **Reminders** before a run: when and how? | One push an hour before, not for a run less than an hour after the schedule was made. | Built with default |
 
 ## Blocking Stage 3 (auth)
 
