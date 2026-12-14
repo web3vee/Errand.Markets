@@ -13,6 +13,17 @@ import { clientIp, defaultDb, providersFor, requireMarket } from './context';
 export async function sendPhoneCode(locale: string, marketSlug: string, phone: string, purpose: 'sign_in' | 'link'): Promise<string | null> {
   const market = await requireMarket(marketSlug);
   const t = await getTranslations({ locale });
+  // A setup problem (market still in sandbox mode on production, missing SMS keys) shows the "couldn't
+  // send" message instead of crashing the page; the log names what's missing. Checked before the rate
+  // limits so it doesn't use up the person's attempts.
+  let providers: Pick<ReturnType<typeof providersFor>, 'sms' | 'ctx'>;
+  try {
+    const all = providersFor(market, locale);
+    providers = { sms: all.sms, ctx: all.ctx };
+  } catch (e) {
+    console.error('otp provider setup failed', e);
+    return t('auth.errors.send_failed');
+  }
   const db = defaultDb();
   const ip = await clientIp();
   const cooldown = await hitRateLimit(db, `otp:cooldown:${phone}`, 1, OTP_POLICY.resendCooldownSeconds);
@@ -21,7 +32,7 @@ export async function sendPhoneCode(locale: string, marketSlug: string, phone: s
     const r = await hitRateLimit(db, key, limit, 3600);
     if (!r.allowed) return t('auth.errors.rate_limited', { minutes: Math.max(1, Math.ceil(r.retryAfterSeconds / 60)) });
   }
-  const { sms, ctx } = providersFor(market, locale);
+  const { sms, ctx } = providers;
   const send = async (code: string) => { await sms.send(ctx, { toE164: phone, body: t('sms.otp', { code }), purpose: 'otp' }); };
   const res = purpose === 'link' ? await auth().startPhoneLink(phone, send) : await auth().startOtp(phone, send);
   if (res.ok) return null;

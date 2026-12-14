@@ -7,6 +7,7 @@ import { routing } from '@/i18n/routing';
 import { localeDirection } from '@/lib/i18n-direction';
 import { geist } from '@/ui/fonts';
 import { RegisterServiceWorker } from '@/ui/pwa/register-sw';
+import { signedInHintScript } from '@/lib/signed-in-hint';
 import { tokensCss } from '@/ui/tokens';
 
 export function generateStaticParams() {
@@ -36,9 +37,10 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} dir={localeDirection(locale)} className={geist.variable}>
+    <html lang={locale} dir={localeDirection(locale)} className={geist.variable} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: tokensCss() }} />
+        <script dangerouslySetInnerHTML={{ __html: signedInHintScript }} />
       </head>
       <body className="min-h-dvh">
         {children}

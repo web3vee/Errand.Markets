@@ -10,6 +10,9 @@ import { areaContaining, isValidLatLng, pointInGeometry, type AreaGeometry } fro
 import { screenText } from './domain/screening';
 import { findContactDetails } from '../messaging/domain/contact-guard';
 import { ACTIVE_RUNNER_STATUSES, checkAccept, type ErrandStatus } from './domain/state-machine';
+import { heldForSomeoneElse, holdEndsAt, reservationActive } from '../rehire/domain/rehire';
+import { checkPostFor } from '../business/service';
+import { errandValue } from '../business/domain/business';
 
 export class ErrandError extends Error {
   constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
@@ -34,57 +37,91 @@ export type CreateErrandInput = {
   customerId: string; marketId: string; categoryKey: string; title: string; description: string; priceMinor: bigint;
   requiresPurchase: boolean; items: { name: string; qty: number; estUnitPriceMinor: bigint }[];
   stops: StopInput[]; windowKind: 'asap' | 'by_time'; windowEnd: Date | null; mediaIds: string[]; publish: boolean;
+  /** Rehire (17): offer it first to one of the customer's saved Runners. */
+  offerFirstTo?: string | null;
+  /** Business accounts (18): post it for this team (the poster must be one of its admins or posters). */
+  businessAccountId?: string | null;
+  /** Scheduled errands (19): posted by this schedule. */
+  scheduleId?: string | null;
 };
 export type PublishOutcome = { errandId: string; status: 'draft' | 'open'; heldForReview: boolean };
 
+/**
+ * Every check createErrand makes before writing anything, plus prohibited-item screening's hard
+ * blocks. Scheduled errands (19) run it when the schedule is made, so a bad template fails then and
+ * not every week. `now` is when the errand would be posted.
+ */
+export async function validateErrandInput(db: Db, input: CreateErrandInput, now: Date): Promise<void> {
+  await asSystem(db, 'errands.validate (customer session verified by caller)', async (tx) => {
+    const prepared = await prepareErrand(tx, input, now);
+    const rules = await tx.select().from(prohibitedItems).where(and(eq(prohibitedItems.marketId, input.marketId), eq(prohibitedItems.active, true)));
+    const screen = screenText(
+      [input.title, input.description, ...prepared.items.map((i) => i.name), ...input.stops.flatMap((st) => [st.instructions ?? '', st.landmark])],
+      rules.map((r) => ({ id: r.id, label: r.label, keywords: r.keywords, action: r.action })),
+    );
+    if (screen.action === 'block') throw new ErrandError('prohibited', { labels: [...new Set(screen.matches.map((m) => m.label))] });
+  });
+}
+
+async function prepareErrand(tx: Tx, input: CreateErrandInput, now: Date) {
+  // Share lock: waits for an account deletion in progress (identity/deletion.ts), then sees its result.
+  const [u] = await tx.select({ marketId: users.marketId, status: users.status }).from(users).where(eq(users.id, input.customerId)).for('share');
+  if (!u || u.status !== 'active' || u.marketId !== input.marketId) throw new ErrandError('account_not_allowed');
+  const [cat] = await tx.select().from(errandCategories)
+    .where(and(eq(errandCategories.marketId, input.marketId), eq(errandCategories.key, input.categoryKey), eq(errandCategories.active, true)));
+  if (!cat) throw new ErrandError('invalid_category');
+  if (input.requiresPurchase && !cat.purchaseAllowed) throw new ErrandError('purchase_not_allowed');
+  const { fees } = await marketplaceConfig(tx, input.marketId);
+
+  if (input.priceMinor <= 0n) throw new ErrandError('price_required');
+  if (fees.minErrandPriceMinor !== null && input.priceMinor < fees.minErrandPriceMinor) throw new ErrandError('price_below_minimum', { min: fees.minErrandPriceMinor });
+  const items = input.requiresPurchase ? input.items : [];
+  if (input.requiresPurchase && items.length === 0) throw new ErrandError('items_required');
+  const itemEstimate = items.reduce((s, i) => s + i.estUnitPriceMinor * BigInt(i.qty), 0n);
+  if (fees.maxItemCostMinor !== null && itemEstimate > fees.maxItemCostMinor) throw new ErrandError('items_over_cap', { max: fees.maxItemCostMinor });
+  if (!input.stops.some((s) => s.kind === 'dropoff')) throw new ErrandError('dropoff_required');
+  // Q10: Runners see the title, details and item names before they're hired, so no contact details there.
+  // (Each stop has its own contact-phone field, which stays private until the errand is paid for.)
+  const [mk] = await tx.select({ regions: markets.phoneRegions }).from(markets).where(eq(markets.id, input.marketId));
+  for (const [field, text] of [['title', input.title], ['description', input.description], ['items', items.map((i) => i.name).join('\n')]] as const) {
+    const kinds = findContactDetails(text, mk!.regions);
+    if (kinds.length) throw new ErrandError('contact_details', { field, kinds });
+  }
+  if (input.windowKind === 'by_time') {
+    const w = input.windowEnd?.getTime() ?? 0;
+    if (w < now.getTime() + 15 * 60_000 || w > now.getTime() + 30 * 86_400_000) throw new ErrandError('invalid_window');
+  }
+
+  if (input.offerFirstTo) await checkOfferFirstTo(tx, input.customerId, input.offerFirstTo);
+  if (input.businessAccountId) {
+    await requireBusinessLimits(tx, { userId: input.customerId, marketId: input.marketId, businessId: input.businessAccountId,
+      valueMinor: errandValue(input.priceMinor, itemEstimate), publishing: input.publish, now });
+  }
+
+  const areas = await tx.select().from(serviceAreas).where(and(eq(serviceAreas.marketId, input.marketId), eq(serviceAreas.active, true)));
+  const placeRows = input.stops.map((s) => {
+    const area = areas.find((a) => a.id === s.serviceAreaId);
+    if (!area) throw new ErrandError('invalid_area');
+    let lat = Number(area.centerLat), lng = Number(area.centerLng), source: StopInput['pinSource'] = 'area_center';
+    if (s.lat !== null && s.lng !== null) {
+      const p = { lat: s.lat, lng: s.lng };
+      if (!isValidLatLng(p)) throw new ErrandError('invalid_pin');
+      // The pin must fall inside the chosen service area (we only operate there).
+      if (!area.boundary || !pointInGeometry(p, area.boundary as AreaGeometry)) throw new ErrandError('pin_outside_area');
+      ({ lat, lng } = p); source = s.pinSource === 'area_center' ? 'map' : s.pinSource;
+    }
+    return {
+      id: uuidv7(), marketId: input.marketId, ownerId: input.customerId, lat: lat.toFixed(6), lng: lng.toFixed(6), pinSource: source,
+      serviceAreaId: area.id, landmark: s.landmark, addressText: null, contactName: s.contactName, contactPhoneE164: s.contactPhoneE164,
+    };
+  });
+  return { cat, items, itemEstimate, placeRows };
+}
+
 export async function createErrand(db: Db, input: CreateErrandInput, now = new Date()): Promise<PublishOutcome> {
   return asSystem(db, 'errands.create (customer session verified by caller)', async (tx) => {
-    // Share lock: waits for an account deletion in progress (identity/deletion.ts), then sees its result.
-    const [u] = await tx.select({ marketId: users.marketId, status: users.status }).from(users).where(eq(users.id, input.customerId)).for('share');
-    if (!u || u.status !== 'active' || u.marketId !== input.marketId) throw new ErrandError('account_not_allowed');
-    const [cat] = await tx.select().from(errandCategories)
-      .where(and(eq(errandCategories.marketId, input.marketId), eq(errandCategories.key, input.categoryKey), eq(errandCategories.active, true)));
-    if (!cat) throw new ErrandError('invalid_category');
-    if (input.requiresPurchase && !cat.purchaseAllowed) throw new ErrandError('purchase_not_allowed');
-    const { fees } = await marketplaceConfig(tx, input.marketId);
-
-    if (input.priceMinor <= 0n) throw new ErrandError('price_required');
-    if (fees.minErrandPriceMinor !== null && input.priceMinor < fees.minErrandPriceMinor) throw new ErrandError('price_below_minimum', { min: fees.minErrandPriceMinor });
-    const items = input.requiresPurchase ? input.items : [];
-    if (input.requiresPurchase && items.length === 0) throw new ErrandError('items_required');
-    const itemEstimate = items.reduce((s, i) => s + i.estUnitPriceMinor * BigInt(i.qty), 0n);
-    if (fees.maxItemCostMinor !== null && itemEstimate > fees.maxItemCostMinor) throw new ErrandError('items_over_cap', { max: fees.maxItemCostMinor });
-    if (!input.stops.some((s) => s.kind === 'dropoff')) throw new ErrandError('dropoff_required');
-    // Q10: Runners see the title, details and item names before they're hired, so no contact details there.
-    // (Each stop has its own contact-phone field, which stays private until the errand is paid for.)
-    const [mk] = await tx.select({ regions: markets.phoneRegions }).from(markets).where(eq(markets.id, input.marketId));
-    for (const [field, text] of [['title', input.title], ['description', input.description], ['items', items.map((i) => i.name).join('\n')]] as const) {
-      const kinds = findContactDetails(text, mk!.regions);
-      if (kinds.length) throw new ErrandError('contact_details', { field, kinds });
-    }
-    if (input.windowKind === 'by_time') {
-      const w = input.windowEnd?.getTime() ?? 0;
-      if (w < now.getTime() + 15 * 60_000 || w > now.getTime() + 30 * 86_400_000) throw new ErrandError('invalid_window');
-    }
-
-    const areas = await tx.select().from(serviceAreas).where(and(eq(serviceAreas.marketId, input.marketId), eq(serviceAreas.active, true)));
+    const { cat, items, itemEstimate, placeRows } = await prepareErrand(tx, input, now);
     const errandId = uuidv7();
-    const placeRows = input.stops.map((s) => {
-      const area = areas.find((a) => a.id === s.serviceAreaId);
-      if (!area) throw new ErrandError('invalid_area');
-      let lat = Number(area.centerLat), lng = Number(area.centerLng), source: StopInput['pinSource'] = 'area_center';
-      if (s.lat !== null && s.lng !== null) {
-        const p = { lat: s.lat, lng: s.lng };
-        if (!isValidLatLng(p)) throw new ErrandError('invalid_pin');
-        // The pin must fall inside the chosen service area (we only operate there).
-        if (!area.boundary || !pointInGeometry(p, area.boundary as AreaGeometry)) throw new ErrandError('pin_outside_area');
-        ({ lat, lng } = p); source = s.pinSource === 'area_center' ? 'map' : s.pinSource;
-      }
-      return {
-        id: uuidv7(), marketId: input.marketId, ownerId: input.customerId, lat: lat.toFixed(6), lng: lng.toFixed(6), pinSource: source,
-        serviceAreaId: area.id, landmark: s.landmark, addressText: null, contactName: s.contactName, contactPhoneE164: s.contactPhoneE164,
-      };
-    });
     const origin = placeRows[0]!.serviceAreaId;
 
     await tx.insert(places).values(placeRows);
@@ -92,6 +129,7 @@ export async function createErrand(db: Db, input: CreateErrandInput, now = new D
       id: errandId, marketId: input.marketId, customerId: input.customerId, categoryId: cat.id, title: input.title, description: input.description,
       currency: (await currencyOf(tx, input.marketId)), priceMinor: input.priceMinor, requiresPurchase: input.requiresPurchase, itemEstimateMinor: itemEstimate,
       originServiceAreaId: origin, windowKind: input.windowKind, windowEnd: input.windowKind === 'by_time' ? input.windowEnd : null,
+      reservedFor: input.offerFirstTo ?? null, businessAccountId: input.businessAccountId ?? null, scheduleId: input.scheduleId ?? null,
     });
     await tx.insert(errandStops).values(input.stops.map((s, i) => ({ errandId, seq: i + 1, kind: s.kind, placeId: placeRows[i]!.id, instructions: s.instructions })));
     if (items.length) await tx.insert(errandItems).values(items.map((i) => ({ errandId, name: i.name, qty: i.qty, estUnitPriceMinor: i.estUnitPriceMinor })));
@@ -130,12 +168,38 @@ async function publishInTx(tx: Tx, errandId: string, actorId: string, now: Date,
     await recordEvent(tx, errandId, 'draft', 'draft', 'held_for_review', 'system', null, { matches: screen.matches });
     return { errandId, status: 'draft', heldForReview: true };
   }
+  // Business accounts (18): the poster must still be allowed to post for the team, within its limits.
+  if (e.businessAccountId) {
+    const r = await checkPostFor(tx, { userId: e.customerId, marketId: e.marketId, businessId: e.businessAccountId, valueMinor: errandValue(e.priceMinor, e.itemEstimateMinor), publishing: true, errandId: e.id, now });
+    if (!r.ok) {
+      // Cleared by an admin but no longer fits the team's limits: it stays a draft the customer can change.
+      if (opts.reviewCleared) return { errandId, status: 'draft', heldForReview: false };
+      throw new ErrandError(`business_${r.reason}`);
+    }
+  }
   const { fees } = await marketplaceConfig(tx, e.marketId);
   const byExpiry = new Date(now.getTime() + fees.errandDefaultExpiryHours * 3_600_000);
   const expiresAt = e.windowEnd && e.windowEnd < byExpiry ? e.windowEnd : byExpiry;
-  await tx.update(errands).set({ status: 'open', publishedAt: now, expiresAt, feeScheduleId: fees.id, version: sql`${errands.version} + 1` }).where(eq(errands.id, errandId));
-  await recordEvent(tx, errandId, 'draft', 'open', 'published', 'customer', actorId);
+  // Rehire (17): the saved Runner's head start runs from publishing (a held errand gets it once cleared).
+  const hold = e.reservedFor ? { reservedUntil: holdEndsAt(now), reservationEndedAt: null } : {};
+  await tx.update(errands).set({ status: 'open', publishedAt: now, expiresAt, feeScheduleId: fees.id, version: sql`${errands.version} + 1`, ...hold }).where(eq(errands.id, errandId));
+  await recordEvent(tx, errandId, 'draft', 'open', 'published', 'customer', actorId, e.reservedFor ? { offeredFirstTo: e.reservedFor } : {});
   return { errandId, status: 'open', heldForReview: false };
+}
+
+/** Rehire (17): the Runner must be saved by this customer, verified, active, and neither has blocked the other. */
+async function checkOfferFirstTo(tx: Tx, customerId: string, runnerId: string) {
+  const ok = (await tx.execute(sql`select 1 from favourite_runners f
+    join users u on u.id = f.runner_id and u.status = 'active'
+    join runner_profiles rp on rp.user_id = f.runner_id and rp.kyc_status = 'approved'
+    join user_roles r on r.user_id = f.runner_id and r.role = 'runner' and r.status = 'active'
+    where f.customer_id = ${customerId} and f.runner_id = ${runnerId}`)) as unknown as unknown[];
+  if (!ok.length || await isBlockedEitherWay(tx, customerId, runnerId)) throw new ErrandError('saved_runner_unavailable');
+}
+
+async function requireBusinessLimits(tx: Tx, input: Parameters<typeof checkPostFor>[1]) {
+  const r = await checkPostFor(tx, input);
+  if (!r.ok) throw new ErrandError(`business_${r.reason}`);
 }
 
 async function currencyOf(tx: Tx, marketId: string) {
@@ -159,6 +223,10 @@ export async function editPrice(db: Db, customerId: string, errandId: string, pr
     const { fees } = await marketplaceConfig(tx, e.marketId);
     if (priceMinor <= 0n) throw new ErrandError('price_required');
     if (fees.minErrandPriceMinor !== null && priceMinor < fees.minErrandPriceMinor) throw new ErrandError('price_below_minimum', { min: fees.minErrandPriceMinor });
+    if (e.businessAccountId) {
+      await requireBusinessLimits(tx, { userId: e.customerId, marketId: e.marketId, businessId: e.businessAccountId,
+        valueMinor: errandValue(priceMinor, e.itemEstimateMinor), publishing: e.status === 'open', errandId: e.id, now: new Date() });
+    }
     await tx.update(errands).set({ priceMinor, version: e.version + 1 }).where(eq(errands.id, errandId));
     await recordEvent(tx, errandId, e.status, e.status, 'price_changed', 'customer', customerId, { from: e.priceMinor.toString(), to: priceMinor.toString() });
     return { version: e.version + 1 };
@@ -180,7 +248,7 @@ export async function acceptErrand(db: Db, runnerId: string, errandId: string, e
     const check = checkAccept({
       errand: { status: e.status, marketId: e.marketId, customerId: e.customerId, reviewState: e.reviewState },
       runner: { id: runnerId, marketId: u?.marketId ?? '', kycStatus: rp?.kyc ?? 'none', hasRunnerRole: !!role && u?.status === 'active', activeCount: n },
-      maxConcurrent: rules.maxConcurrentErrands, blocked,
+      maxConcurrent: rules.maxConcurrentErrands, blocked, heldForSomeoneElse: heldForSomeoneElse(e, runnerId, now),
     });
     if (!check.ok) throw new ErrandError(check.reason);
     // The price the Runner saw must still be the price (customer may have just edited it).
@@ -188,8 +256,9 @@ export async function acceptErrand(db: Db, runnerId: string, errandId: string, e
 
     const offerId = uuidv7();
     await tx.insert(offers).values({ id: offerId, marketId: e.marketId, errandId, runnerId, kind: 'accept_price', amountMinor: e.priceMinor, currency: e.currency, status: 'accepted' });
-    await tx.update(errands).set({ status: 'offer_accepted', runnerId, acceptedOfferId: offerId, acceptedAt: now, version: e.version + 1 }).where(eq(errands.id, errandId));
-    await recordEvent(tx, errandId, 'open', 'offer_accepted', 'runner_accepted', 'runner', runnerId, { price: e.priceMinor.toString() });
+    const rehired = reservationActive(e, now) && e.reservedFor === runnerId;
+    await tx.update(errands).set({ status: 'offer_accepted', runnerId, acceptedOfferId: offerId, acceptedAt: now, version: e.version + 1, ...(rehired ? { reservationEndedAt: now } : {}) }).where(eq(errands.id, errandId));
+    await recordEvent(tx, errandId, 'open', 'offer_accepted', 'runner_accepted', 'runner', runnerId, { price: e.priceMinor.toString(), ...(rehired ? { rehired: true } : {}) });
     // Reopened after its first Runner backed out (Q6): the customer has already paid, so it's funded straight away.
     const prepaid = await holdsPayment(tx, errandId);
     if (prepaid) {
@@ -286,6 +355,8 @@ export async function stopAreas(db: Db, errandId: string) {
 export type OpenErrandCard = {
   id: string; title: string; categoryKey: string; categoryNameKey: string; priceMinor: bigint; currency: string; requiresPurchase: boolean;
   itemEstimateMinor: bigint; windowKind: string; windowEnd: Date | null; publishedAt: Date | null; expiresAt: Date | null; areaNames: LocalizedText[];
+  /** Rehire (17): the customer asked for this Runner first, until `offeredUntil`. */
+  offeredToMe: boolean; offeredUntil: Date | null;
 };
 
 /**
@@ -299,25 +370,29 @@ export async function browseOpenErrands(db: Db, runnerId: string, opts: { market
     const blockedIds = (await tx.select({ a: blocks.blockerId, b: blocks.blockedId }).from(blocks).where(or(eq(blocks.blockerId, runnerId), eq(blocks.blockedId, runnerId))))
       .map((r) => (r.a === runnerId ? r.b : r.a));
     const conds = [eq(errands.marketId, opts.marketId), eq(errands.status, 'open'), ne(errands.customerId, runnerId)];
+    // Rehire (17): an errand held for a saved Runner is theirs alone until the hold ends.
+    const forMe = sql`(${errands.reservedFor} = ${runnerId} and ${errands.reservationEndedAt} is null and ${errands.reservedUntil} > now())`;
+    conds.push(sql`(${errands.reservedFor} is null or ${errands.reservationEndedAt} is not null or ${errands.reservedUntil} <= now() or ${errands.reservedFor} = ${runnerId})`);
     if (blockedIds.length) conds.push(sql`${errands.customerId} not in (${sql.join(blockedIds.map((id) => sql`${id}`), sql`, `)})`);
     if (opts.categoryKey) conds.push(eq(errandCategories.key, opts.categoryKey));
     if (opts.before) conds.push(sql`${errands.publishedAt} < ${opts.before.toISOString()}`);
     if (!opts.allAreas) {
-      if (!myAreas.length) return [];
-      conds.push(sql`exists (select 1 from errand_stops s join places p on p.id = s.place_id where s.errand_id = ${errands.id} and p.service_area_id in (${sql.join(myAreas.map((id) => sql`${id}`), sql`, `)}))`);
+      if (!myAreas.length) conds.push(forMe);
+      else conds.push(sql`(${forMe} or exists (select 1 from errand_stops s join places p on p.id = s.place_id where s.errand_id = ${errands.id} and p.service_area_id in (${sql.join(myAreas.map((id) => sql`${id}`), sql`, `)})))`);
     }
     const rows = await tx.select({
       id: errands.id, title: errands.title, categoryKey: errandCategories.key, categoryNameKey: errandCategories.nameKey, priceMinor: errands.priceMinor,
       currency: errands.currency, requiresPurchase: errands.requiresPurchase, itemEstimateMinor: errands.itemEstimateMinor, windowKind: errands.windowKind,
       windowEnd: errands.windowEnd, publishedAt: errands.publishedAt, expiresAt: errands.expiresAt,
+      offeredToMe: sql<boolean>`${forMe}`, offeredUntil: errands.reservedUntil,
     }).from(errands).innerJoin(errandCategories, eq(errandCategories.id, errands.categoryId))
-      .where(and(...conds)).orderBy(desc(errands.publishedAt)).limit(Math.min(opts.limit ?? 20, 50));
+      .where(and(...conds)).orderBy(desc(forMe), desc(errands.publishedAt)).limit(Math.min(opts.limit ?? 20, 50));
     const areaRows = rows.length ? await tx.select({ errandId: errandStops.errandId, areaId: serviceAreas.id, name: serviceAreas.name }).from(errandStops)
       .innerJoin(places, eq(places.id, errandStops.placeId)).innerJoin(serviceAreas, eq(serviceAreas.id, places.serviceAreaId))
       .where(inArray(errandStops.errandId, rows.map((r) => r.id))).orderBy(asc(errandStops.seq)) : [];
     return rows.map((r) => {
       const mine = areaRows.filter((a) => a.errandId === r.id);
-      return { ...r, areaNames: mine.filter((a, i) => mine.findIndex((b) => b.areaId === a.areaId) === i).map((a) => a.name) };
+      return { ...r, offeredToMe: !!r.offeredToMe, offeredUntil: r.offeredToMe ? r.offeredUntil : null, areaNames: mine.filter((a, i) => mine.findIndex((b) => b.areaId === a.areaId) === i).map((a) => a.name) };
     });
   });
 }

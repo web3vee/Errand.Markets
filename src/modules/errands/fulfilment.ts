@@ -10,13 +10,14 @@
  */
 import { and, asc, desc, eq, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/client';
-import { conversations, disputes, errands, marketFeeSchedules, media, offers, paymentIntents, ratings, runnerProfiles, topupRequests } from '../../../db/schema';
+import { conversations, disputes, errands, handoverCodes, marketFeeSchedules, media, offers, paymentIntents, ratings, runnerProfiles, topupRequests } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import {
   CANCELLABLE_BY_CUSTOMER, checkComplete, DISPUTABLE_STATUSES, DISPUTE_REASONS, partyOf, ratingWindowOpen, remindersDue, type DisputeReason, type Party,
 } from './domain/fulfilment';
 import { ErrandError, holdsPayment, marketplaceConfig, recordEvent } from './service';
 import { refundEscrow, releaseEscrow, settleCancellation } from '../payments/service';
+import { onErrandStarted } from '../safety/service';
 
 type ErrandRow = typeof errands.$inferSelect;
 
@@ -52,6 +53,7 @@ export async function startErrand(db: Db, runnerId: string, errandId: string, no
     requireStatus(e, 'funded');
     await tx.update(errands).set({ status: 'in_progress', startedAt: now, version: e.version + 1 }).where(eq(errands.id, e.id));
     await recordEvent(tx, e.id, 'funded', 'in_progress', 'started', 'runner', runnerId);
+    await onErrandStarted(tx, e, now); // first check-in + handover code (docs/architecture/15)
     return summary(e);
   });
 }
@@ -79,10 +81,12 @@ export async function completeErrand(db: Db, runnerId: string, errandId: string,
     const autoReleaseAt = new Date(now.getTime() + fees.autoReleaseHours * 3_600_000);
     const itemActualMinor = e.requiresPurchase ? input.itemActualMinor : null;
     await closeOpenTopups(tx, e.id);
-    await tx.update(errands).set({ status: 'completed_pending_confirmation', completedAt: now, autoReleaseAt, itemActualMinor, remindersSent: 0, version: e.version + 1 })
+    // Whether the Runner confirmed the handover with the customer's code (checked before this call).
+    const [handover] = await tx.select({ verifiedAt: handoverCodes.verifiedAt }).from(handoverCodes).where(eq(handoverCodes.errandId, e.id));
+    await tx.update(errands).set({ status: 'completed_pending_confirmation', completedAt: now, autoReleaseAt, itemActualMinor, remindersSent: 0, checkInDueAt: null, checkInPromptedAt: null, version: e.version + 1 })
       .where(eq(errands.id, e.id));
     await recordEvent(tx, e.id, 'in_progress', 'completed_pending_confirmation', 'completed', 'runner', runnerId, {
-      proofs: proofCount, receipts: receiptCount, ...(itemActualMinor !== null ? { itemActualMinor: itemActualMinor.toString(), itemEstimateMinor: e.itemEstimateMinor.toString() } : {}),
+      proofs: proofCount, receipts: receiptCount, handover: handover?.verifiedAt ? 'verified' : 'not_verified', ...(itemActualMinor !== null ? { itemActualMinor: itemActualMinor.toString(), itemEstimateMinor: e.itemEstimateMinor.toString() } : {}),
     });
     return { ...summary(e), autoReleaseAt };
   });

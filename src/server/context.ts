@@ -18,6 +18,8 @@ export { defaultDb } from '../../db/client';
 
 export const getMarket = cache(async (slug: string) => marketSource().bySlug(slug));
 export const getMarketById = cache(async (id: string) => (await marketSource().list()).find((m) => m.id === id) ?? null);
+/** Every configured market that exists in the database (has an id). */
+export const listMarkets = cache(async () => (await marketSource().list()).filter((m): m is MarketRecord & { id: string } => m.id !== null));
 
 export async function requireMarket(slug: string): Promise<MarketRecord & { id: string }> {
   const m = await getMarket(slug);
@@ -37,9 +39,18 @@ export function providerDeps(market: MarketRecord, locale: string) {
   };
 }
 
+/**
+ * A market's providers, each built only when it is used (destructure what you need), so a missing
+ * credential for one (say KYC) can't break another (say the sign-in SMS).
+ */
 export function providersFor(market: MarketRecord, locale: string) {
   const deps = providerDeps(market, locale);
-  return { ctx: providerContext(market, locale), sms: smsFor(market, deps), kyc: kycFor(market, deps), payment: () => paymentFor(market, deps) };
+  return {
+    get ctx() { return providerContext(market, locale); },
+    get sms() { return smsFor(market, deps); },
+    get kyc() { return kycFor(market, deps); },
+    payment: () => paymentFor(market, deps),
+  };
 }
 
 /** SANDBOX ONLY: most recent outbox message to a phone (shown on the code screen so testers can sign in). */
@@ -115,6 +126,18 @@ export async function requireAdmin(perm: AdminPermission) {
   const account = await currentAccount();
   if (!account) notFound();
   const scope = adminScope(account.roles, account.adminGrants, perm);
+  if (scope !== 'all' && scope.length === 0) notFound();
+  return { session, account, scope };
+}
+
+/** Admin pages open to several permissions (e.g. safety: ops or support). Scope is the union of them. */
+export async function requireAdminAnyOf(perms: AdminPermission[]) {
+  const session = await getSession();
+  if (!session) notFound();
+  const account = await currentAccount();
+  if (!account) notFound();
+  const scopes = perms.map((p) => adminScope(account.roles, account.adminGrants, p));
+  const scope: 'all' | string[] = scopes.includes('all') ? 'all' : [...new Set(scopes.flatMap((s) => (s === 'all' ? [] : s)))];
   if (scope !== 'all' && scope.length === 0) notFound();
   return { session, account, scope };
 }

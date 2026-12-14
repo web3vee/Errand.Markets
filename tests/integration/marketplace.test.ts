@@ -66,7 +66,7 @@ describe.each(ALL_MARKET_CODES)('marketplace — %s', (code) => {
     const card = cards.find((c) => c.id === errandId)!;
     expect(card).toBeTruthy();
     expect(JSON.stringify(card, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))).not.toMatch(/Blue gate|landmark|customer/i);
-    expect(Object.keys(card).sort()).toEqual(['areaNames', 'categoryKey', 'categoryNameKey', 'currency', 'expiresAt', 'id', 'itemEstimateMinor', 'priceMinor', 'publishedAt', 'requiresPurchase', 'title', 'windowEnd', 'windowKind']);
+    expect(Object.keys(card).sort()).toEqual(['areaNames', 'categoryKey', 'categoryNameKey', 'currency', 'expiresAt', 'id', 'itemEstimateMinor', 'offeredToMe', 'offeredUntil', 'priceMinor', 'publishedAt', 'requiresPurchase', 'title', 'windowEnd', 'windowKind']);
 
     const detail = await openErrandForRunner(db(), r1.id, customer.marketId, errandId);
     expect(detail?.description).toBe('Small box');

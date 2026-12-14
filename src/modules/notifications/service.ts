@@ -43,6 +43,21 @@ export const NOTIFICATION_TYPES = {
   topup_requested: { push: true, sms: true },
   topup_declined: { push: true, sms: false },
   topup_paid: { push: true, sms: true },
+  // Safety (docs/architecture/15): alerts reach staff by SMS too; a missed check-in costs someone their safety.
+  safety_alert: { push: true, sms: true },
+  safety_check_in: { push: true, sms: true },
+  safety_acknowledged: { push: true, sms: true },
+  safety_resolved: { push: true, sms: false },
+  // Rehire (docs/architecture/17): a saved Runner's head start is short, so it goes by SMS too.
+  rehire_offer: { push: true, sms: true },
+  rehire_opened: { push: true, sms: false },
+  // Business accounts (docs/architecture/18): in-app and push only (never an SMS to a number we were given).
+  business_invite: { push: true, sms: false },
+  business_joined: { push: true, sms: false },
+  // Scheduled errands (docs/architecture/19).
+  schedule_reminder: { push: true, sms: false },
+  schedule_posted: { push: true, sms: false },
+  schedule_skipped: { push: true, sms: false },
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

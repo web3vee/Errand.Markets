@@ -3,6 +3,10 @@ import { areasWithBoundaries, feeScheduleFor, marketplaceConfig } from '@/module
 import { serializeFees } from '@/ui/pricing/price-summary';
 import { currencySymbol } from '@/lib/money';
 import { defaultDb, requireVerifiedPhone } from '@/server/context';
+import { REHIRE_FIRST_MINUTES } from '@/modules/rehire/domain/rehire';
+import { listSavedRunners } from '@/modules/rehire/service';
+import { budgetLeft } from '@/modules/business/domain/business';
+import { postingBusinesses } from '@/modules/business/service';
 import { money, tzLabel } from '@/server/format';
 import { Notice } from '@/ui/forms/fields';
 import { Container } from '@/ui/primitives/container';
@@ -15,16 +19,21 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t('post.title') };
 }
 
-export default async function NewErrand({ params, searchParams }: { params: Promise<{ locale: string; market: string }>; searchParams: Promise<{ category?: string }> }) {
+export default async function NewErrand({ params, searchParams }: { params: Promise<{ locale: string; market: string }>; searchParams: Promise<{ category?: string; for?: string; business?: string }> }) {
   const { locale, market: slug } = await params;
   setRequestLocale(locale);
-  const { market } = await requireVerifiedPhone(locale, slug, `/${locale}/${slug}/errands/new`);
+  const { market, session, account } = await requireVerifiedPhone(locale, slug, `/${locale}/${slug}/errands/new`);
   const t = await getTranslations();
   const db = defaultDb();
   const { fees } = await marketplaceConfig(db, market.id);
   const areas = await areasWithBoundaries(db, market.id);
   const cats = market.categories.filter((c) => c.active).sort((a, b) => a.sort - b.sort);
-  const initial = (await searchParams).category;
+  const sp = await searchParams;
+  const initial = sp.category;
+  const saved = (await listSavedRunners(db, session.claims)).filter((r) => r.available);
+  const businesses = (await postingBusinesses(db, account.id)).map((b) => ({
+    id: b.id, name: b.name, capMinor: b.limits.errandCapMinor?.toString() ?? null, leftMinor: budgetLeft(b.limits, b.spentMinor)?.toString() ?? null,
+  }));
   return (
     <Container className="max-w-[44rem] py-12">
       <h1 className="text-h1">{t('post.title')}</h1>
@@ -44,6 +53,11 @@ export default async function NewErrand({ params, searchParams }: { params: Prom
         fees={serializeFees(await feeScheduleFor(db, market.id, null))}
         rounding={market.roundingMode}
         displaySymbol={market.currency.displaySymbol}
+        savedRunners={saved.map((r) => ({ id: r.runnerId, name: r.name }))}
+        initialOfferTo={saved.some((r) => r.runnerId === sp.for) ? sp.for! : null}
+        offerMinutes={REHIRE_FIRST_MINUTES}
+        businesses={businesses}
+        initialBusiness={businesses.some((b) => b.id === sp.business) ? sp.business! : null}
       />
     </Container>
   );

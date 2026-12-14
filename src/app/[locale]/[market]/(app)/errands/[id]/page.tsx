@@ -21,6 +21,11 @@ import { editPriceAction, publishDraftAction } from './actions';
 import { FulfilmentPanel, ProofSection } from './fulfilment-panel';
 import { PriceForm } from './price-form';
 import { localized } from '@/lib/localized-text';
+import { handoverCodeFor, handoverVerified, myActiveAlert } from '@/modules/safety/service';
+import { CheckInPrompt, SafetyPanel } from './safety-panel';
+import { RehirePanel } from './rehire-panel';
+import { isSaved } from '@/modules/rehire/service';
+import { errandBusiness } from '@/modules/business/service';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -45,8 +50,10 @@ export default async function ErrandDetail({ params, searchParams }: {
   const isCustomer = e.customerId === account.id;
   const isRunner = e.runnerId === account.id;
   const areas = await stopAreas(db, id);
+  // Business accounts (18): posted for a team the viewer is on (Runners are never told who posted, Q10).
+  const team = isRunner ? null : await errandBusiness(db, session.claims, e.businessAccountId);
   const threads = isCustomer || isRunner ? await listErrandConversations(db, session.claims, id) : [];
-  const names = await participantNames(db, [...threads.map((c) => c.runnerId), ...(e.runnerId ? [e.runnerId] : []), e.customerId]);
+  const names = await participantNames(db, [...threads.map((c) => c.runnerId), ...(e.runnerId ? [e.runnerId] : []), ...(e.reservedFor ? [e.reservedFor] : []), e.customerId]);
   const when = (d: Date) => format.dateTime(d, { dateStyle: 'medium', timeStyle: 'short', timeZone: market.timezone });
   const editable = isCustomer && (e.status === 'open' || e.status === 'draft') && e.reviewState !== 'pending_review';
   const myThread = threads.find((c) => (isRunner ? c.runnerId === account.id : c.runnerId === e.runnerId));
@@ -74,11 +81,17 @@ export default async function ErrandDetail({ params, searchParams }: {
   const cancelFee = fees.cancellationFeeMinor ? money(market, fees.cancellationFeeMinor) : null;
   const topups = role && e.requiresPurchase ? (await topupsForErrand(db, session.claims, id)).map((x) => ({ id: x.id, status: x.status, amount: money(market, x.amountMinor), note: x.note })) : [];
   const heldPayment = isCustomer && e.status === 'open' ? await holdsPayment(db, id) : false;
+  // Safety (docs/architecture/15): the customer's handover code, whether it was used, the viewer's own alert.
+  const [handover, handoverState, myAlert] = await Promise.all([
+    isCustomer ? handoverCodeFor(db, session.claims, id) : Promise.resolve(null),
+    role ? handoverVerified(db, id) : Promise.resolve(null),
+    role ? myActiveAlert(db, session.claims, id) : Promise.resolve(null),
+  ]);
   const refundRows = isCustomer ? (await paymentsForErrand(db, session.claims, id)).refunds.map((r) => ({ id: r.id, amount: money(market, r.amountMinor), status: r.status })) : [];
 
   return (
     <Container className="max-w-[48rem] py-12">
-      <Link href={`/${locale}/${slug}/${isRunner ? 'runner/jobs' : 'errands'}`} className="inline-flex min-h-11 items-center text-small underline">{t('common.back')}</Link>
+      <Link href={`/${locale}/${slug}/${isRunner ? 'runner/jobs' : team?.role && !isCustomer ? `account/business/${team.id}` : 'errands'}`} className="inline-flex min-h-11 items-center text-small underline">{t('common.back')}</Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-small text-ink-3">{t(category.nameKey)}</p>
@@ -87,7 +100,16 @@ export default async function ErrandDetail({ params, searchParams }: {
         <Badge tone={e.status === 'open' ? 'accent' : 'neutral'} data-testid="errand-status" data-status={e.status}>{statusLabel}</Badge>
       </div>
 
+      {team?.role ? (
+        <p className="mt-3 text-small text-ink-2" data-testid="team-errand">
+          {isCustomer ? t('business.errandForTeam', { business: team.name }) : t('business.errandForTeamBy', { business: team.name, name: names.get(e.customerId) ?? '' })}
+          {' · '}
+          <Link href={`/${locale}/${slug}/account/business/${team.id}`} className="underline">{t('business.viewTeam')}</Link>
+        </p>
+      ) : null}
+
       <div className="mt-6 flex flex-col gap-3">
+        <CheckInPrompt e={e} role={role} locale={locale} slug={slug} />
         {sp.posted ? <Notice tone="success">{t('post.posted')}</Notice> : null}
         {sp.held || e.reviewState === 'pending_review' ? <Notice>{t('errands.reviewPending', { note: e.reviewNote ?? '' })}</Notice> : null}
         {e.reviewState === 'rejected' ? <Notice tone="danger">{t('errands.reviewRejected')}</Notice> : null}
@@ -95,13 +117,26 @@ export default async function ErrandDetail({ params, searchParams }: {
         {sp.error ? <Notice tone="danger">{t.has(`post.errors.${sp.error}`) ? t(`post.errors.${sp.error}` as never, { amount: '', labels: '' } as never) : t('common.error')}</Notice> : null}
         {sp.f === 'cancelled' ? <Notice tone="success">{t('fulfil.cancelled')}</Notice> : null}
         {sp.f === 'rated' ? <Notice tone="success">{t('fulfil.rated')}</Notice> : null}
-        {sp.ferr ? <Notice tone="danger">{t.has(`fulfil.errors.${sp.ferr}`) ? t(`fulfil.errors.${sp.ferr}` as never) : t('common.error')}</Notice> : null}
+        {sp.f === 'checked_in' ? <Notice tone="success">{t('safety.checkedIn')}</Notice> : null}
+        {sp.f === 'runner_saved' ? <Notice tone="success">{t('rehire.saved')}</Notice> : null}
+        {sp.f === 'opened' ? <Notice tone="success">{t('rehire.opened')}</Notice> : null}
+        {sp.ferr ? <Notice tone="danger">{t.has(`fulfil.errors.${sp.ferr}`) ? t(`fulfil.errors.${sp.ferr}` as never) : t.has(`rehire.errors.${sp.ferr}`) ? t(`rehire.errors.${sp.ferr}` as never) : t('common.error')}</Notice> : null}
       </div>
 
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
           dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
-          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} />
+          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} />
+      ) : null}
+
+      {isCustomer ? (
+        <RehirePanel e={e} locale={locale} slug={slug} timeZone={market.timezone} names={names}
+          saved={!!e.runnerId && (e.status === 'confirmed' || e.status === 'paid_out') ? await isSaved(db, session.claims, e.runnerId) : false} />
+      ) : null}
+
+      {role ? (
+        <SafetyPanel e={e} role={role} locale={locale} slug={slug} otherName={otherId ? names.get(otherId) ?? '' : ''} emergencyNumbers={market.emergencyNumbers}
+          handover={handover} myAlert={myAlert} />
       ) : null}
 
       <dl className="mt-8 border-b border-line">
@@ -160,7 +195,7 @@ export default async function ErrandDetail({ params, searchParams }: {
         ) : null}
       </dl>
 
-      {role ? <ProofSection role={role} photos={proofPhotos} e={e} market={market} /> : null}
+      {role ? <ProofSection role={role} photos={proofPhotos} e={e} market={market} handoverVerified={e.completedAt && handoverState ? handoverState.verified : null} /> : null}
 
       {isCustomer ? (
         <div className="mt-6">

@@ -10,7 +10,8 @@ import { Notice } from '@/ui/forms/fields';
 import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
 import { askAction } from '../actions';
-import { acceptAction } from '../actions';
+import { acceptAction, passAction } from '../actions';
+import { minutesLeft } from '@/modules/rehire/domain/rehire';
 import { AcceptForm } from '../accept-form';
 import { localized } from '@/lib/localized-text';
 import { formatLocaleFor } from '@/lib/i18n-direction';
@@ -45,6 +46,12 @@ export default async function OpenErrand({ params, searchParams }: { params: Pro
       <Link href={`/${locale}/${slug}/runner/errands`} className="inline-flex min-h-11 items-center text-small underline">{t('common.back')}</Link>
       <p className="mt-2 text-small text-ink-3">{t(e.categoryNameKey)}</p>
       <h1 className="text-h1 text-balance">{e.title}</h1>
+      {e.offeredToMe && e.offeredUntil ? (
+        <div className="mt-4 rounded-lg border border-line bg-accent-soft p-4" data-testid="offered-to-me">
+          <p className="font-medium text-ink">{t('rehire.offeredTitle')}</p>
+          <p className="mt-1 text-small text-ink-2">{t('rehire.offeredBody', { minutes: minutesLeft(e.offeredUntil, new Date()) })}</p>
+        </div>
+      ) : null}
       <p className="mt-4 text-small text-ink-3">{t('pricing.youEarn')}</p>
       <p className="text-h2 tabular-nums" data-testid="runner-earns">{money(market, earns)}</p>
       {e.requiresPurchase ? <p className="text-small text-ink-3">{t('pricing.itemsReimbursed', { amount: money(market, e.itemEstimateMinor) })}</p> : null}
@@ -76,6 +83,7 @@ export default async function OpenErrand({ params, searchParams }: { params: Pro
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-start">
         <AcceptForm action={acceptAction.bind(null, locale, slug, id)} priceMinor={e.priceMinor.toString()} label={t('runnerMarket.accept', { amount: money(market, e.priceMinor, true) })} />
         <form action={askAction.bind(null, locale, slug, id)}><Button type="submit" size="lg" variant="secondary">{t('runnerMarket.ask')}</Button></form>
+        {e.offeredToMe ? <form action={passAction.bind(null, locale, slug, id)}><Button type="submit" size="lg" variant="ghost">{t('rehire.pass')}</Button></form> : null}
       </div>
       <p className="mt-3 text-small text-ink-3">{t('runnerMarket.acceptHelp')}</p>
     </Container>
