@@ -8,7 +8,8 @@ import { asSystem, type Db, type Tx } from '../../../db/client';
  * the errands they ran (without the customer's addresses or contact numbers, which are the customer's),
  * messages they sent, their support conversations, ratings they gave and the ones they received once
  * revealed (blind ratings stay blind), payments, refunds, payouts, bank details (last 4 digits only),
- * identity checks (status only), notifications and the files they uploaded (details, not the files).
+ * identity checks (status only), notifications, the files they uploaded (details, not the files), the
+ * live locations they shared as a Runner and the safety alerts they raised (docs/architecture/15).
  * Staff notes and other people's personal details are left out. Money is in minor units, as text.
  */
 export const EXPORT_FORMAT_VERSION = 1;
@@ -56,6 +57,14 @@ export async function exportAccountData(db: Db, userId: string, now = new Date()
         where ratee_id = ${uid} and app.rating_revealed(id) order by created_at`),
       disputesRaised: await rows(tx, sql`select errand_id, raised_role, reason_code, details, status, outcome, created_at, resolved_at
         from disputes where raised_by = ${uid} order by created_at`),
+      safetyAlertsRaised: await rows(tx, sql`select errand_id, raised_role as your_role, note, lat, lng, status, created_at, acknowledged_at, resolved_at
+        from safety_alerts where raised_by = ${uid} order by created_at`),
+      locationsShared: await rows(tx, sql`select errand_id, lat, lng, accuracy_m, recorded_at from errand_locations where runner_id = ${uid} order by recorded_at`),
+      savedRunners: await rows(tx, sql`select runner_id, created_at as saved_at from favourite_runners where customer_id = ${uid} order by created_at`),
+      scheduledErrands: await rows(tx, sql`select id, title, kind, weekdays, local_time, until_date, first_run_at, next_run_at, status, runs, created_at
+        from errand_schedules where customer_id = ${uid} order by created_at`),
+      businessAccounts: await rows(tx, sql`select b.id, b.name, m.role, m.created_at as joined_at, b.status from business_members m
+        join business_accounts b on b.id = m.business_id where m.user_id = ${uid} order by m.created_at`),
       reportsFiled: await rows(tx, sql`select subject_type, reason_code, details, status, created_at from reports where reporter_id = ${uid} order by created_at`),
       payments: await rows(tx, sql`select id, errand_id, purpose, provider, amount_minor::text, currency, status, created_at, succeeded_at
         from payment_intents where customer_id = ${uid} order by created_at`),

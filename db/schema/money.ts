@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { bigint, bigserial, boolean, char, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, char, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { jsonb } from './json';
 import { chargebackStatus, ledgerAccountType, ledgerSide, payoutAccountStatus, reconIssueStatus, topupStatus, payoutBatchStatus, payoutStatus, paymentPurpose, paymentStatus, refundStatus } from './enums';
 import { users } from './identity';
 import { markets } from './markets';

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { char, check, integer, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { char, check, integer, index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { jsonb } from './json';
 import { appRole, availability, kycVerificationStatus, roleStatus, runnerKycStatus, userStatus, vehicleType } from './enums';
 import { markets, serviceAreas } from './markets';
 

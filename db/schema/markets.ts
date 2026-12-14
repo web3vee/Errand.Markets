@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { bigint, boolean, char, check, index, integer, jsonb, numeric, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, char, check, index, integer, numeric, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { jsonb } from './json';
 import { marketStatus, pricingControl, prohibitedAction } from './enums';
 
 const timestamps = {
@@ -27,6 +28,8 @@ export const markets = pgTable('markets', {
   payoutBatchSchedule: jsonb('payout_batch_schedule').$type<{ weekdays: number[]; hour: number }>(),
   /** Countries whose numbers can sign up here, primary first (ISO 3166-1 alpha-2). */
   phoneRegions: text('phone_regions').array().notNull(),
+  /** Public emergency numbers shown next to the "Get help" button (e.g. {112}). */
+  emergencyNumbers: text('emergency_numbers').array().notNull().default(sql`'{}'::text[]`),
   formatLocale: text('format_locale').notNull(),
   uiLanguages: text('ui_languages').array().notNull(),
   dataRegion: text('data_region').notNull(),

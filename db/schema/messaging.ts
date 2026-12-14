@@ -1,4 +1,5 @@
-import { boolean, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { jsonb } from './json';
 import { conversationStatus, deliveryChannel, deliveryStatus, reportStatus, supportStatus, supportTopic } from './enums';
 import { users } from './identity';
 import { errands } from './marketplace';

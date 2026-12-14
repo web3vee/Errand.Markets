@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { bigint, bigserial, boolean, char, index, integer, jsonb, numeric, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, char, index, integer, numeric, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { jsonb } from './json';
 import { actorType, disputeOutcome, disputeStatus, errandReviewState, errandStatus, mediaKind, offerKind, offerStatus, partyRole, pinSource, pricingMode, stopKind, timeWindowKind } from './enums';
 import { users } from './identity';
 import { errandCategories, marketFeeSchedules, markets, serviceAreas } from './markets';
@@ -61,8 +62,23 @@ export const errands = pgTable(
     itemActualMinor: bigint('item_actual_minor', { mode: 'bigint' }),
     /** Stage 5: how many "please confirm" reminders have gone out (index into the fee schedule's reminder offsets). */
     remindersSent: smallint('reminders_sent').notNull().default(0),
+    /** Safety: when the Runner is next asked "Are you OK?" while in progress (docs/architecture/15). */
+    checkInDueAt: timestamp('check_in_due_at', { withTimezone: true }),
+    /** Safety: when that question went out (cleared when they answer). Unanswered → an alert for staff. */
+    checkInPromptedAt: timestamp('check_in_prompted_at', { withTimezone: true }),
+    /**
+     * Rehire (docs/architecture/17): offered first to this saved Runner. While `reserved_until` is in the
+     * future and `reservation_ended_at` is null, only they see and can accept it; then it opens to everyone.
+     */
+    reservedFor: uuid('reserved_for').references(() => users.id),
+    reservedUntil: timestamp('reserved_until', { withTimezone: true }),
+    /** When the hold ended: accepted, passed, opened early by the customer, or lapsed (sweep). */
+    reservationEndedAt: timestamp('reservation_ended_at', { withTimezone: true }),
     priority: text('priority').notNull().default('standard'), // Phase 2: priority fulfilment
-    businessAccountId: uuid('business_account_id'), // Phase 2: corporate accounts
+    /** Business accounts (docs/architecture/18): posted for this team. Fixed at creation. */
+    businessAccountId: uuid('business_account_id'),
+    /** Scheduled errands (docs/architecture/19): posted by this schedule. */
+    scheduleId: uuid('schedule_id'),
     createdAt,
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -71,6 +87,8 @@ export const errands = pgTable(
     index('errands_customer').on(t.customerId, t.createdAt),
     index('errands_runner').on(t.runnerId, t.status),
     index('errands_expiry').on(t.status, t.expiresAt),
+    index('errands_reserved_for').on(t.reservedFor).where(sql`reserved_for is not null`),
+    index('errands_business').on(t.businessAccountId, t.createdAt).where(sql`business_account_id is not null`),
   ],
 );
 

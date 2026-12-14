@@ -29,7 +29,10 @@ export default async function MyErrands({ params }: { params: Promise<{ locale: 
     <Container className="max-w-[48rem] py-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-h1">{t('errands.title')}</h1>
-        <Button asChild><Link href={`/${locale}/${slug}/errands/new`}>{t('errands.new')}</Link></Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="secondary"><Link href={`/${locale}/${slug}/errands/scheduled`}>{t('scheduled.title')}</Link></Button>
+          <Button asChild><Link href={`/${locale}/${slug}/errands/new`}>{t('errands.new')}</Link></Button>
+        </div>
       </div>
       {rows.length === 0 ? <p className="mt-10 text-body text-ink-2">{t('errands.empty')}</p> : null}
       {(Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((g) => {

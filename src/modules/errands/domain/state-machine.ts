@@ -31,7 +31,7 @@ export const TERMINAL_STATUSES: ErrandStatus[] = ['paid_out', 'refunded', 'expir
 
 export type AcceptCheck =
   | { ok: true }
-  | { ok: false; reason: 'not_open' | 'own_errand' | 'not_verified' | 'wrong_market' | 'blocked' | 'too_many_active' | 'under_review' };
+  | { ok: false; reason: 'not_open' | 'own_errand' | 'not_verified' | 'wrong_market' | 'blocked' | 'too_many_active' | 'under_review' | 'reserved' };
 
 /** Guards for a Runner accepting the customer's price (first eligible Runner wins). */
 export function checkAccept(input: {
@@ -39,10 +39,13 @@ export function checkAccept(input: {
   runner: { id: string; marketId: string; kycStatus: string; hasRunnerRole: boolean; activeCount: number };
   maxConcurrent: number;
   blocked: boolean;
+  /** Rehire (17): held for a saved Runner who isn't this one. */
+  heldForSomeoneElse?: boolean;
 }): AcceptCheck {
   const { errand: e, runner: r } = input;
   if (e.status !== 'open') return { ok: false, reason: 'not_open' };
   if (e.reviewState === 'pending_review') return { ok: false, reason: 'under_review' };
+  if (input.heldForSomeoneElse) return { ok: false, reason: 'reserved' };
   if (r.id === e.customerId) return { ok: false, reason: 'own_errand' };
   if (!r.hasRunnerRole || r.kycStatus !== 'approved') return { ok: false, reason: 'not_verified' };
   if (r.marketId !== e.marketId) return { ok: false, reason: 'wrong_market' };

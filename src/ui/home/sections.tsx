@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import type { MarketView } from '@/modules/markets/view';
@@ -7,6 +8,8 @@ import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
 import { SectionHeading } from '@/ui/patterns/section-heading';
 import { localized } from '@/lib/localized-text';
+import { HowItWorksPlayer } from './how-it-works-player';
+import { HowScreen } from './how-screens';
 
 type P = { locale: string; market: MarketView };
 const sectionY = 'py-16 md:py-24';
@@ -16,14 +19,18 @@ export async function HowItWorks({}: P) {
   const format = await getFormatter();
   const steps = ['post', 'offers', 'pay', 'track', 'confirm'] as const;
   return (
-    <section id="how" aria-labelledby="how-title" className={`scroll-mt-16 border-b border-line ${sectionY}`}>
+    <section id="how" aria-labelledby="how-title" className={`hide-when-signed-in scroll-mt-16 border-b border-line ${sectionY}`}>
+      <HowItWorksPlayer sectionId="how" />
       <Container>
-        <SectionHeading id="how-title" eyebrow={t('how.eyebrow')} title={t('how.title')} />
-        <ol className="mt-12 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="how-heading">
+          <SectionHeading id="how-title" eyebrow={t('how.eyebrow')} title={t('how.title')} />
+        </div>
+        <ol className="mt-12 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
           {steps.map((s, i) => (
-            <li key={s} className="border-t border-line py-6">
-              <span className="text-small tabular-nums text-ink-3">{format.number(i + 1, { minimumIntegerDigits: 2 })}</span>
-              <h3 className="mt-3 text-h3">{t(`how.steps.${s}.title`)}</h3>
+            <li key={s} className="how-step relative flex flex-col border-t border-line py-6" style={{ '--i': i } as CSSProperties}>
+              <HowScreen step={s} />
+              <span className="how-num mt-6 inline-block self-start text-small tabular-nums text-ink-3">{format.number(i + 1, { minimumIntegerDigits: 2 })}</span>
+              <h3 className="mt-2 text-h3">{t(`how.steps.${s}.title`)}</h3>
               <p className="mt-2 text-small text-ink-2 text-pretty">{t(`how.steps.${s}.body`)}</p>
             </li>
           ))}
@@ -120,7 +127,7 @@ export async function ForBusiness({ locale, market }: P) {
       <Container className="grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-16">
         <div>
           <SectionHeading id="biz-title" eyebrow={t('business.eyebrow')} title={t('business.title')} lead={t('business.lead')} />
-          <p className="mt-4 max-w-[40rem] text-small text-ink-3">{t('business.soon')}</p>
+          <p className="mt-4 max-w-[40rem] text-small text-ink-3">{t('business.teams')}</p>
         </div>
         <Button asChild size="lg" variant="secondary">
           <Link href={`/${locale}/${market.slug}/get-started?intent=post&category=business`}>{t('business.cta')}<IconArrow /></Link>

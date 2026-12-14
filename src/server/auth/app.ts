@@ -9,6 +9,7 @@ import type { GoogleIdentity } from '@/modules/identity/domain/google';
 import { challengeUsable, generateOtp, hashOtp, OTP_POLICY, otpMatches } from '@/modules/identity/domain/otp';
 import { deleteFirebaseUser } from './google';
 import type { AuthGateway, Session, VerifyResult } from './types';
+import { SIGNED_IN_HINT_COOKIE } from '@/lib/signed-in-hint';
 import { reportError } from '../observability';
 
 /**
@@ -58,6 +59,9 @@ async function setSessionCookie(userId: string, who: Identity): Promise<Session>
   const token = await signSession(userId, who);
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_HOURS * 3600,
+  });
+  (await cookies()).set(SIGNED_IN_HINT_COOKIE, '1', {
+    httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_HOURS * 3600,
   });
   return (await verifySession(token))!;
 }
@@ -173,6 +177,7 @@ export class AppAuth implements AuthGateway {
 
   async signOut() {
     (await cookies()).delete(SESSION_COOKIE);
+    (await cookies()).delete(SIGNED_IN_HINT_COOKIE);
   }
 
   async eraseIdentity(userId: string) {

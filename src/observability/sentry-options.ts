@@ -2,7 +2,7 @@ import type { BrowserOptions, NodeOptions } from '@sentry/nextjs';
 import { scrubDeep, scrubEvent } from '@/lib/scrub';
 
 /**
- * Shared Sentry settings (docs/architecture/15). Error reporting is off unless a DSN is set.
+ * Shared Sentry settings (docs/architecture/20). Error reporting is off unless a DSN is set.
  * No personal data: the SDK collects no user details, cookies, bodies or query strings, only a few
  * headers, and every event and breadcrumb is scrubbed as well (phone numbers,
  * emails, tokens, account numbers; cookies, bodies and query strings dropped) before it is sent.

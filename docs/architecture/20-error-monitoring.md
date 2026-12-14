@@ -1,4 +1,4 @@
-# 15 — Error monitoring and alerts
+# 20 — Error monitoring and alerts
 
 Approved 2026-12-08 ([09](./09-open-questions.md)). Errors and things a person must act on reach **Sentry** as well as the logs, so they get noticed without anyone reading logs. Without a DSN, nothing is sent: local and sandbox runs only log, as before.
 
@@ -26,6 +26,9 @@ Handled failures reported today:
 | `reconcile.failed`, `reconcile.provider_failed` | The reconciliation run, or the daily check against the payment provider, failed |
 | `account.identity_erase_failed` | A deleted account's sign-in identity couldn't be erased (the sweeper retries) |
 | `job.failed` | A background job used up its retries (Inngest), or an inline job failed (local) |
+| `safety.contact_sms_failed` | A Runner pressed "Get help" and the text to their emergency contact failed (staff still have the alert) |
+| `schedules.post_failed` | A scheduled errand couldn't be posted |
+| `otp.provider_setup_failed` | A market's SMS provider isn't set up (missing keys, or sandbox mode on production), so no sign-in codes go out |
 | `support.notify_failed`, `chat.notify_failed` | A chat or support message was saved but its notification failed |
 
 Alerts:
@@ -58,7 +61,8 @@ Session replay is not enabled. Performance tracing is off unless `NEXT_PUBLIC_SE
 3. In the project's settings, turn on **server-side data scrubbing** and add `phone`, `msisdn`, `account_number` and `nin` to the sensitive fields, as a second net behind our scrubber.
 4. Alert rules (Alerts → Create rule), each to the on-call email or Slack channel:
    - **Money**: a new issue where `event` is `reconciliation.finding`, `refund.failed`, `payout.failed_to_start` or `webhook.failed`. Notify at once.
-   - **Sign-in**: `event:otp.send_failed`, more than 5 events in 10 minutes in one `market`.
+   - **Safety**: any `event:safety.contact_sms_failed`. Notify at once.
+   - **Sign-in**: any `event:otp.provider_setup_failed`; `event:otp.send_failed`, more than 5 events in 10 minutes in one `market`.
    - **Webhooks rejected**: `event:webhook.rejected`, more than 10 in an hour.
    - **Everything else**: a new issue, or an issue seen 100 times in an hour.
 5. **Source maps** (readable stack traces): create an organisation auth token with the `project:releases` scope and set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` for the **build** in Vercel. The build uploads the maps and deletes them, so they're never served. Without a token nothing is uploaded and browser traces show minified code.

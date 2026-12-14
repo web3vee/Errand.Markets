@@ -67,6 +67,9 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "sharp"
-    ]
+    ],
+    "overrides": {
+      "jwks-rsa": "3.2.2"
+    }
   }
 }

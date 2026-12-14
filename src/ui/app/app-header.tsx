@@ -6,6 +6,7 @@ import { Logo } from '@/ui/brand/logo';
 import { Container } from '@/ui/primitives/container';
 import { signOutAction } from './sign-out-action';
 import { LanguageSwitcher } from '@/ui/i18n/language-switcher';
+import { Dropdown } from '@/ui/primitives/dropdown';
 
 export async function AppHeader({ locale, marketSlug, marketName, account, sandbox, unread = 0, unreadChats = 0, unreadSupport = 0, languages = [] }: {
   locale: string; marketSlug: string; marketName: string; account: Account | null; sandbox: boolean; unread?: number; unreadChats?: number; unreadSupport?: number;
@@ -33,6 +34,8 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
     { href: `${base}/account`, label: t('nav.account') },
     ...(isOps ? [{ href: `/${locale}/admin/runners`, label: t('nav.admin') }, { href: `/${locale}/admin/errands`, label: t('adminErrands.nav') }, { href: `/${locale}/admin/disputes`, label: t('adminDisputes.nav') }] : []),
     ...(isSupport ? [{ href: `/${locale}/admin/support`, label: t('adminSupport.nav') }, { href: `/${locale}/admin/reports`, label: t('adminReports.nav') }] : []),
+    ...(isOps || isSupport ? [{ href: `/${locale}/admin/safety`, label: t('adminSafety.nav') }] : []),
+    ...(isOps || isFinance ? [{ href: `/${locale}/admin/health`, label: t('adminHealth.nav') }] : []),
     ...(isFinance ? [{ href: `/${locale}/admin/payouts`, label: t('adminPayouts.nav') }, { href: `/${locale}/admin/refunds`, label: t('adminRefunds.nav') }] : []),
   ] : [];
   return (
@@ -43,14 +46,14 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
         <Link href={base} aria-label={t('brand.name')} className="-ms-1 inline-flex min-h-11 items-center rounded-md px-1"><Logo /></Link>
         {account ? (
           <>
-            {/* Desktop: inline links. Phone: native <details> menu (no JavaScript). */}
+            {/* Desktop: inline links. Phone: <details> menu (works without JavaScript; closes on outside tap when hydrated). */}
             <nav aria-label={t('nav.label')} className="hidden flex-wrap items-center gap-1 lg:flex">
               <span className="px-2 text-small text-ink-3">{marketName}</span>
               {links.map((l) => <Link key={l.href} href={l.href} className={link} aria-label={l.aria}>{l.label}{l.badge}</Link>)}
               <form action={signOutAction.bind(null, locale, marketSlug)}><button type="submit" className={link}>{t('nav.signOut')}</button></form>
               <LanguageSwitcher languages={languages} current={locale} label={t('nav.language')} />
             </nav>
-            <details className="group relative lg:hidden">
+            <Dropdown className="group relative lg:hidden">
               <summary className={`${link} gap-2`} aria-label={unread || unreadChats || unreadSupport ? t('nav.menuUnread', { count: unread + unreadChats + unreadSupport }) : t('nav.menu')}>
                 {t('nav.menu')}{unread || unreadChats || unreadSupport ? <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-micro text-accent-ink" aria-hidden>{unread + unreadChats + unreadSupport}</span> : null}
               </summary>
@@ -60,7 +63,7 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
                 <form action={signOutAction.bind(null, locale, marketSlug)}><button type="submit" className={`${link} w-full`}>{t('nav.signOut')}</button></form>
                 <LanguageSwitcher languages={languages} current={locale} label={t('nav.language')} className="border-t border-line px-1 pt-1" />
               </nav>
-            </details>
+            </Dropdown>
           </>
         ) : (
           <div className="flex items-center gap-2">

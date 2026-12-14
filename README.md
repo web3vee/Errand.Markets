@@ -2,6 +2,7 @@
 
 The marketplace for getting things done. Launching in Nigeria (Abuja) and Saint Vincent & the Grenadines.
 
+- Hosting: [`docs/deploy.md`](docs/deploy.md)
 - Architecture: [`docs/architecture`](docs/architecture/README.md)
 - Design system: [`docs/design`](docs/design/README.md)
 - Privacy: Terms and Privacy pages are **drafts for legal review**; account deletion and data download are described in [`docs/architecture/14`](docs/architecture/14-privacy-and-account-data.md)

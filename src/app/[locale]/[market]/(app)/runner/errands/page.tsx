@@ -6,6 +6,7 @@ import { money } from '@/server/format';
 import { requireVerifiedRunner } from '@/server/runner-guard';
 import { Select } from '@/ui/forms/fields';
 import { Notice } from '@/ui/forms/fields';
+import { Badge } from '@/ui/primitives/badge';
 import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
 import { localized } from '@/lib/localized-text';
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t('runnerMarket.title') };
 }
 
-export default async function FindErrands({ params, searchParams }: { params: Promise<{ locale: string; market: string }>; searchParams: Promise<{ areas?: string; category?: string; before?: string }> }) {
+export default async function FindErrands({ params, searchParams }: { params: Promise<{ locale: string; market: string }>; searchParams: Promise<{ areas?: string; category?: string; before?: string; passed?: string }> }) {
   const { locale, market: slug } = await params;
   setRequestLocale(locale);
   const { account, market, verified } = await requireVerifiedRunner(locale, slug, `/${locale}/${slug}/runner/errands`);
@@ -41,6 +42,7 @@ export default async function FindErrands({ params, searchParams }: { params: Pr
     <Container className="max-w-[48rem] py-12">
       <h1 className="text-h1">{t('runnerMarket.title')}</h1>
       <p className="mt-3 text-body text-ink-2">{t('runnerMarket.lead')}</p>
+      {sp.passed ? <div className="mt-4"><Notice tone="success">{t('rehire.passed')}</Notice></div> : null}
       <form method="get" className="mt-6 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1.5 text-small font-medium">{t('runnerMarket.filters.areas')}
           <Select name="areas" defaultValue={allAreas ? 'all' : 'mine'} className="w-44">
@@ -61,6 +63,7 @@ export default async function FindErrands({ params, searchParams }: { params: Pr
             <li key={r.id} className="border-t border-line">
               <Link href={`/${locale}/${slug}/runner/errands/${r.id}`} className="flex min-h-20 items-center justify-between gap-4 py-4 hover:bg-sunken">
                 <span className="min-w-0">
+                  {r.offeredToMe ? <Badge tone="accent" className="mb-1" data-testid="asked-for-you">{t('rehire.askedForYou')}</Badge> : null}
                   <span className="block truncate font-medium">{r.title}</span>
                   <span className="block text-small text-ink-3">{t(r.categoryNameKey)} · {r.areaNames.map((n) => localized(n, locale)).join(' → ')}</span>
                   {r.publishedAt ? <span className="block text-small text-ink-3">{t('runnerMarket.posted', { when: format.relativeTime(r.publishedAt) })}</span> : null}

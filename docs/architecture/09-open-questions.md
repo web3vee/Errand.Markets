@@ -13,13 +13,35 @@
 | 2026-11-28 | **Stage 5 built with recommended defaults:** **Q1c** Runners front item money (receipt + amount spent recorded; settlement in Stage 6). **Q11** ratings two-way, blind, 7-day window. Disputes resolved by `ops` admins (release or refund; splits need Stage 6). Until payments exist, a sandbox-only "Mark as paid" step reaches `funded`. See 12. |
 | 2026-11-29 | **Stage 6 (payments) decisions — all recommended defaults:** **Q5** customer cancels after paying → a **fixed** cancellation fee per market goes to the Runner, the rest (incl. service fee) is refunded; **amounts not set yet** (fee stays unset = no fee until configured). **Q6** Runner cancels after payment → customer chooses full refund or reopening; strike recorded, no money penalty. **Q17** always ask the customer to approve any amount over the item estimate (tolerance 0). **Q18** top-up declined → Runner buys within budget after the customer confirms in chat, otherwise cancel with no fee either side. **Q9 / Q1b** payouts: NG per errand on confirmation (Paystack Transfers); VC admin-approved bank batches **twice weekly**, four-eyes approval. **Q12** platform absorbs processing fees; chargebacks after payout recovered from future Runner earnings only if the dispute goes against the Runner. **Q1d** per-market item-cost cap set by admins (**amounts not set yet**). **Q3** VC card-only at launch (manual bank transfer can be added later). **Q4a** 5% service fee on the errand price only, not on items. |
 | 2026-12-06 | **Supabase Auth and Storage replaced** (Q0 revised). Phone codes are ours, delivered by Termii (NG) / Twilio Messaging (VC); Google sign-in through **Firebase Authentication**; files in **Cloud Storage for Firebase**. **Supabase stays as the Postgres host only.** See 01 §3 and 10. |
-| 2026-12-08 | **Error monitoring: Sentry** (proposed in 01, approved). Server, edge and browser errors; alerts for reconciliation findings, failed jobs and rejected webhooks; a cron monitor on the 5-minute sweeper. Personal data is scrubbed before sending. See 15. |
+| 2026-12-08 | **Error monitoring: Sentry** (proposed in 01, approved). Server, edge and browser errors; alerts for reconciliation findings, failed jobs and rejected webhooks; a cron monitor on the 5-minute sweeper. Personal data is scrubbed before sending. See 20. |
 
 ## Still open (blocking the stage shown)
 
 | # | Question | Recommended default | Blocks |
 |---|---|---|---|
 | Q23 | **Business contact email** shown on the homepage. | Please provide the address. | Homepage |
+| Q24 | **Live location rate** (safety, 15). How often a Runner's position is sent while in progress. | Every 30 s; at most one point kept per 20 s. | Built with default |
+| Q25 | **Location retention.** How long Runner location points are kept. | 30 days (alerts keep their own snapshot). Confirm with counsel (NDPR / VC). | Built with default |
+| Q26 | **Check-in timing.** When a Runner is asked "Are you OK?". | Start + 90 min (or deadline + 30 min); then every 60 min. | Built with default |
+| Q27 | **Check-in answer window** before staff are alerted. | 15 min. | Built with default |
+| Q28 | **ETA speeds** used for "about N min away". | Walk 4.5 / bicycle 12 / motorbike 22 / car 18 km/h × 1.3. | Built with default |
+| Q29 | **Handover code required?** | Optional; finishing without it shows "not verified". Locks after 5 wrong tries. | Built with default |
+| Q30 | **Who answers safety alerts** out of hours, and **emergency numbers** (NG 112; VC 911/999). | An on-call rota per market; confirm the numbers locally. | Launch |
+| Q31 | **Health dashboard access** (16). Who sees `/admin/health`, including its money totals. | Ops and finance, per market. Aggregates only; no person is named. | Built with default |
+| Q32 | **"Needs Runners" threshold** for an area. | Fill rate under 60% on at least 5 errands in the period. | Built with default |
+| Q33 | **Health alerts.** Should a falling fill rate or a run of expiries notify ops, not just show on the page? | Not yet: look at the numbers for a few weeks first, then pick thresholds. | Open |
+| Q34 | **Rehire head start** (17). How long a saved Runner has before an errand opens to everyone. | 10 minutes. Lapse notifications go out with the 5-minute sweep, but the errand is visible to all as soon as the time is up. | Built with default |
+| Q35 | **Who can be saved.** Any Runner, or only one who finished an errand for you? | Only a Runner whose errand with you was confirmed. Up to 50 per customer. The Runner is never told. | Built with default |
+| Q36 | **Customer name on a rehire offer.** Runners don't see who posted before accepting (Q10). Should a saved Runner see the name? | No: "a customer you've done an errand for". Revisit if Runners ask. | Built with default |
+| Q37 | **Inviting someone without an account** (18). Text them a link, or wait for them to sign up? | Wait: the invitation is matched to their verified number when they sign up. We don't send SMS to numbers we were given (consent, cost, spoofing). | Built with default |
+| Q38 | **Who pays for a team errand** (18). The poster per errand, or the business monthly on invoice? | The poster, per errand, as today. Invoice billing needs credit terms and collections: a later step. | Built with default |
+| Q39 | **What the budget counts** (18). | Price plus estimated items, before fees, for errands published this month (market time) that are live or done. Cancelled ones free their share. | Built with default |
+| Q40 | **Late runs** (19). If posting is held up (an outage), post late or skip? | Skip if more than 60 minutes late, and tell the customer. A late errand could arrive after it's needed. | Built with default |
+| Q41 | **Resuming a paused schedule.** Post the runs missed while paused? | No: carry on from the next run. | Built with default |
+| Q42 | **Photos on scheduled errands.** | Not yet: uploads are tied to one errand and expire. Revisit by copying media per run. | Built with default |
+| Q43 | **Team limits for scheduled errands.** Check the budget when scheduling, or at each run? | At each run, as for any errand; a run over budget is skipped and the customer told. | Built with default |
+| Q44 | **A saved Runner offered first is no longer available** at run time. | Post to everyone instead of skipping the run. | Built with default |
+| Q45 | **Reminders** before a run: when and how? | One push an hour before, not for a run less than an hour after the schedule was made. | Built with default |
 
 ## Blocking Stage 3 (auth)
 

@@ -1,0 +1,83 @@
+# 19 — Scheduled and recurring errands
+
+A customer can set an errand to post **later** (once, at a chosen time) or **every week** (on chosen
+days at a chosen time, optionally until an end date). We post it for them at that time, exactly as if
+they had pressed "Post" then, and tell them it's live.
+
+A schedule is a saved *template*, not an errand. Each run creates a fresh, ordinary errand: the same
+price checks, prohibited-item screening, contact-detail rules, team budget and offers flow as any other.
+Nothing about an errand changes because a schedule posted it, apart from `errands.schedule_id`.
+
+## The flow
+
+1. **Post form → "When should it go live?"** Now (as before), Later (a date and time), or Every week
+   (day checkboxes, a time, optional "Until"). Times are in the market's time zone, shown in the label
+   ("At (WAT)").
+2. When scheduling, "When?" (a fixed window) is replaced by **"Needs doing within"** (any time, or 1–8
+   hours after it's posted), since a fixed window would be in the past by the next run. Photos aren't
+   offered (Q42). There is no draft button.
+3. **Checked up front.** The template is validated against the first run (`validateErrandInput`), so a
+   bad price, a prohibited item or contact details fail at once, not silently next week.
+4. **Reminder.** About an hour before a run: "Your errand … posts at 9:00" (`schedule_reminder`), with
+   time to pause or skip it. Not sent for a run less than an hour after the schedule was made.
+5. **Run.** The 5-minute sweep posts it and sends `schedule_posted`. If posting fails it sends
+   `schedule_skipped` with the reason; the schedule carries on with the next run unless the reason can't
+   go away by itself (see below).
+6. **`/errands/scheduled`.** Every schedule with its rule, next run, last posted errand (linked) or last
+   skip and why, and Pause / Resume / Skip next / Stop.
+
+## Rules
+
+| | |
+|---|---|
+| First run | At least 5 minutes from now, at most 30 days ahead (one-off). Weekly: the next chosen day/time at least 5 minutes away. |
+| Limit | 20 schedules that haven't ended, per customer (enforced in the DB). |
+| Late runs | If the sweep reaches a run more than 60 minutes after its time (an outage), it is **skipped** as `missed`, not posted late (Q40). |
+| Pause | Nothing posts. **Resume doesn't post the runs missed while paused** (Q41); it continues from the next one. |
+| Skip next | Weekly only: moves to the following run. |
+| Stop | Ends the schedule. Errands it already posted carry on. Can't be undone. |
+| One-off | Ends after its run, posted or skipped. |
+| Until | The last run is on or before that local date; then the schedule ends. |
+| Time changes | Times are local. A time that doesn't exist on a DST change day (01:30 when clocks jump to 02:00) moves forward by the gap. NG and VC have no DST. |
+
+**Exactly once.** The sweep locks due schedules (`FOR UPDATE SKIP LOCKED`) and moves `next_run_at` on
+*before* posting, in the same transaction, so two sweeps can't post the same run twice. A crash after
+the move and before the post loses that one run rather than duplicating it.
+
+**When a run can't post.** Budget, cap, price or screening failures skip just that run (the next one
+may fit: a new month resets the team budget, Q43). A saved Runner who is no longer available is dropped
+from that run and the errand goes to everyone (Q44). An account that can no longer post, a business it
+can no longer post for, or a category or area that no longer exists **ends** the schedule.
+
+## Data
+
+- `errand_schedules (id, market_id, customer_id, business_account_id?, title, template jsonb, kind
+  once|weekly, weekdays smallint[]?, local_time?, until_date?, first_run_at, next_run_at?, status
+  active|paused|ended, reminded_for?, runs, last_run_at?, last_errand_id?, last_skip_reason?, …)`.
+  The template holds what the post form sent, money as strings in minor units.
+- `errands.schedule_id`, a foreign key, fixed at creation.
+
+## Security
+
+- **Clients only read.** `SELECT` for `authenticated`, RLS `customer_id = auth.uid()`. Every change
+  goes through the service as the service role.
+- Check constraints keep the shape honest: weekly needs days in 1–7 and an `HH:MM` time; one-offs have
+  neither; `status = 'ended'` exactly when `next_run_at` is null.
+- Trigger `app.enforce_schedule_rules`: the owner, market, kind and business never change; an ended
+  schedule can't restart; on insert the customer is active in that market, may post for the business
+  (admin or poster of an active business there), and has fewer than 20 live schedules. Rows are never
+  deleted.
+- Trigger `app.enforce_errand_schedule`: an errand's `schedule_id` must be the same customer's schedule
+  with the same business, and never changes.
+
+## Account deletion and export
+
+Deleting an account ends its schedules and clears their templates (titles, addresses, notes). The data
+export lists them (`scheduledErrands`).
+
+## Not built yet
+
+- Editing a schedule (today: stop it and make a new one).
+- Other rules: every two weeks, monthly, several times a day.
+- Photos on a scheduled errand (Q42).
+- Scheduling from an existing errand ("Post this again every week").

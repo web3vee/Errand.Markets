@@ -64,6 +64,8 @@ describe('reportError / alert send scrubbed events to Sentry', () => {
     const o = sentryOptions('https://public@o1.ingest.sentry.io/1')!;
     Sentry.init({
       ...o, defaultIntegrations: false,
+      // Never touch the network: check-ins and client reports go nowhere.
+      transport: () => ({ send: async () => ({}), flush: async () => true }),
       // Capture what would be sent instead of sending it.
       beforeSend: (event, hint) => { const out = o.beforeSend!(event, hint) as unknown as Record<string, unknown>; sent.push(out); return null; },
     });
