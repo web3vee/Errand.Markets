@@ -11,6 +11,8 @@ import { screenText } from './domain/screening';
 import { findContactDetails } from '../messaging/domain/contact-guard';
 import { ACTIVE_RUNNER_STATUSES, checkAccept, type ErrandStatus } from './domain/state-machine';
 import { heldForSomeoneElse, holdEndsAt, reservationActive } from '../rehire/domain/rehire';
+import { checkPostFor } from '../business/service';
+import { errandValue } from '../business/domain/business';
 
 export class ErrandError extends Error {
   constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
@@ -37,6 +39,8 @@ export type CreateErrandInput = {
   stops: StopInput[]; windowKind: 'asap' | 'by_time'; windowEnd: Date | null; mediaIds: string[]; publish: boolean;
   /** Rehire (17): offer it first to one of the customer's saved Runners. */
   offerFirstTo?: string | null;
+  /** Business accounts (18): post it for this team (the poster must be one of its admins or posters). */
+  businessAccountId?: string | null;
 };
 export type PublishOutcome = { errandId: string; status: 'draft' | 'open'; heldForReview: boolean };
 
@@ -71,6 +75,10 @@ export async function createErrand(db: Db, input: CreateErrandInput, now = new D
     }
 
     if (input.offerFirstTo) await checkOfferFirstTo(tx, input.customerId, input.offerFirstTo);
+    if (input.businessAccountId) {
+      await requireBusinessLimits(tx, { userId: input.customerId, marketId: input.marketId, businessId: input.businessAccountId,
+        valueMinor: errandValue(input.priceMinor, itemEstimate), publishing: input.publish, now });
+    }
 
     const areas = await tx.select().from(serviceAreas).where(and(eq(serviceAreas.marketId, input.marketId), eq(serviceAreas.active, true)));
     const errandId = uuidv7();
@@ -97,7 +105,7 @@ export async function createErrand(db: Db, input: CreateErrandInput, now = new D
       id: errandId, marketId: input.marketId, customerId: input.customerId, categoryId: cat.id, title: input.title, description: input.description,
       currency: (await currencyOf(tx, input.marketId)), priceMinor: input.priceMinor, requiresPurchase: input.requiresPurchase, itemEstimateMinor: itemEstimate,
       originServiceAreaId: origin, windowKind: input.windowKind, windowEnd: input.windowKind === 'by_time' ? input.windowEnd : null,
-      reservedFor: input.offerFirstTo ?? null,
+      reservedFor: input.offerFirstTo ?? null, businessAccountId: input.businessAccountId ?? null,
     });
     await tx.insert(errandStops).values(input.stops.map((s, i) => ({ errandId, seq: i + 1, kind: s.kind, placeId: placeRows[i]!.id, instructions: s.instructions })));
     if (items.length) await tx.insert(errandItems).values(items.map((i) => ({ errandId, name: i.name, qty: i.qty, estUnitPriceMinor: i.estUnitPriceMinor })));
@@ -136,6 +144,15 @@ async function publishInTx(tx: Tx, errandId: string, actorId: string, now: Date,
     await recordEvent(tx, errandId, 'draft', 'draft', 'held_for_review', 'system', null, { matches: screen.matches });
     return { errandId, status: 'draft', heldForReview: true };
   }
+  // Business accounts (18): the poster must still be allowed to post for the team, within its limits.
+  if (e.businessAccountId) {
+    const r = await checkPostFor(tx, { userId: e.customerId, marketId: e.marketId, businessId: e.businessAccountId, valueMinor: errandValue(e.priceMinor, e.itemEstimateMinor), publishing: true, errandId: e.id, now });
+    if (!r.ok) {
+      // Cleared by an admin but no longer fits the team's limits: it stays a draft the customer can change.
+      if (opts.reviewCleared) return { errandId, status: 'draft', heldForReview: false };
+      throw new ErrandError(`business_${r.reason}`);
+    }
+  }
   const { fees } = await marketplaceConfig(tx, e.marketId);
   const byExpiry = new Date(now.getTime() + fees.errandDefaultExpiryHours * 3_600_000);
   const expiresAt = e.windowEnd && e.windowEnd < byExpiry ? e.windowEnd : byExpiry;
@@ -154,6 +171,11 @@ async function checkOfferFirstTo(tx: Tx, customerId: string, runnerId: string) {
     join user_roles r on r.user_id = f.runner_id and r.role = 'runner' and r.status = 'active'
     where f.customer_id = ${customerId} and f.runner_id = ${runnerId}`)) as unknown as unknown[];
   if (!ok.length || await isBlockedEitherWay(tx, customerId, runnerId)) throw new ErrandError('saved_runner_unavailable');
+}
+
+async function requireBusinessLimits(tx: Tx, input: Parameters<typeof checkPostFor>[1]) {
+  const r = await checkPostFor(tx, input);
+  if (!r.ok) throw new ErrandError(`business_${r.reason}`);
 }
 
 async function currencyOf(tx: Tx, marketId: string) {
@@ -177,6 +199,10 @@ export async function editPrice(db: Db, customerId: string, errandId: string, pr
     const { fees } = await marketplaceConfig(tx, e.marketId);
     if (priceMinor <= 0n) throw new ErrandError('price_required');
     if (fees.minErrandPriceMinor !== null && priceMinor < fees.minErrandPriceMinor) throw new ErrandError('price_below_minimum', { min: fees.minErrandPriceMinor });
+    if (e.businessAccountId) {
+      await requireBusinessLimits(tx, { userId: e.customerId, marketId: e.marketId, businessId: e.businessAccountId,
+        valueMinor: errandValue(priceMinor, e.itemEstimateMinor), publishing: e.status === 'open', errandId: e.id, now: new Date() });
+    }
     await tx.update(errands).set({ priceMinor, version: e.version + 1 }).where(eq(errands.id, errandId));
     await recordEvent(tx, errandId, e.status, e.status, 'price_changed', 'customer', customerId, { from: e.priceMinor.toString(), to: priceMinor.toString() });
     return { version: e.version + 1 };

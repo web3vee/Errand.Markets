@@ -75,7 +75,8 @@ export const errands = pgTable(
     /** When the hold ended: accepted, passed, opened early by the customer, or lapsed (sweep). */
     reservationEndedAt: timestamp('reservation_ended_at', { withTimezone: true }),
     priority: text('priority').notNull().default('standard'), // Phase 2: priority fulfilment
-    businessAccountId: uuid('business_account_id'), // Phase 2: corporate accounts
+    /** Business accounts (docs/architecture/18): posted for this team. Fixed at creation. */
+    businessAccountId: uuid('business_account_id'),
     createdAt,
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -85,6 +86,7 @@ export const errands = pgTable(
     index('errands_runner').on(t.runnerId, t.status),
     index('errands_expiry').on(t.status, t.expiresAt),
     index('errands_reserved_for').on(t.reservedFor).where(sql`reserved_for is not null`),
+    index('errands_business').on(t.businessAccountId, t.createdAt).where(sql`business_account_id is not null`),
   ],
 );
 

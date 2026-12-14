@@ -84,6 +84,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
         <p className="text-body">{t('account.postSoon')}</p>
         <div className="flex flex-wrap gap-3">
           <Button asChild variant="secondary"><Link href={`/${locale}/${slug}/account/runners`}>{t('rehire.listTitle')}</Link></Button>
+          <Button asChild variant="secondary"><Link href={`/${locale}/${slug}/account/business`}>{t('business.listTitle')}</Link></Button>
           <Button asChild><Link href={`/${locale}/${slug}/errands/new`}>{t('account.postCta')}</Link></Button>
         </div>
       </section>

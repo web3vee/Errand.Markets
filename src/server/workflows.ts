@@ -188,3 +188,15 @@ export async function sweep(now = new Date()) {
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));
 registerInline('errands/published', ({ errandId }) => fanOutPublished(errandId));
+
+/** Business accounts (18): someone with an account was invited to a team. In-app and push only. */
+export async function onBusinessInvite(r: { inviteeId: string; marketId: string; businessName: string; invitedBy: string }) {
+  const m = await getMarketById(r.marketId);
+  await send([r.inviteeId], r.marketId, 'business_invite', { business: r.businessName, name: r.invitedBy, url: path(m?.slug, '/account/business') });
+}
+
+/** Business accounts (18): tell whoever sent the invitation that it was accepted. */
+export async function onBusinessJoined(r: { businessId: string; invitedBy: string; marketId: string; businessName: string; memberName: string }) {
+  const m = await getMarketById(r.marketId);
+  await send([r.invitedBy], r.marketId, 'business_joined', { business: r.businessName, name: r.memberName, url: path(m?.slug, `/account/business/${r.businessId}`) });
+}

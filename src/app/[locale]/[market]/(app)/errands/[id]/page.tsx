@@ -25,6 +25,7 @@ import { handoverCodeFor, handoverVerified, myActiveAlert } from '@/modules/safe
 import { CheckInPrompt, SafetyPanel } from './safety-panel';
 import { RehirePanel } from './rehire-panel';
 import { isSaved } from '@/modules/rehire/service';
+import { errandBusiness } from '@/modules/business/service';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -49,6 +50,8 @@ export default async function ErrandDetail({ params, searchParams }: {
   const isCustomer = e.customerId === account.id;
   const isRunner = e.runnerId === account.id;
   const areas = await stopAreas(db, id);
+  // Business accounts (18): posted for a team the viewer is on (Runners are never told who posted, Q10).
+  const team = isRunner ? null : await errandBusiness(db, session.claims, e.businessAccountId);
   const threads = isCustomer || isRunner ? await listErrandConversations(db, session.claims, id) : [];
   const names = await participantNames(db, [...threads.map((c) => c.runnerId), ...(e.runnerId ? [e.runnerId] : []), ...(e.reservedFor ? [e.reservedFor] : []), e.customerId]);
   const when = (d: Date) => format.dateTime(d, { dateStyle: 'medium', timeStyle: 'short', timeZone: market.timezone });
@@ -88,7 +91,7 @@ export default async function ErrandDetail({ params, searchParams }: {
 
   return (
     <Container className="max-w-[48rem] py-12">
-      <Link href={`/${locale}/${slug}/${isRunner ? 'runner/jobs' : 'errands'}`} className="inline-flex min-h-11 items-center text-small underline">{t('common.back')}</Link>
+      <Link href={`/${locale}/${slug}/${isRunner ? 'runner/jobs' : team?.role && !isCustomer ? `account/business/${team.id}` : 'errands'}`} className="inline-flex min-h-11 items-center text-small underline">{t('common.back')}</Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-small text-ink-3">{t(category.nameKey)}</p>
@@ -96,6 +99,14 @@ export default async function ErrandDetail({ params, searchParams }: {
         </div>
         <Badge tone={e.status === 'open' ? 'accent' : 'neutral'} data-testid="errand-status" data-status={e.status}>{statusLabel}</Badge>
       </div>
+
+      {team?.role ? (
+        <p className="mt-3 text-small text-ink-2" data-testid="team-errand">
+          {isCustomer ? t('business.errandForTeam', { business: team.name }) : t('business.errandForTeamBy', { business: team.name, name: names.get(e.customerId) ?? '' })}
+          {' · '}
+          <Link href={`/${locale}/${slug}/account/business/${team.id}`} className="underline">{t('business.viewTeam')}</Link>
+        </p>
+      ) : null}
 
       <div className="mt-6 flex flex-col gap-3">
         <CheckInPrompt e={e} role={role} locale={locale} slug={slug} />
