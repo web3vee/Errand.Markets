@@ -239,6 +239,20 @@
       "when": 1797240577132,
       "tag": "0033_errand_schedules_security",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797260448462,
+      "tag": "0034_errand_tips",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797260466217,
+      "tag": "0035_errand_tips_security",
+      "breakpoints": true
     }
   ]
 }

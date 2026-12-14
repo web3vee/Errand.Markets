@@ -55,6 +55,8 @@ export const NOTIFICATION_TYPES = {
   business_invite: { push: true, sms: false },
   business_joined: { push: true, sms: false },
   // Scheduled errands (docs/architecture/19).
+  tip_received: { push: true, sms: false },
+
   schedule_reminder: { push: true, sms: false },
   schedule_posted: { push: true, sms: false },
   schedule_skipped: { push: true, sms: false },

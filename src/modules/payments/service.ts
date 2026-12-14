@@ -9,12 +9,12 @@
  */
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/client';
-import { errands, marketFeeSchedules, markets, paymentIntents, providerWebhookEvents, refunds, topupRequests } from '../../../db/schema';
+import { errands, marketFeeSchedules, markets, paymentIntents, providerWebhookEvents, refunds, errandTips, topupRequests } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import type { Money, PaymentEvent, PaymentProvider, ProviderContext, WebhookResult } from '@/providers/types';
 import { quote, type RoundingMode } from '../pricing/domain/quote';
 import { recordEvent } from '../errands/service';
-import { cancellationSettled, escrowFunded, escrowReleased, freezeQuote, fullRefundInitiated, providerFee, refundSettled, thawQuote } from './domain/postings';
+import { cancellationSettled, escrowFunded, escrowReleased, freezeQuote, fullRefundInitiated, providerFee, refundSettled, thawQuote, tipReleased } from './domain/postings';
 import { balanceOf, post } from './ledger';
 import { applyPayoutOutcome } from './payouts';
 import { openChargeback } from './oversight';
@@ -67,8 +67,9 @@ export async function abandonIntent(db: Db, intentId: string, reason: string) {
 }
 
 // ── Applying provider truth ──────────────────────────────────────────────────
+export type TipPaid = { tipId: string; errandId: string; marketId: string; customerId: string; runnerId: string; title: string; amountMinor: bigint };
 export type Funded = { errandId: string; marketId: string; customerId: string; runnerId: string | null; title: string };
-export type ApplyResult = { funded: Funded | null; refundIds: string[]; topup?: { errandId: string; marketId: string; runnerId: string | null; title: string; amountMinor: bigint }; payout?: { id: string; runnerId: string; marketId: string; outcome: 'paid' | 'failed' | 'reversed' } };
+export type ApplyResult = { funded: Funded | null; refundIds: string[]; topup?: { errandId: string; marketId: string; runnerId: string | null; title: string; amountMinor: bigint }; tip?: TipPaid; payout?: { id: string; runnerId: string; marketId: string; outcome: 'paid' | 'failed' | 'reversed' } };
 
 /**
  * A payment succeeded (verified). Posts escrow_funded and moves the errand to `funded`. If the errand
@@ -87,6 +88,7 @@ export async function applyPaymentSucceeded(tx: Tx, ev: { intentId: string; prov
   await tx.update(paymentIntents).set({ status: 'succeeded', providerRef: ev.providerRef, succeededAt: now, providerFeeMinor: ev.fee?.amountMinor ?? null, failureReason: null })
     .where(eq(paymentIntents.id, intent.id));
   if (intent.purpose === 'topup') return applyTopupPaid(tx, intent, e, received, matches, ev.fee, now);
+  if (intent.purpose === 'tip') return applyTipPaid(tx, intent, e, received, matches, ev.fee, now);
   await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'escrow_funded', idempotencyKey: `escrow_funded:${intent.id}`,
     errandId: intent.errandId, paymentIntentId: intent.id, legs: escrowFunded({ errandId: intent.errandId, provider: intent.provider, amountMinor: received }) });
   if (ev.fee && ev.fee.amountMinor > 0n) {
@@ -205,6 +207,30 @@ async function applyTopupPaid(tx: Tx, intent: IntentRow, e: ErrandRow | undefine
   // The errand moved on, the request was withdrawn, or the amount is wrong: give it back.
   if (t && (t.status === 'approved' || t.status === 'requested')) await tx.update(topupRequests).set({ status: 'cancelled', decidedAt: now }).where(eq(topupRequests.id, t.id));
   return { funded: null, refundIds: [await refundAll(tx, intent, received, matches ? 'late_topup' : 'amount_mismatch')] };
+}
+
+// ── Tips (20) ────────────────────────────────────────────────────────────────
+/**
+ * A tip payment arrived. Held for the errand, then straight to the Runner (no commission). If the tip
+ * was replaced or the amount is wrong, it all goes back.
+ */
+async function applyTipPaid(tx: Tx, intent: IntentRow, e: ErrandRow | undefined, received: bigint, matches: boolean, fee: Money | undefined, now: Date): Promise<ApplyResult> {
+  await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'tip_funded', idempotencyKey: `tip_funded:${intent.id}`,
+    errandId: intent.errandId, paymentIntentId: intent.id, legs: escrowFunded({ errandId: intent.errandId, provider: intent.provider, amountMinor: received }) });
+  if (fee && fee.amountMinor > 0n) {
+    await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'provider_fee', idempotencyKey: `provider_fee:${intent.id}`,
+      errandId: intent.errandId, paymentIntentId: intent.id, legs: providerFee({ provider: intent.provider, amountMinor: fee.amountMinor }) });
+  }
+  const [t] = await tx.select().from(errandTips).where(eq(errandTips.paymentIntentId, intent.id)).for('update');
+  if (t && t.status === 'pending' && matches && e) {
+    await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'tip_released', idempotencyKey: `tip_released:${t.id}`,
+      errandId: e.id, paymentIntentId: intent.id, legs: tipReleased({ errandId: e.id, runnerId: t.runnerId, amountMinor: received }) });
+    await tx.update(errandTips).set({ status: 'paid', paidAt: now }).where(eq(errandTips.id, t.id));
+    await recordEvent(tx, e.id, e.status, e.status, 'tip_paid', 'provider', null, { tipId: t.id, amountMinor: received.toString() });
+    return { funded: null, refundIds: [], tip: { tipId: t.id, errandId: e.id, marketId: e.marketId, customerId: t.customerId, runnerId: t.runnerId, title: e.title, amountMinor: received } };
+  }
+  if (t && t.status === 'pending') await tx.update(errandTips).set({ status: 'cancelled' }).where(eq(errandTips.id, t.id));
+  return { funded: null, refundIds: [await refundAll(tx, intent, received, matches ? 'replaced_tip' : 'amount_mismatch')] };
 }
 
 /** Runner, before buying: "the items will cost more than the estimate; please add X". */

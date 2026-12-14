@@ -10,6 +10,8 @@ import { Container } from '@/ui/primitives/container';
 import { saveBankAction } from './actions';
 import { BankForm } from './bank-form';
 import { weekdayList } from '@/lib/weekdays';
+import { tipsReceived } from '@/modules/payments/tips';
+import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -25,10 +27,11 @@ export default async function Earnings({ params, searchParams }: { params: Promi
   const format = await getFormatter();
   const db = defaultDb();
   const provider = payoutFor(market);
-  const [e, bank, banks] = await Promise.all([
+  const [e, bank, banks, tips] = await Promise.all([
     earningsFor(db, account.id, { id: market.id, currency: market.currency.code }),
     activeAccount(db, account.id),
     provider.listBanks(providerContext(market, locale)).catch(() => []),
+    tipsReceived(db, account.id),
   ]);
   const when = (d: Date) => format.dateTime(d, { dateStyle: 'medium', timeZone: market.timezone });
   return (
@@ -40,6 +43,27 @@ export default async function Earnings({ params, searchParams }: { params: Promi
         <div><dt className="text-small text-ink-3">{t('inTransit')}</dt><dd className="text-h2 tabular-nums" data-testid="earnings-in-transit">{money(market, e.inTransitMinor)}</dd></div>
       </dl>
       <p className="mt-3 text-small text-ink-3">{provider.mode === 'automated' ? t('howNG') : t('howBatch', { days: weekdayList((market.payoutBatchSchedule ?? DEFAULT_BATCH_SCHEDULE).weekdays, locale) })}</p>
+
+      <section className="mt-10" aria-labelledby="tips-h" data-testid="tips">
+        <h2 id="tips-h" className="text-h3">{t('tipsTitle')}</h2>
+        {tips.count === 0 ? <p className="mt-2 text-ink-2">{t('tipsEmpty')}</p> : (
+          <>
+            <p className="mt-2" data-testid="tips-total">{t('tipsTotal', { amount: money(market, tips.totalMinor), count: tips.count })}</p>
+            <ul className="mt-2 border-t border-line">
+              {tips.recent.map((x) => (
+                <li key={x.id} className="flex items-center justify-between gap-3 border-b border-line py-3">
+                  <span className="flex min-w-0 flex-col">
+                    <Link href={`/${locale}/${slug}/errands/${x.errandId}`} className="truncate underline">{x.title}</Link>
+                    {x.paidAt ? <span className="text-small text-ink-3">{when(x.paidAt)}</span> : null}
+                  </span>
+                  <span className="tabular-nums font-medium">{money(market, x.amountMinor)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p className="mt-2 text-small text-ink-3">{t('tipsNote')}</p>
+      </section>
 
       <section className="mt-10" aria-labelledby="bank-h">
         <h2 id="bank-h" className="text-h3">{t('accountTitle')}</h2>

@@ -41,6 +41,7 @@
 | Q43 | **Team limits for scheduled errands.** Check the budget when scheduling, or at each run? | At each run, as for any errand; a run over budget is skipped and the customer told. | Built with default |
 | Q44 | **A saved Runner offered first is no longer available** at run time. | Post to everyone instead of skipping the run. | Built with default |
 | Q45 | **Reminders** before a run: when and how? | One push an hour before, not for a run less than an hour after the schedule was made. | Built with default |
+| Q46 | **Tips** (20). When, how much, and does the platform take a cut? | For 14 days after confirmation, up to the errand's price unless the market sets a limit, no commission or service fee. Suggested 10/15/20%. | Built with default |
 
 ## Blocking Stage 3 (auth)
 

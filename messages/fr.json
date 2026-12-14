@@ -732,6 +732,10 @@
     "schedule_skipped": {
       "title": "« {title} » n’a pas été publiée",
       "body": "Nous l’avons sautée cette fois-ci : {reason, select, missed {nous n’avons pas pu la publier à l’heure} business_over_budget {elle aurait dépassé le budget mensuel de l’équipe} business_over_cap {elle dépasse le montant autorisé par course pour l’équipe} business_not_allowed {vous ne pouvez plus publier pour cette équipe} account_not_allowed {votre compte ne peut pas publier de courses pour le moment} prohibited {elle mentionne quelque chose que nous ne pouvons pas transporter} price_below_minimum {le prix est désormais inférieur au minimum du marché} invalid_category {ce type de course n’est plus proposé} invalid_area {l’une de ses zones n’est plus desservie} other {un problème est survenu}}."
+    },
+    "tip_received": {
+      "title": "Vous avez reçu un pourboire",
+      "body": "Le client vous a laissé {amount} de pourboire pour « {title} »."
     }
   },
   "errandStatus": {
@@ -929,7 +933,8 @@
       "chargeback_lost": "Contestation perdue — client remboursé par sa banque",
       "offer_passed": "Votre Runner n’a pas pu la prendre : ouverte à tous",
       "offer_opened": "Ouverte à tous les Runners",
-      "offer_lapsed": "Ouverte à tous les Runners"
+      "offer_lapsed": "Ouverte à tous les Runners",
+      "tip_paid": "Pourboire payé"
     },
     "contact": "Contact"
   },
@@ -1189,7 +1194,11 @@
       "withdraw_after_purchase": "Vous avez commencé une mission d’achats et avez peut-être déjà acheté des articles. Signalez plutôt un problème.",
       "price_locked": "Le prix ne peut plus changer une fois que vous avez payé.",
       "topup_pending": "Vous avez déjà fait la demande. Attendez la réponse du client.",
-      "invalid_amount": "Saisissez un montant supérieur à zéro."
+      "invalid_amount": "Saisissez un montant supérieur à zéro.",
+      "tip_invalid": "Saisissez le montant du pourboire.",
+      "tip_closed": "Un pourboire peut être ajouté pendant 14 jours après la confirmation de la course.",
+      "tip_too_much": "C’est plus que le pourboire maximum pour cette course.",
+      "already_tipped": "Vous avez déjà laissé un pourboire pour cette course."
     },
     "panelLabel": "Prochaines étapes",
     "pay": "Payer {amount}",
@@ -1314,7 +1323,11 @@
       "bank_required": "Choisissez votre banque.",
       "unavailable": "Les versements ne sont pas encore disponibles sur ce marché."
     },
-    "nav": "Gains"
+    "nav": "Gains",
+    "tipsTitle": "Pourboires",
+    "tipsEmpty": "Pas encore de pourboire.",
+    "tipsTotal": "{amount} pour {count, plural, one {# course} other {# courses}}",
+    "tipsNote": "Les pourboires sont versés avec vos gains. Nous ne prenons aucune commission dessus."
   },
   "adminPayouts": {
     "nav": "Versements",
@@ -1982,5 +1995,20 @@
     "skipNext": "Sauter la prochaine",
     "stop": "Arrêter",
     "stopName": "Arrêter « {title} »"
+  },
+  "tips": {
+    "title": "Laisser un pourboire à {name} ?",
+    "lead": "Tout revient à {name}. Nous ne prenons aucune commission sur les pourboires.",
+    "amount": "Montant du pourboire",
+    "other": "Autre montant",
+    "otherLabel": "Autre montant (jusqu’à {max})",
+    "noFee": "Pas de frais de service. Vous ne payez que le pourboire.",
+    "submit": "Payer le pourboire",
+    "pending": "Un pourboire de {amount} n’a pas encore été payé. Choisissez un montant pour réessayer.",
+    "sent": "Merci ! Votre pourboire est en route vers votre Runner.",
+    "youTipped": "Vous avez laissé {amount} de pourboire à {name}",
+    "thanks": "Merci. Tout lui revient.",
+    "youWereTipped": "Le client vous a laissé {amount} de pourboire",
+    "runnerNote": "Il est ajouté à vos gains, sans commission."
   }
 }

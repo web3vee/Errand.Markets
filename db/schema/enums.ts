@@ -56,7 +56,7 @@ export const disputeOutcome = pgEnum('dispute_outcome', ['release_runner', 'refu
 export const partyRole = pgEnum('party_role', ['customer', 'runner']);
 
 // ── Stage 6: payments + ledger ───────────────────────────────────────────────
-export const paymentPurpose = pgEnum('payment_purpose', ['escrow_funding', 'topup']);
+export const paymentPurpose = pgEnum('payment_purpose', ['escrow_funding', 'topup', 'tip']);
 export const paymentStatus = pgEnum('payment_status', ['created', 'pending', 'succeeded', 'failed', 'expired']);
 export const refundStatus = pgEnum('refund_status', ['requested', 'pending', 'succeeded', 'failed', 'manual_required']);
 export const ledgerAccountType = pgEnum('ledger_account_type', ['asset', 'liability', 'revenue', 'expense']);
@@ -65,6 +65,7 @@ export const payoutStatus = pgEnum('payout_status', ['pending', 'in_batch', 'pro
 export const payoutBatchStatus = pgEnum('payout_batch_status', ['draft', 'approved', 'exported', 'submitted', 'settled', 'partially_settled', 'cancelled']);
 export const payoutAccountStatus = pgEnum('payout_account_status', ['active', 'replaced']);
 export const topupStatus = pgEnum('topup_status', ['requested', 'approved', 'paid', 'declined', 'cancelled']);
+export const tipStatus = pgEnum('tip_status', ['pending', 'paid', 'cancelled']);
 export const chargebackStatus = pgEnum('chargeback_status', ['open', 'won', 'lost']);
 export const reconIssueStatus = pgEnum('recon_issue_status', ['open', 'resolved']);
 

@@ -40,6 +40,10 @@ export function balanced(legs: Leg[]): Leg[] {
 export const escrowFunded = (p: { errandId: string; provider: string; amountMinor: bigint }) =>
   balanced([D('provider_clearing', { type: 'provider', key: p.provider }, p.amountMinor), C('customer_escrow', { type: 'errand', id: p.errandId }, p.amountMinor)]);
 
+/** A paid tip leaves the errand's held money for the Runner, whole: no commission, no service fee (20). */
+export const tipReleased = (p: { errandId: string; runnerId: string; amountMinor: bigint }) =>
+  balanced([D('customer_escrow', { type: 'errand', id: p.errandId }, p.amountMinor), C('runner_payable', { type: 'user', id: p.runnerId }, p.amountMinor)]);
+
 /** The provider's processing fee (decision Q12: the platform absorbs it). */
 export const providerFee = (p: { provider: string; amountMinor: bigint }) =>
   balanced([D('provider_fees', { type: 'provider', key: p.provider }, p.amountMinor), C('provider_clearing', { type: 'provider', key: p.provider }, p.amountMinor)]);

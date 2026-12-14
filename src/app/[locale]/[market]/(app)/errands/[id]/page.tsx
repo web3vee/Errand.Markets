@@ -24,6 +24,8 @@ import { localized } from '@/lib/localized-text';
 import { handoverCodeFor, handoverVerified, myActiveAlert } from '@/modules/safety/service';
 import { CheckInPrompt, SafetyPanel } from './safety-panel';
 import { RehirePanel } from './rehire-panel';
+import { TipPanel } from './tip-panel';
+import { tipForErrand, tipLimitFor } from '@/modules/payments/tips';
 import { isSaved } from '@/modules/rehire/service';
 import { errandBusiness } from '@/modules/business/service';
 
@@ -87,6 +89,9 @@ export default async function ErrandDetail({ params, searchParams }: {
     role ? handoverVerified(db, id) : Promise.resolve(null),
     role ? myActiveAlert(db, session.claims, id) : Promise.resolve(null),
   ]);
+  // Tips (20): the errand's tip and, for the customer, the limit.
+  const tip = role && (e.status === 'confirmed' || e.status === 'paid_out') ? await tipForErrand(db, session.claims, id) : null;
+  const tipMax = isCustomer && e.runnerId ? await tipLimitFor(db, e) : 0n;
   const refundRows = isCustomer ? (await paymentsForErrand(db, session.claims, id)).refunds.map((r) => ({ id: r.id, amount: money(market, r.amountMinor), status: r.status })) : [];
 
   return (
@@ -120,6 +125,7 @@ export default async function ErrandDetail({ params, searchParams }: {
         {sp.f === 'checked_in' ? <Notice tone="success">{t('safety.checkedIn')}</Notice> : null}
         {sp.f === 'runner_saved' ? <Notice tone="success">{t('rehire.saved')}</Notice> : null}
         {sp.f === 'opened' ? <Notice tone="success">{t('rehire.opened')}</Notice> : null}
+        {sp.f === 'tipped' ? <Notice tone="success">{t('tips.sent')}</Notice> : null}
         {sp.ferr ? <Notice tone="danger">{t.has(`fulfil.errors.${sp.ferr}`) ? t(`fulfil.errors.${sp.ferr}` as never) : t.has(`rehire.errors.${sp.ferr}`) ? t(`rehire.errors.${sp.ferr}` as never) : t('common.error')}</Notice> : null}
       </div>
 
@@ -127,6 +133,11 @@ export default async function ErrandDetail({ params, searchParams }: {
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
           dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
           payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} />
+      ) : null}
+
+      {role && e.runnerId ? (
+        <TipPanel e={e} role={role} tip={tip} cap={tipMax} minorUnit={market.currency.minorUnit} fmt={(m) => money(market, m)}
+          otherName={otherId ? names.get(otherId) ?? '' : ''} locale={locale} slug={slug} />
       ) : null}
 
       {isCustomer ? (

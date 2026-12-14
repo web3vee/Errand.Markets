@@ -732,6 +732,10 @@
     "schedule_skipped": {
       "title": "“{title}” wasn't posted",
       "body": "We skipped it this time: {reason, select, missed {we couldn't post it on time} business_over_budget {it would have gone over the team's monthly budget} business_over_cap {it's worth more than the team allows per errand} business_not_allowed {you can no longer post for that team} account_not_allowed {your account can't post errands right now} prohibited {it mentions something we can't carry} price_below_minimum {the price is now below the market's minimum} invalid_category {that kind of errand isn't offered any more} invalid_area {one of its areas isn't served any more} other {something went wrong}}."
+    },
+    "tip_received": {
+      "title": "You got a tip",
+      "body": "The customer tipped you {amount} for “{title}”."
     }
   },
   "errandStatus": {
@@ -929,7 +933,8 @@
       "chargeback_lost": "Chargeback lost — customer refunded by their bank",
       "offer_passed": "Your Runner couldn’t take it: open to all",
       "offer_opened": "Opened to all Runners",
-      "offer_lapsed": "Open to all Runners"
+      "offer_lapsed": "Open to all Runners",
+      "tip_paid": "Tip paid"
     },
     "contact": "Contact"
   },
@@ -1189,7 +1194,11 @@
       "withdraw_after_purchase": "You've started a shopping errand and may have bought items. Report a problem instead.",
       "price_locked": "The price can't change after you've paid.",
       "topup_pending": "You've already asked. Wait for the customer's answer.",
-      "invalid_amount": "Enter an amount above zero."
+      "invalid_amount": "Enter an amount above zero.",
+      "tip_invalid": "Enter a tip amount.",
+      "tip_closed": "Tips can be added for 14 days after an errand is confirmed.",
+      "tip_too_much": "That's more than the tip limit for this errand.",
+      "already_tipped": "You've already tipped for this errand."
     },
     "panelLabel": "Next steps",
     "pay": "Pay {amount}",
@@ -1314,7 +1323,11 @@
       "bank_required": "Choose your bank.",
       "unavailable": "Payouts aren't available in this market yet."
     },
-    "nav": "Earnings"
+    "nav": "Earnings",
+    "tipsTitle": "Tips",
+    "tipsEmpty": "No tips yet.",
+    "tipsTotal": "{amount} from {count, plural, one {# errand} other {# errands}}",
+    "tipsNote": "Tips are paid out with your earnings. We take no commission on them."
   },
   "adminPayouts": {
     "nav": "Payouts",
@@ -1982,5 +1995,20 @@
     "skipNext": "Skip next",
     "stop": "Stop",
     "stopName": "Stop “{title}”"
+  },
+  "tips": {
+    "title": "Add a tip for {name}?",
+    "lead": "All of it goes to {name}. We take no commission on tips.",
+    "amount": "Tip amount",
+    "other": "Other amount",
+    "otherLabel": "Other amount (up to {max})",
+    "noFee": "No service fee. You pay the tip only.",
+    "submit": "Pay tip",
+    "pending": "A tip of {amount} hasn't been paid yet. Choose an amount to try again.",
+    "sent": "Thank you! Your tip is on its way to your Runner.",
+    "youTipped": "You tipped {name} {amount}",
+    "thanks": "Thank you. All of it goes to them.",
+    "youWereTipped": "The customer tipped you {amount}",
+    "runnerNote": "It's added to your earnings, with no commission taken."
   }
 }
