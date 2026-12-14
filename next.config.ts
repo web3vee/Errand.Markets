@@ -31,5 +31,8 @@ const nextConfig: NextConfig = {
 export default withSentryConfig(withNextIntl(nextConfig), {
   silent: !process.env.CI,
   telemetry: false,
+  // No managed tunnel: on Vercel it would write src/app/sentry-tunnel/route.js during the build, which fails
+  // the type check. Browser reports go straight to Sentry's ingest host.
+  tunnelRoute: false,
   sourcemaps: { disable: process.env.SENTRY_AUTH_TOKEN ? false : 'disable-upload', deleteSourcemapsAfterUpload: true },
 });
