@@ -188,13 +188,31 @@ export async function sweep(now = new Date()) {
   for (const h of lapsed) await onOfferEnded(h, 'lapsed');
   // Scheduled errands (19): remind posters an hour ahead, then post (or skip) what's due.
   const scheduled = await runSchedules(now);
+  const held = await runNotificationHolds(now);
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
   const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
   const { eraseDeletedIdentities } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+}
+
+/**
+ * Notification settings (21): send what quiet hours held back now that they're over, and the daily
+ * summary of new errands to Runners who chose it.
+ */
+async function runNotificationHolds(now: Date) {
+  const db = defaultDb();
+  const { digestsDue, releaseHeld } = await import('@/modules/notifications/service');
+  const released = await releaseHeld(db, now);
+  for (const id of released) await enqueue('notifications/deliver', { deliveryId: id });
+  const digests = await digestsDue(db, now);
+  for (const d of digests) {
+    const m = await getMarketById(d.marketId);
+    await send([d.userId], d.marketId, 'jobs_digest', { count: d.count, url: path(m?.slug, '/runner/errands') });
+  }
+  return { notificationsReleased: released.length, digestsSent: digests.length };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));

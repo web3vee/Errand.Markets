@@ -253,6 +253,20 @@
       "when": 1797260466217,
       "tag": "0035_errand_tips_security",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797260973594,
+      "tag": "0036_notification_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797260979893,
+      "tag": "0037_notification_preferences_security",
+      "breakpoints": true
     }
   ]
 }

@@ -24,6 +24,7 @@
 | 18 | [Business accounts](./18-business-accounts.md) | Teams that post errands together: invitations by phone, admin/poster/viewer roles, monthly budget and per-errand cap enforced in the DB, monthly statement and CSV |
 | 19 | [Scheduled errands](./19-scheduled-errands.md) | Post an errand later or every week: a saved template posted by the sweep with a reminder an hour before, pause, skip and stop, exactly-once runs |
 | 20 | [Tips](./20-tips.md) | Tip the Runner after a finished errand: suggested amounts, paid through checkout, released whole to the Runner's earnings with no commission, paid out with their next payout |
+| 21 | [Notification settings](./21-notification-settings.md) | Switch push and SMS off by category (payments, disputes, safety and account stay on), quiet hours that hold what can wait, and a daily summary of new errands for Runners |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

@@ -42,6 +42,7 @@
 | Q44 | **A saved Runner offered first is no longer available** at run time. | Post to everyone instead of skipping the run. | Built with default |
 | Q45 | **Reminders** before a run: when and how? | One push an hour before, not for a run less than an hour after the schedule was made. | Built with default |
 | Q46 | **Tips** (20). When, how much, and does the platform take a cut? | For 14 days after confirmation, up to the errand's price unless the market sets a limit, no commission or service fee. Suggested 10/15/20%. | Built with default |
+| Q47 | **What can't be switched off** (21). | Payments and disputes, safety, and account/verification messages, on every channel they use. Quiet hours never hold anything about an errand in progress. | Built with default |
 
 ## Blocking Stage 3 (auth)
 

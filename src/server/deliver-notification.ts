@@ -12,6 +12,7 @@ export async function deliverNotification(deliveryId: string) {
   const row = await asSystem(db, 'notifications.deliver load', async (tx) => {
     const [d] = await tx.select().from(notificationDeliveries).where(eq(notificationDeliveries.id, deliveryId)).for('update');
     if (!d || d.status !== 'queued') return null;
+    if (d.notBefore && d.notBefore > new Date()) return null; // quiet hours (21): the sweep releases it
     const [n] = await tx.select().from(notifications).where(eq(notifications.id, d.notificationId));
     const [u] = await tx.select({ phone: users.phoneE164, locale: users.locale, status: users.status }).from(users).where(eq(users.id, n!.userId));
     return { d, n: n!, u: u! };

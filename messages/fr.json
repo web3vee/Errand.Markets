@@ -736,6 +736,10 @@
     "tip_received": {
       "title": "Vous avez reçu un pourboire",
       "body": "Le client vous a laissé {amount} de pourboire pour « {title} »."
+    },
+    "jobs_digest": {
+      "title": "Nouvelles courses près de vous",
+      "body": "{count, plural, one {# nouvelle course a été publiée} other {# nouvelles courses ont été publiées}} dans vos zones depuis votre dernier résumé."
     }
   },
   "errandStatus": {
@@ -2010,5 +2014,67 @@
     "thanks": "Merci. Tout lui revient.",
     "youWereTipped": "Le client vous a laissé {amount} de pourboire",
     "runnerNote": "Il est ajouté à vos gains, sans commission."
+  },
+  "notifySettings": {
+    "title": "Réglages des notifications",
+    "back": "Notifications",
+    "lead": "Choisissez ce qui arrive sur votre téléphone. Tout reste listé dans Notifications dans l’app.",
+    "saved": "Enregistré.",
+    "whatTitle": "Ce que nous envoyons",
+    "push": "Notification push",
+    "sms": "SMS",
+    "cat": {
+      "errands": {
+        "title": "Vos courses",
+        "body": "Démarrage, fin, annulation, rappels de confirmation, notes et propositions des clients qui vous ont enregistré."
+      },
+      "messages": {
+        "title": "Messages",
+        "body": "Nouveaux messages et réponses du support."
+      },
+      "jobs": {
+        "title": "Nouvelles courses près de vous",
+        "body": "Pour les Runners."
+      },
+      "scheduled": {
+        "title": "Courses programmées",
+        "body": "Rappels avant la publication d’une course programmée, puis quand elle est publiée ou sautée."
+      },
+      "team": {
+        "title": "Équipes entreprise",
+        "body": "Invitations à une équipe, et quand quelqu’un la rejoint."
+      },
+      "money": {
+        "title": "Paiements et litiges"
+      },
+      "safety": {
+        "title": "Sécurité"
+      },
+      "account": {
+        "title": "Votre compte et la vérification"
+      }
+    },
+    "lockedTitle": "Toujours activé",
+    "lockedBody": "{list}. Ils sont nécessaires pour être payé, rester en sécurité et garder votre compte actif.",
+    "inApp": "Désactiver ici arrête seulement les notifications push et les SMS.",
+    "jobsTitle": "Nouvelles courses près de vous",
+    "jobsHint": "Comment vous êtes prévenu des courses publiées dans vos zones.",
+    "jobs": {
+      "instant": "Chacune, dès sa publication",
+      "digest": "Un résumé par jour",
+      "off": "Ne pas me prévenir, je consulte la liste"
+    },
+    "quietTitle": "Heures calmes",
+    "quietHint": "Nous retenons les notifications push et SMS qui peuvent attendre jusqu’à la fin des heures calmes. Tout ce qui concerne une course en cours, les paiements ou la sécurité passe quand même.",
+    "quietOn": "Activer les heures calmes",
+    "quietFrom": "De ({tz})",
+    "quietTo": "Jusqu’à ({tz})",
+    "save": "Enregistrer",
+    "errors": {
+      "locked": "Les messages de paiement, de litige, de sécurité et de compte ne peuvent pas être désactivés.",
+      "invalid_quiet": "Choisissez deux heures différentes pour les heures calmes.",
+      "invalid_jobs": "Choisissez comment être prévenu des nouvelles courses.",
+      "generic": "Une erreur s’est produite. Veuillez réessayer."
+    }
   }
 }

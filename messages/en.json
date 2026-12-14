@@ -736,6 +736,10 @@
     "tip_received": {
       "title": "You got a tip",
       "body": "The customer tipped you {amount} for “{title}”."
+    },
+    "jobs_digest": {
+      "title": "New errands near you",
+      "body": "{count, plural, one {# new errand was} other {# new errands were}} posted in your areas since your last summary."
     }
   },
   "errandStatus": {
@@ -2010,5 +2014,67 @@
     "thanks": "Thank you. All of it goes to them.",
     "youWereTipped": "The customer tipped you {amount}",
     "runnerNote": "It's added to your earnings, with no commission taken."
+  },
+  "notifySettings": {
+    "title": "Notification settings",
+    "back": "Notifications",
+    "lead": "Choose what reaches your phone. Everything is still listed under Notifications in the app.",
+    "saved": "Saved.",
+    "whatTitle": "What we send",
+    "push": "Push",
+    "sms": "Text message",
+    "cat": {
+      "errands": {
+        "title": "Your errands",
+        "body": "Started, done, cancelled, reminders to confirm, ratings, and offers from customers who saved you."
+      },
+      "messages": {
+        "title": "Messages",
+        "body": "New chat messages and replies from support."
+      },
+      "jobs": {
+        "title": "New errands near you",
+        "body": "For Runners."
+      },
+      "scheduled": {
+        "title": "Scheduled errands",
+        "body": "Reminders before a scheduled errand posts, and when it's posted or skipped."
+      },
+      "team": {
+        "title": "Business teams",
+        "body": "Invitations to a team, and when someone joins."
+      },
+      "money": {
+        "title": "Payments and disputes"
+      },
+      "safety": {
+        "title": "Safety"
+      },
+      "account": {
+        "title": "Your account and verification"
+      }
+    },
+    "lockedTitle": "Always on",
+    "lockedBody": "{list}. You need these to get paid, stay safe and keep your account working.",
+    "inApp": "Switching something off here only stops push and text messages.",
+    "jobsTitle": "New errands near you",
+    "jobsHint": "How you hear about errands posted in your areas.",
+    "jobs": {
+      "instant": "Each one, as it's posted",
+      "digest": "One summary a day",
+      "off": "Don't tell me, I'll check the list"
+    },
+    "quietTitle": "Quiet hours",
+    "quietHint": "We hold back push and text messages that can wait until quiet hours end. Anything about an errand in progress, payments or safety still comes through.",
+    "quietOn": "Use quiet hours",
+    "quietFrom": "From ({tz})",
+    "quietTo": "Until ({tz})",
+    "save": "Save settings",
+    "errors": {
+      "locked": "Payments, disputes, safety and account messages can't be switched off.",
+      "invalid_quiet": "Choose two different times for quiet hours.",
+      "invalid_jobs": "Choose how to hear about new errands.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }
