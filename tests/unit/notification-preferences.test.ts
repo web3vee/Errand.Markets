@@ -10,12 +10,16 @@ const LAGOS = 'Africa/Lagos'; // UTC+1, no DST
 
 describe('notification settings', () => {
   it('channels: switched-off categories lose push or SMS; locked ones never do', () => {
-    expect(channelsFor(errandUpdate, DEFAULT_PREFS)).toEqual({ push: true, sms: true });
-    expect(channelsFor(errandUpdate, p({ smsOff: ['errands'] }))).toEqual({ push: true, sms: false });
-    expect(channelsFor(errandUpdate, p({ pushOff: ['errands'], smsOff: ['errands'] }))).toEqual({ push: false, sms: false });
-    expect(channelsFor(payment, p({ pushOff: ['money'], smsOff: ['money'] }))).toEqual({ push: true, sms: true });
-    expect(channelsFor(nearby, p({ jobsMode: 'digest' }))).toEqual({ push: false, sms: false });
+    expect(channelsFor(errandUpdate, DEFAULT_PREFS)).toEqual({ push: true, sms: true, email: false });
+    expect(channelsFor(errandUpdate, p({ smsOff: ['errands'] }))).toEqual({ push: true, sms: false, email: false });
+    expect(channelsFor(errandUpdate, p({ pushOff: ['errands'], smsOff: ['errands'] }))).toEqual({ push: false, sms: false, email: false });
+    expect(channelsFor(payment, p({ pushOff: ['money'], smsOff: ['money'] }))).toEqual({ push: true, sms: true, email: false });
+    expect(channelsFor(nearby, p({ jobsMode: 'digest' }))).toEqual({ push: false, sms: false, email: false });
     expect(channelsFor(nearby, p({ jobsMode: 'off' })).push).toBe(false);
+    // Email (25): receipts and invoices; only 'money' email can be switched off.
+    const receipt: TypeSpec = { push: false, sms: false, email: true, category: 'money', urgent: false };
+    expect(channelsFor(receipt, DEFAULT_PREFS)).toEqual({ push: false, sms: false, email: true });
+    expect(channelsFor(receipt, p({ emailOff: ['money'] })).email).toBe(false);
     expect(isSwitchable('errands')).toBe(true);
     expect(['money', 'safety', 'account', 'nonsense'].some(isSwitchable)).toBe(false);
   });

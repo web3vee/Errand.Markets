@@ -756,6 +756,20 @@
     "referral_reward": {
       "title": "{kind, select, bonus {Vous avez gagné une prime de parrainage} other {Vous avez reçu du crédit}}",
       "body": "{reason, select, invited {Votre première mission est terminée : {amount} de crédit pour vos prochaines missions.} inviter {Une personne que vous avez invitée a terminé sa première mission : {amount} de crédit pour vous.} other {Une personne que vous avez invitée a terminé ses premières missions comme Runner : {amount} pour vous.}}"
+    },
+    "emailOpen": "Ouvrir dans Errand.markets",
+    "emailFooter": "Vous recevez cet e-mail car vous avez un compte Errand.markets. Choisissez ce que nous vous envoyons dans les réglages des notifications.",
+    "payment_receipt": {
+      "title": "Reçu {number}",
+      "body": "Nous avons reçu {amount} pour « {title} ». Votre reçu est dans l’application."
+    },
+    "refund_receipt": {
+      "title": "Remboursement de {amount}",
+      "body": "{amount} pour « {title} » vous est remboursé ({number}). Votre banque peut mettre quelques jours à l’afficher."
+    },
+    "business_invoice_due_soon": {
+      "title": "La facture {number} arrive à échéance",
+      "body": "{business} doit {amount}, à régler avant le {when}. Payez par virement en indiquant {number}."
     }
   },
   "errandStatus": {
@@ -2128,7 +2142,11 @@
       "invalid_quiet": "Choisissez deux heures différentes pour les heures calmes.",
       "invalid_jobs": "Choisissez comment être prévenu des nouvelles courses.",
       "generic": "Une erreur s’est produite. Veuillez réessayer."
-    }
+    },
+    "emailTitle": "E-mail",
+    "emailHint": "Envoyés à {email}.",
+    "emailMoney": "M’envoyer les reçus et factures par e-mail",
+    "emailNone": "Connectez-vous avec Google pour recevoir les reçus et factures par e-mail. Vous les trouverez toujours dans l’application."
   },
   "invoicing": {
     "title": "Facturation",
@@ -2164,7 +2182,12 @@
       "topup_funded": "Complément d’articles",
       "refund_settled": "Remboursement (avoir)"
     },
-    "total": "Total"
+    "total": "Total",
+    "print": "Imprimer ou enregistrer en PDF",
+    "bankTitle": "Payer par virement bancaire",
+    "payee": "Bénéficiaire : {name}",
+    "quote": "Indiquez {number} comme référence.",
+    "bankMissing": "Nos coordonnées bancaires seront bientôt affichées ici. Contactez-nous via l’aide si vous en avez besoin maintenant."
   },
   "adminBusiness": {
     "nav": "Facturation entreprises",
@@ -2195,8 +2218,15 @@
       "invalid_credit_limit": "Saisissez une limite de crédit supérieure à zéro.",
       "invalid_terms": "Choisissez un délai de paiement.",
       "reference_required": "Saisissez la référence du virement (3 à 100 caractères).",
-      "already_paid": "Cette facture est déjà payée."
-    }
+      "already_paid": "Cette facture est déjà payée.",
+      "invalid_bank_details": "Saisissez un bénéficiaire (2 à 100 caractères) et des coordonnées (5 à 500)."
+    },
+    "bankTitle": "Coordonnées bancaires sur les factures",
+    "bankHelp": "Imprimées sur chaque facture ouverte du marché, telles qu’écrites.",
+    "payee": "Nom du bénéficiaire",
+    "bankDetails": "Banque, titulaire et numéro de compte, code agence",
+    "saveBank": "Enregistrer les coordonnées",
+    "bankSaved": "Coordonnées bancaires enregistrées."
   },
   "invite": {
     "title": "Inviter des proches",
@@ -2337,5 +2367,34 @@
     },
     "line": "{recentCount} dernières : ★ {recent} · toutes ({count}) : ★ {all} · {ones} à une étoile en 30 jours · {withdrawals} retraits en 30 jours · {completed} faites · {strikes} avertissements",
     "profile": "Voir son profil"
+  },
+  "receipt": {
+    "title": "Reçu",
+    "link": "Reçu",
+    "print": "Imprimer ou enregistrer en PDF",
+    "errand": "Mission",
+    "customer": "Client",
+    "runner": "Runner",
+    "status": "Statut",
+    "purpose": {
+      "escrow_funding": "Paiement de la mission",
+      "topup": "Complément pour les articles",
+      "tip": "Pourboire pour le Runner"
+    },
+    "lines": {
+      "price": "Prix de la mission",
+      "service": "Frais de service",
+      "items": "Articles (estimation)",
+      "tax": "Taxes",
+      "promo": "Code promo",
+      "credit": "Crédit utilisé",
+      "topup": "Complément",
+      "tip": "Pourboire"
+    },
+    "paid": "Payé",
+    "charged": "Facturé au compte de l’équipe",
+    "refunds": "Remboursements",
+    "net": "Total payé après remboursements",
+    "note": "L’argent des articles non dépensé par le Runner est remboursé une fois la mission confirmée. Les codes promo et le crédit sont payés par Errand.markets."
   }
 }

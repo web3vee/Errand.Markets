@@ -4,7 +4,7 @@ import { approveRunnerInDb, grantAdmin, MARKETS, newPage, rand, signIn } from '.
 /**
  * Promo codes and invites (docs/architecture/23) in the browser: finance opens invites and makes a code;
  * a new customer follows an invite link, claims it, and sees the code taken off the price at checkout.
- * Rewards on confirmation, credit and refunds are covered in growth.test.ts.
+ * Rewards on confirmation, credit and refunds are covered in growth.test.ts; receipts in receipts.test.ts.
  */
 const m = MARKETS.ng;
 
@@ -85,4 +85,20 @@ test('invites and promo codes — NG', async ({ browser }) => {
   await expect(ben.getByText(`${code} takes ₦300.00 off.`)).toBeVisible();
   await expect(ben.getByTestId('pay-breakdown')).toContainText('₦2,625.00');
   await expect(ben.getByRole('button', { name: 'Pay ₦2,325.00' })).toBeVisible();
+
+  // Pay the discounted amount (sandbox checkout); the receipt (25) shows the code.
+  await ben.getByRole('button', { name: 'Pay ₦2,325.00' }).click();
+  await expect(ben).toHaveURL(/\/pay\/sandbox\?i=/);
+  await expect(ben.getByTestId('checkout-amount')).toHaveText('₦2,325.00');
+  await ben.getByRole('button', { name: 'Pay ₦2,325.00' }).click();
+  await expect(ben.getByTestId('errand-status')).toHaveAttribute('data-status', 'funded');
+  await ben.getByTestId('receipt-link').click();
+  await expect(ben.getByRole('heading', { name: 'Receipt' })).toBeVisible();
+  const paid = ben.getByTestId('receipt-payment');
+  await expect(paid).toContainText('Errand price');
+  await expect(paid).toContainText('₦2,500.00');
+  await expect(paid).toContainText('Promo code');
+  await expect(paid).toContainText('−₦300.00');
+  await expect(ben.getByTestId('receipt-net')).toHaveText('₦2,325.00');
+  await expect(ben.getByTestId('print')).toBeVisible();
 });

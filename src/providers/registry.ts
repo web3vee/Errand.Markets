@@ -4,6 +4,8 @@ import { DojahKyc } from './kyc/dojah';
 import { SandboxKyc } from './kyc/sandbox';
 import { SumsubKyc } from './kyc/sumsub';
 import { SandboxSms } from './sms/sandbox';
+import { SandboxEmail } from './email/sandbox';
+import { ResendEmail } from './email/resend';
 import { TermiiSms } from './sms/termii';
 import { TwilioSms } from './sms/twilio';
 import { PaystackPayments } from './payments/paystack';
@@ -15,7 +17,7 @@ import { SandboxPush, WebPushProvider } from './push/web-push';
 import { LocalObjectStore } from './storage/local';
 import { FirebaseObjectStore } from './storage/firebase';
 import { firebaseAdminConfigured } from './firebase';
-import type { KycProvider, ObjectStore, PaymentProvider, PayoutProvider, ProviderContext, ProviderMode, PushProvider, SmsProvider } from './types';
+import type { EmailProvider, KycProvider, ObjectStore, PaymentProvider, PayoutProvider, ProviderContext, ProviderMode, PushProvider, SmsProvider } from './types';
 
 type MarketLike = {
   id: string | null; code: string; slug: string; timezone: string; formatLocale: string;
@@ -23,7 +25,7 @@ type MarketLike = {
   providers: { sms: string; kyc: string; payment: string; payout: string };
 };
 type Deps = {
-  writeOutbox: (m: { to: string; body: string; marketCode: string }) => Promise<number>;
+  writeOutbox: (m: { to: string; body: string; marketCode: string; channel?: 'sms' | 'email' }) => Promise<number>;
   sandboxKycLaunchUrl: (verificationId: string) => string;
   sandboxCheckoutUrl: (intentId: string) => string;
 };
@@ -179,4 +181,17 @@ export function pushProvider(writeOutbox: (m: { to: string; body: string; market
   if (publicKey && privateKey) return new WebPushProvider({ subject: process.env.VAPID_SUBJECT ?? 'mailto:ops@errand.markets', publicKey, privateKey });
   if (isProductionDeploy()) throw new Error('VAPID keys are required on production deploys');
   return new SandboxPush((m) => writeOutbox({ ...m, marketCode: 'push' }));
+}
+
+/**
+ * Email (docs/architecture/25): one sender for the whole platform. Sandbox markets write to the outbox.
+ * Live: EMAIL_PROVIDER=resend with RESEND_API_KEY and EMAIL_FROM; null (email skipped) when not set up.
+ */
+export function emailFor(m: MarketLike, deps: Deps): EmailProvider | null {
+  if (providerMode(m.code) === 'sandbox') return new SandboxEmail((x) => deps.writeOutbox({ ...x, marketCode: m.code }));
+  if (process.env.EMAIL_PROVIDER !== 'resend') return null;
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM;
+  if (!key || !from) throw new Error('Missing email credentials: RESEND_API_KEY, EMAIL_FROM');
+  return new ResendEmail({ apiKey: key, from, replyTo: process.env.EMAIL_REPLY_TO ?? null });
 }

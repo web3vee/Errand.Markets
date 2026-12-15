@@ -101,6 +101,8 @@ export const businessInvoices = pgTable(
     paidReference: text('paid_reference'),
     markedPaidBy: uuid('marked_paid_by').references(() => users.id),
     overdueNotifiedAt: timestamp('overdue_notified_at', { withTimezone: true }),
+    /** The reminder a few days before it's due (25). */
+    dueRemindedAt: timestamp('due_reminded_at', { withTimezone: true }),
   },
   (t) => [uniqueIndex('business_invoices_period').on(t.businessId, t.period), index('business_invoices_open').on(t.status, t.dueAt)],
 );
@@ -119,3 +121,13 @@ export const businessInvoiceItems = pgTable(
   },
   (t) => [index('business_invoice_items_invoice').on(t.invoiceId)],
 );
+
+/** Where businesses send bank transfers for invoices, per market (25). Set by finance. */
+export const marketBilling = pgTable('market_billing', {
+  marketId: uuid('market_id').primaryKey().references(() => markets.id),
+  payeeName: text('payee_name').notNull(),
+  /** Bank, account name and number, sort/branch code: printed on invoices as written. */
+  bankDetails: text('bank_details').notNull(),
+  updatedBy: uuid('updated_by').references(() => users.id),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

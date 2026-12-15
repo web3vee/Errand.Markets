@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { invoiceDetail } from '@/modules/business/invoicing';
+import { billingDetails, invoiceDetail } from '@/modules/business/invoicing';
+import { PrintButton } from '@/ui/print-button';
 import { defaultDb, requireAccount } from '@/server/context';
 import { money } from '@/server/format';
 import { Notice } from '@/ui/forms/fields';
@@ -23,17 +24,19 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
   const d = await invoiceDetail(defaultDb(), session.claims, invoiceId);
   if (!d || d.invoice.businessId !== id) notFound();
   const { invoice: i } = d;
+  const bank = await billingDetails(defaultDb(), market.id);
   const t = await getTranslations();
   const format = await getFormatter();
   const day = (x: Date) => format.dateTime(x, { dateStyle: 'medium', timeZone: market.timezone });
   const period = format.dateTime(new Date(`${i.period}-15T12:00:00Z`), { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const cell = 'border-t border-line px-2 py-3 align-top';
   return (
-    <Container className="max-w-[56rem] py-14">
-      <p><Link href={base} className="inline-flex min-h-11 items-center text-small underline">{t('common.back')}</Link></p>
+    <Container className="max-w-[56rem] py-14 print:py-0">
+      <p className="print:hidden"><Link href={base} className="inline-flex min-h-11 items-center text-small underline">{t('common.back')}</Link></p>
       <p className="mt-2 text-small text-ink-3">{d.businessName}</p>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="text-h1" data-testid="invoice-number">{i.number}</h1>
+        <PrintButton label={t('invoicing.print')} />
         <Badge tone={i.status === 'paid' ? 'outline' : i.overdue ? 'accent' : 'neutral'} data-testid="invoice-status">
           {t(i.status === 'paid' ? 'invoicing.status.paid' : i.overdue ? 'invoicing.status.overdue' : 'invoicing.status.open')}
         </Badge>
@@ -50,6 +53,20 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
           ? <Notice tone="success">{t('invoicing.paidNotice', { reference: i.paidReference ?? '' })}</Notice>
           : <Notice tone={i.overdue ? 'danger' : 'neutral'}>{t(i.overdue ? 'invoicing.payOverdue' : 'invoicing.howToPay', { number: i.number })}</Notice>}
       </div>
+
+      {/* Bank details (25): where to send the transfer, as finance set them for the market. */}
+      {i.status !== 'paid' ? (
+        <section className="mt-6 rounded-md border border-line p-4 text-small" data-testid="bank-details">
+          <h2 className="font-medium">{t('invoicing.bankTitle')}</h2>
+          {bank ? (
+            <>
+              <p className="mt-1">{t('invoicing.payee', { name: bank.payeeName })}</p>
+              <p className="mt-1 whitespace-pre-line">{bank.bankDetails}</p>
+              <p className="mt-2 text-ink-3">{t('invoicing.quote', { number: i.number })}</p>
+            </>
+          ) : <p className="mt-1 text-ink-2">{t('invoicing.bankMissing')}</p>}
+        </section>
+      ) : null}
 
       <div className="mt-8 overflow-x-auto">
         <table className="w-full min-w-[36rem] border-b border-line text-start text-small" data-testid="invoice-lines">

@@ -49,6 +49,8 @@
 | Q51 | **Credit on account deletion.** Pay it out, or let it go? | Credit is never cash; it is lost when the account is deleted (say so in the terms). | Built with default |
 | Q52 | **Who sees a Runner's profile** (24)? | Customers who've had an errand with them (from acceptance), the Runner, and staff. Not public: names and areas only reach people they've worked for. Comments shown without the writer's name. | Built with default |
 | Q53 | **Act on low ratings automatically?** | No. A watchlist for ops (recent average under 3.5, repeated one-stars, 3+ back-outs in 30 days); people decide. | Built with default |
+| Q54 | **Email provider** (25). | Resend, one sender for every market, configured by environment. Needs a verified sending domain before going live. | Built with default |
+| Q55 | **Are receipts tax invoices?** | No: they list what was paid. VAT invoices (Nigeria) and any EC requirements need finance and legal input before tax is charged. | Open |
 
 ## Blocking Stage 3 (auth)
 

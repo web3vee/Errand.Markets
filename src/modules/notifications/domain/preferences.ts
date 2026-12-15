@@ -12,23 +12,26 @@ export const LOCKED: readonly Category[] = ['money', 'safety', 'account'];
 export const JOBS_MODES = ['instant', 'digest', 'off'] as const;
 export type JobsMode = (typeof JOBS_MODES)[number];
 
-export type Prefs = { pushOff: string[]; smsOff: string[]; quietStart: string | null; quietEnd: string | null; jobsMode: JobsMode };
+export type Prefs = { pushOff: string[]; smsOff: string[]; quietStart: string | null; quietEnd: string | null; jobsMode: JobsMode; emailOff?: string[] };
 export const DEFAULT_PREFS: Prefs = { pushOff: [], smsOff: [], quietStart: null, quietEnd: null, jobsMode: 'instant' };
 /** When the daily summary goes out if there are no quiet hours (market time). */
 export const DIGEST_DEFAULT_TIME = '08:00';
 
-export type TypeSpec = { push: boolean; sms: boolean; category: Category; urgent: boolean };
+/** `email` (25): receipts and invoices, to people with an email address. Only 'money' can be switched off. */
+export type TypeSpec = { push: boolean; sms: boolean; email?: boolean; category: Category; urgent: boolean };
 
 export const isHHMM = (s: unknown): s is string => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 export const isSwitchable = (c: string): c is Category => (CATEGORIES as readonly string[]).includes(c) && !LOCKED.includes(c as Category);
 
 /** The channels one notification goes out on for one person. */
-export function channelsFor(spec: TypeSpec, prefs: Prefs): { push: boolean; sms: boolean } {
-  if (LOCKED.includes(spec.category)) return { push: spec.push, sms: spec.sms };
+export function channelsFor(spec: TypeSpec, prefs: Prefs): { push: boolean; sms: boolean; email: boolean } {
+  const email = !!spec.email && !(prefs.emailOff ?? []).includes(spec.category);
+  if (LOCKED.includes(spec.category)) return { push: spec.push, sms: spec.sms, email };
   const jobsQuiet = spec.category === 'jobs' && prefs.jobsMode !== 'instant';
   return {
     push: spec.push && !jobsQuiet && !prefs.pushOff.includes(spec.category),
     sms: spec.sms && !jobsQuiet && !prefs.smsOff.includes(spec.category),
+    email,
   };
 }
 

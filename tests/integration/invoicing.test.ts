@@ -6,7 +6,7 @@ import { becomeRunner, updateRunnerProfile } from '@/modules/identity/service';
 import { acceptErrand, createErrand } from '@/modules/errands/service';
 import { cancelByCustomer, startErrand } from '@/modules/errands/fulfilment';
 import { createBusiness, inviteMember, respondToInvite, BusinessError } from '@/modules/business/service';
-import { billingFor, businessesForFinance, invoiceDetail, issueInvoices, listInvoices, markInvoicePaid, newlyOverdue, setBilling } from '@/modules/business/invoicing';
+import { billingDetails, billingFor, businessesForFinance, invoiceDetail, invoicesDueSoon, issueInvoices, listInvoices, markInvoicePaid, newlyOverdue, saveBillingDetails, setBilling } from '@/modules/business/invoicing';
 import { chargeErrandToBusiness, chargeTopupToBusiness, chargedToBusiness } from '@/modules/payments/on-account';
 import { trialBalance } from '@/modules/payments/ledger';
 import { beginFunding, executeRefund, PaymentError, requestTopup } from '@/modules/payments/service';
@@ -149,6 +149,17 @@ describe.each(['NG', 'VC'] as const)('invoice billing — %s', (code) => {
     await expectDbError(db().update(businessInvoices).set({ amountMinor: 1n }).where(eq(businessInvoices.id, inv!.invoiceId)), /cannot change/);
     await expectDbError(db().delete(businessInvoiceItems).where(eq(businessInvoiceItems.invoiceId, inv!.invoiceId)), /./);
     await expectDbError(asUser(db(), ada.claims, (tx) => tx.update(businessInvoices).set({ status: 'paid' }).where(eq(businessInvoices.id, inv!.invoiceId))), /permission denied/);
+
+    // A reminder a few days before it's due (25), once; not earlier than that.
+    expect((await invoicesDueSoon(db(), next)).filter((x) => x.businessId === businessId)).toHaveLength(0);
+    const soon = new Date(next.getTime() + 5 * DAY);
+    expect((await invoicesDueSoon(db(), soon)).filter((x) => x.businessId === businessId)).toHaveLength(1);
+    expect((await invoicesDueSoon(db(), soon)).filter((x) => x.businessId === businessId)).toHaveLength(0);
+    // Bank details for the invoice, set by finance in their markets only.
+    await rejects(saveBillingDetails(db(), { adminId: fin.id, scope: [], marketId: m.id, payeeName: 'Errand Markets Ltd', bankDetails: 'Bank A 0123456789' }), BusinessError, 'not_found');
+    await rejects(saveBillingDetails(db(), { adminId: fin.id, scope: [m.id], marketId: m.id, payeeName: 'E', bankDetails: 'Bank A 0123456789' }), BusinessError, 'invalid_bank_details');
+    await saveBillingDetails(db(), { adminId: fin.id, scope: [m.id], marketId: m.id, payeeName: 'Errand Markets Ltd', bankDetails: 'Bank A\n0123456789' });
+    expect(await billingDetails(db(), m.id)).toMatchObject({ payeeName: 'Errand Markets Ltd', bankDetails: 'Bank A\n0123456789' });
 
     // Overdue: admins are told once, and nothing more can be charged until it's paid.
     const late = new Date(next.getTime() + 8 * DAY);

@@ -252,6 +252,7 @@ export default async function ErrandDetail({ params, searchParams }: {
             <span>{isRunner ? names.get(e.customerId) : names.get(e.runnerId!)}</span>
             {!isRunner ? <span className="text-small text-ink-3" data-testid="runner-rating">{runnerRep ? t('fulfil.ratingSummary', { avg: format.number(runnerRep.avg, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), count: runnerRep.count }) : t('fulfil.noRatings')}</span> : null}
             <Button asChild variant="secondary"><Link href={`/${locale}/${slug}/messages/${myThread.id}`}>{t('errands.chat')}</Link></Button>
+            {isCustomer && e.fundedAt ? <Link href={`/${locale}/${slug}/errands/${e.id}/receipt`} className="inline-flex min-h-11 items-center text-small underline" data-testid="receipt-link">{t('receipt.link')}</Link> : null}
             {!isRunner ? <Link href={`/${locale}/${slug}/runners/${e.runnerId}`} className="inline-flex min-h-11 items-center text-small underline" data-testid="runner-profile-link">{t('profile.see')}</Link> : null}
           </p>
         </section>

@@ -309,6 +309,20 @@
       "when": 1797331874505,
       "tag": "0043_growth_security",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797341426830,
+      "tag": "0044_receipts_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797341427666,
+      "tag": "0045_receipts_email_security",
+      "breakpoints": true
     }
   ]
 }

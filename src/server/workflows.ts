@@ -136,6 +136,26 @@ export async function runReferrals(errandIds: string[] | null, now = new Date())
   return n;
 }
 
+/** Receipts (25): one notification per payment and per refund, in-app and by email (push for refunds). */
+export async function runReceipts(now = new Date()) {
+  const { receiptsDue } = await import('@/modules/payments/receipts');
+  const { formatMoney } = await import('@/lib/money');
+  let due: Awaited<ReturnType<typeof receiptsDue>> = [];
+  try {
+    due = await receiptsDue(defaultDb(), now);
+  } catch (e) {
+    console.error(JSON.stringify({ level: 'error', msg: 'receipts.failed', error: String(e) }));
+  }
+  for (const r of due) {
+    const m = await getMarketById(r.marketId);
+    await send([r.customerId], r.marketId, r.kind === 'payment' ? 'payment_receipt' : 'refund_receipt', {
+      title: r.title, number: r.number, purpose: r.purpose, amount: m ? formatMoney(r.amountMinor, m.currency, m.formatLocale) : '',
+      errandId: r.errandId, url: path(m?.slug, `/errands/${r.errandId}/receipt`),
+    });
+  }
+  return due.length;
+}
+
 /** Top-ups (Q17/Q18): requested → customer; declined / paid → Runner. */
 export async function onTopup(step: 'requested' | 'declined' | 'paid', f: { errandId: string; marketId: string; customerId?: string; runnerId: string | null; title: string; amountMinor?: bigint }) {
   const m = await getMarketById(f.marketId);
@@ -216,13 +236,14 @@ export async function sweep(now = new Date()) {
   const invoicing = await runInvoicing(now);
   const healthAlerts = await runHealthAlerts(now);
   const referralRewards = await runReferrals(null);
+  const receipts = await runReceipts(now);
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
   const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
   const { eraseDeletedIdentities } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, referralRewards, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, referralRewards, receipts, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
 }
 
 /**
@@ -264,7 +285,7 @@ async function runHealthAlerts(now: Date) {
 /** Business invoicing (22): issue last month's invoices on the 1st, and tell admins when one is overdue. */
 async function runInvoicing(now: Date) {
   const db = defaultDb();
-  const { businessAdmins, issueInvoices, newlyOverdue } = await import('@/modules/business/invoicing');
+  const { businessAdmins, invoicesDueSoon, issueInvoices, newlyOverdue } = await import('@/modules/business/invoicing');
   const { formatMoney } = await import('@/lib/money');
   const tell = async (i: { invoiceId: string; businessId: string; marketId: string; number: string; amountMinor: bigint }, type: NotificationType, extra: Record<string, unknown> = {}) => {
     const m = await getMarketById(i.marketId);
@@ -276,7 +297,13 @@ async function runInvoicing(now: Date) {
   for (const i of issued) await tell(i, 'business_invoice_issued', { due: i.dueAt.toISOString().slice(0, 10) });
   const overdue = await newlyOverdue(db, now);
   for (const i of overdue) await tell(i, 'business_invoice_overdue');
-  return { invoicesIssued: issued.length, invoicesOverdue: overdue.length };
+  // A reminder a few days before it's due (25).
+  const soon = await invoicesDueSoon(db, now);
+  for (const i of soon) {
+    const m = await getMarketById(i.marketId);
+    await tell(i, 'business_invoice_due_soon', m ? { whenAt: i.dueAt.toISOString(), timeZone: m.timezone, formatLocale: m.formatLocale } : { when: '' });
+  }
+  return { invoicesIssued: issued.length, invoicesOverdue: overdue.length, invoicesDueSoon: soon.length };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));

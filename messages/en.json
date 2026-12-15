@@ -756,6 +756,20 @@
     "referral_reward": {
       "title": "{kind, select, bonus {You earned a referral bonus} other {You got credit}}",
       "body": "{reason, select, invited {Your first errand is done: {amount} credit is yours for your next errands.} inviter {Someone you invited finished their first errand: {amount} credit is yours.} other {Someone you invited has completed their first errands as a Runner: {amount} is yours.}}"
+    },
+    "emailOpen": "Open in Errand.markets",
+    "emailFooter": "You get this email because you have an Errand.markets account. Change what we email you in Notification settings.",
+    "payment_receipt": {
+      "title": "Receipt {number}",
+      "body": "We received {amount} for “{title}”. Your receipt is in the app."
+    },
+    "refund_receipt": {
+      "title": "Refund of {amount}",
+      "body": "{amount} for “{title}” is on its way back to you ({number}). Banks can take a few days to show it."
+    },
+    "business_invoice_due_soon": {
+      "title": "Invoice {number} is due soon",
+      "body": "{business} owes {amount}, due by {when}. Pay by bank transfer quoting {number}."
     }
   },
   "errandStatus": {
@@ -2128,7 +2142,11 @@
       "invalid_quiet": "Choose two different times for quiet hours.",
       "invalid_jobs": "Choose how to hear about new errands.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "emailTitle": "Email",
+    "emailHint": "Sent to {email}.",
+    "emailMoney": "Email me receipts and invoices",
+    "emailNone": "Sign in with Google to get receipts and invoices by email. You can always find them in the app."
   },
   "invoicing": {
     "title": "Billing",
@@ -2164,7 +2182,12 @@
       "topup_funded": "Item top-up",
       "refund_settled": "Refund (credit)"
     },
-    "total": "Total"
+    "total": "Total",
+    "print": "Print or save as PDF",
+    "bankTitle": "Pay by bank transfer",
+    "payee": "Pay to: {name}",
+    "quote": "Quote {number} as the reference.",
+    "bankMissing": "Our bank details will be here shortly. Contact us through Help if you need them now."
   },
   "adminBusiness": {
     "nav": "Business billing",
@@ -2195,8 +2218,15 @@
       "invalid_credit_limit": "Enter a credit limit above zero.",
       "invalid_terms": "Choose payment terms.",
       "reference_required": "Enter the transfer reference (3 to 100 characters).",
-      "already_paid": "That invoice is already paid."
-    }
+      "already_paid": "That invoice is already paid.",
+      "invalid_bank_details": "Enter a payee name (2 to 100 characters) and bank details (5 to 500)."
+    },
+    "bankTitle": "Bank details on invoices",
+    "bankHelp": "Printed on every open invoice in the market, exactly as written.",
+    "payee": "Payee name",
+    "bankDetails": "Bank, account name and number, branch or sort code",
+    "saveBank": "Save bank details",
+    "bankSaved": "Bank details saved."
   },
   "invite": {
     "title": "Invite friends",
@@ -2337,5 +2367,34 @@
     },
     "line": "Last {recentCount}: ★ {recent} · all {count}: ★ {all} · {ones} one-star in 30 days · {withdrawals} back-outs in 30 days · {completed} done · {strikes} strikes",
     "profile": "See their profile"
+  },
+  "receipt": {
+    "title": "Receipt",
+    "link": "Receipt",
+    "print": "Print or save as PDF",
+    "errand": "Errand",
+    "customer": "Customer",
+    "runner": "Runner",
+    "status": "Status",
+    "purpose": {
+      "escrow_funding": "Payment for the errand",
+      "topup": "Item top-up",
+      "tip": "Tip for the Runner"
+    },
+    "lines": {
+      "price": "Errand price",
+      "service": "Service fee",
+      "items": "Items (estimate)",
+      "tax": "Tax",
+      "promo": "Promo code",
+      "credit": "Credit used",
+      "topup": "Top-up",
+      "tip": "Tip"
+    },
+    "paid": "Paid",
+    "charged": "Charged to the team’s account",
+    "refunds": "Refunds",
+    "net": "Total paid after refunds",
+    "note": "Item money the Runner didn’t spend is refunded once the errand is confirmed. Promo codes and credit are paid by Errand.markets."
   }
 }

@@ -18,7 +18,7 @@ export class BusinessError extends Error {
   constructor(public readonly code:
     | 'not_found' | 'not_allowed' | 'name_invalid' | 'too_many' | 'team_full' | 'already_member' | 'phone_invalid'
     | 'invite_invalid' | 'last_admin' | 'closed' | 'amount_invalid' | 'role_invalid'
-    | 'invalid_billing' | 'invalid_credit_limit' | 'invalid_terms' | 'reference_required' | 'already_paid') { super(code); }
+    | 'invalid_billing' | 'invalid_credit_limit' | 'invalid_terms' | 'reference_required' | 'already_paid' | 'invalid_bank_details') { super(code); }
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
