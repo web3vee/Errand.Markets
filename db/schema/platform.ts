@@ -64,3 +64,18 @@ export const adminAuditLog = pgTable(
   },
   (t) => [index('admin_audit_market_time').on(t.marketId, t.createdAt)],
 );
+
+/**
+ * Health alerts to ops (docs/architecture/16, Q33): one row per market per local day once the daily
+ * check has run, with what it found (possibly nothing), so each day is checked and told once.
+ */
+export const opsHealthChecks = pgTable(
+  'ops_health_checks',
+  {
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    day: text('day').notNull(),
+    alerts: jsonb('alerts').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.marketId, t.day] })],
+);

@@ -29,6 +29,7 @@ import { tipForErrand, tipLimitFor } from '@/modules/payments/tips';
 import { isSaved } from '@/modules/rehire/service';
 import { errandBusiness } from '@/modules/business/service';
 import { chargedToBusiness } from '@/modules/payments/on-account';
+import { canCopy } from '@/modules/errands/copy';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -142,6 +143,17 @@ export default async function ErrandDetail({ params, searchParams }: {
       {role && e.runnerId ? (
         <TipPanel e={e} role={role} tip={tip} cap={tipMax} minorUnit={market.currency.minorUnit} fmt={(m) => money(market, m)}
           otherName={otherId ? names.get(otherId) ?? '' : ''} locale={locale} slug={slug} />
+      ) : null}
+
+      {isCustomer && canCopy(e.status) ? (
+        <section aria-labelledby="again-h" className="mt-10 border-t border-line pt-6" data-testid="post-again">
+          <h2 id="again-h" className="text-h3">{t('errands.againTitle')}</h2>
+          <p className="mt-2 text-body text-ink-2">{t('errands.againHelp')}</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button asChild variant="secondary"><Link href={`/${locale}/${slug}/errands/new?from=${e.id}`}>{t('errands.postAgain')}</Link></Button>
+            <Button asChild variant="ghost"><Link href={`/${locale}/${slug}/errands/new?from=${e.id}&repeat=weekly`}>{t('errands.repeatWeekly')}</Link></Button>
+          </div>
+        </section>
       ) : null}
 
       {isCustomer ? (

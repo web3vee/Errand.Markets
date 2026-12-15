@@ -68,6 +68,8 @@ export const NOTIFICATION_TYPES = {
   // Business invoicing (22): sent to the business's admins.
   business_invoice_issued: { push: true, sms: false, category: 'money', urgent: false },
   business_invoice_overdue: { push: true, sms: true, category: 'money', urgent: false },
+  // Marketplace health (16, Q33): the daily check found something; to the market's ops admins.
+  health_alert: { push: true, sms: false, category: 'account', urgent: false },
 } as const satisfies Record<string, TypeSpec>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

@@ -190,13 +190,14 @@ export async function sweep(now = new Date()) {
   const scheduled = await runSchedules(now);
   const held = await runNotificationHolds(now);
   const invoicing = await runInvoicing(now);
+  const healthAlerts = await runHealthAlerts(now);
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
   const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
   const { eraseDeletedIdentities } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
 }
 
 /**
@@ -214,6 +215,25 @@ async function runNotificationHolds(now: Date) {
     await send([d.userId], d.marketId, 'jobs_digest', { count: d.count, url: path(m?.slug, '/runner/errands') });
   }
   return { notificationsReleased: released.length, digestsSent: digests.length };
+}
+
+/**
+ * Marketplace health (16, Q33): once a day per market, tell its ops admins what the last 7 days show
+ * (one notification, the findings listed). The page has the detail.
+ */
+async function runHealthAlerts(now: Date) {
+  const { healthAlertsDue } = await import('@/modules/insights/alerts');
+  const due = await healthAlertsDue(defaultDb(), now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'health_alerts.failed', error: String(e) })); return []; });
+  for (const d of due) {
+    const m = await getMarketById(d.marketId);
+    const pct = (r: number) => Math.round(r * 100);
+    const findings = d.alerts.map((a) => a.kind === 'low_fill' ? { kind: a.kind, rate: pct(a.fillRate), posted: a.posted }
+      : a.kind === 'fill_drop' ? { kind: a.kind, rate: pct(a.fillRate), previous: pct(a.previousRate) }
+      : a.kind === 'areas' ? { kind: a.kind, areas: a.areaIds.map((id) => d.areaNames.get(id)?.en ?? '').filter(Boolean).join(', ') }
+      : { kind: a.kind, count: a.count });
+    await send(d.opsIds, d.marketId, 'health_alert', { market: m?.code ?? '', count: d.alerts.length, kinds: d.alerts.map((a) => a.kind).join(','), findings, url: `/en/admin/health?market=${m?.slug ?? ''}&days=7` });
+  }
+  return due.length;
 }
 
 /** Business invoicing (22): issue last month's invoices on the 1st, and tell admins when one is overdue. */

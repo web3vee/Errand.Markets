@@ -748,6 +748,10 @@
     "business_invoice_overdue": {
       "title": "La facture {number} est en retard",
       "body": "{business} doit {amount}. Rien de plus ne peut être facturé au compte de l’équipe tant qu’elle n’est pas réglée."
+    },
+    "health_alert": {
+      "title": "Santé de la place de marché ({market})",
+      "body": "{count, plural, one {Un point} other {# points}} à regarder sur les 7 derniers jours. Ouvrez la page Santé pour le détail."
     }
   },
   "errandStatus": {
@@ -882,7 +886,9 @@
     "doneWithin": "À faire",
     "withinHours": "{hours, plural, one {Dans l’heure qui suit la publication} other {Dans les # heures qui suivent la publication}}",
     "scheduleNoPhotos": "Impossible d’ajouter des photos aux courses programmées.",
-    "scheduleSubmit": "Programmer la course"
+    "scheduleSubmit": "Programmer la course",
+    "copied": "Rempli à partir de « {title} ». Vérifiez les détails, puis publiez.",
+    "copiedWeekly": "Rempli à partir de « {title} », pour une publication chaque semaine. Choisissez les jours et l’heure, puis programmez."
   },
   "errands": {
     "title": "Mes missions",
@@ -948,7 +954,11 @@
       "offer_lapsed": "Ouverte à tous les Runners",
       "tip_paid": "Pourboire payé"
     },
-    "contact": "Contact"
+    "contact": "Contact",
+    "againTitle": "Encore besoin ?",
+    "againHelp": "Créez une nouvelle course avec les mêmes détails. Rien n’est publié avant votre vérification.",
+    "postAgain": "Republier cette course",
+    "repeatWeekly": "Répéter chaque semaine"
   },
   "market2": {
     "approxAreas": "Les zones sont approximatives le temps que nous finalisions leurs limites."
@@ -1975,13 +1985,16 @@
       "pause": "En pause. Rien ne sera publié tant que vous n’aurez pas repris.",
       "resume": "Reprise.",
       "skip": "La prochaine est sautée.",
-      "stop": "Arrêtée. Les courses déjà publiées continuent."
+      "stop": "Arrêtée. Les courses déjà publiées continuent.",
+      "edited": "Enregistré. La prochaine suivra les nouveaux détails."
     },
     "errors": {
       "not_found": "Cette programmation est introuvable.",
       "ended": "Cette programmation est terminée.",
       "not_paused": "Cette programmation n’est pas en pause.",
-      "not_active": "Cette programmation n’est pas active."
+      "not_active": "Cette programmation n’est pas active.",
+      "invalid_price": "Saisissez un prix supérieur à zéro.",
+      "invalid_title": "Donnez-lui un titre de 3 à 80 caractères, et des détails de 2 000 caractères au plus."
     },
     "new": "Programmer une course",
     "empty": "Rien n’est programmé. En publiant une course, choisissez « Plus tard » ou « Chaque semaine ».",
@@ -2014,7 +2027,13 @@
     "resume": "Reprendre",
     "skipNext": "Sauter la prochaine",
     "stop": "Arrêter",
-    "stopName": "Arrêter « {title} »"
+    "stopName": "Arrêter « {title} »",
+    "edit": "Modifier",
+    "editName": "Modifier « {title} »",
+    "editTitle": "Modifier la course programmée",
+    "editLead": "Changez ce qui est publié et quand. Les courses déjà publiées ne changent pas.",
+    "editHelp": "Les lieux, les articles et l’équipe restent les mêmes. Pour les changer, arrêtez celle-ci et programmez une nouvelle course.",
+    "save": "Enregistrer"
   },
   "tips": {
     "title": "Laisser un pourboire à {name} ?",

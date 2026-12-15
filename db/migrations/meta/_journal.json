@@ -281,6 +281,20 @@
       "when": 1797261572436,
       "tag": "0039_business_invoicing_security",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797262531419,
+      "tag": "0040_ops_health_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797262532219,
+      "tag": "0041_ops_health_checks_security",
+      "breakpoints": true
     }
   ]
 }

@@ -12,7 +12,7 @@ import { cleanWeekdays, firstRunAllowed, isLocalDate, isLocalTime, isWindowChoic
  */
 
 export class ScheduleError extends Error {
-  constructor(public readonly code: 'not_found' | 'invalid_time' | 'invalid_days' | 'invalid_until' | 'invalid_window' | 'no_runs' | 'too_many' | 'ended' | 'not_paused' | 'not_active') { super(code); }
+  constructor(public readonly code: 'not_found' | 'invalid_time' | 'invalid_days' | 'invalid_until' | 'invalid_window' | 'no_runs' | 'too_many' | 'ended' | 'not_paused' | 'not_active' | 'invalid_title') { super(code); }
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,6 +53,25 @@ async function timezoneOf(db: Db | Tx, marketId: string) {
   return m!.tz;
 }
 
+/** Check a rule and work out its first run (at least a few minutes from now). */
+function planRule(input: RuleInput, timeZone: string, now: Date): { rule: Rule; first: Date } {
+  let rule: Rule;
+  if (input.kind === 'once') {
+    rule = { kind: 'once', at: input.at };
+  } else {
+    const weekdays = cleanWeekdays(input.weekdays);
+    if (!weekdays) throw new ScheduleError('invalid_days');
+    if (!isLocalTime(input.localTime)) throw new ScheduleError('invalid_time');
+    const until = input.untilDate === null || input.untilDate === '' || input.untilDate === undefined ? null : input.untilDate;
+    if (until !== null && !isLocalDate(until)) throw new ScheduleError('invalid_until');
+    rule = { kind: 'weekly', weekdays, localTime: input.localTime, untilDate: until as string | null, timeZone };
+  }
+  const first = nextRun(rule, new Date(now.getTime() + MIN_LEAD_MINUTES * 60_000 - 1));
+  if (!first) throw new ScheduleError(rule.kind === 'once' ? 'invalid_time' : 'no_runs');
+  if (!firstRunAllowed(first, now, rule.kind)) throw new ScheduleError('invalid_time');
+  return { rule, first };
+}
+
 // ── Making one ───────────────────────────────────────────────────────────────
 /**
  * Create a schedule. The template is checked now, as if posted at the first run (category, price, items,
@@ -61,21 +80,7 @@ async function timezoneOf(db: Db | Tx, marketId: string) {
  */
 export async function createSchedule(db: Db, input: { customerId: string; marketId: string; businessAccountId: string | null; template: TemplateInput; rule: RuleInput }, now = new Date()) {
   if (!isWindowChoice(input.template.windowMinutes)) throw new ScheduleError('invalid_window');
-  const timeZone = await timezoneOf(db, input.marketId);
-  let rule: Rule;
-  if (input.rule.kind === 'once') {
-    rule = { kind: 'once', at: input.rule.at };
-  } else {
-    const weekdays = cleanWeekdays(input.rule.weekdays);
-    if (!weekdays) throw new ScheduleError('invalid_days');
-    if (!isLocalTime(input.rule.localTime)) throw new ScheduleError('invalid_time');
-    const until = input.rule.untilDate === null || input.rule.untilDate === '' || input.rule.untilDate === undefined ? null : input.rule.untilDate;
-    if (until !== null && !isLocalDate(until)) throw new ScheduleError('invalid_until');
-    rule = { kind: 'weekly', weekdays, localTime: input.rule.localTime, untilDate: until as string | null, timeZone };
-  }
-  const first = nextRun(rule, new Date(now.getTime() + MIN_LEAD_MINUTES * 60_000 - 1));
-  if (!first) throw new ScheduleError(rule.kind === 'once' ? 'invalid_time' : 'no_runs');
-  if (!firstRunAllowed(first, now, rule.kind)) throw new ScheduleError('invalid_time');
+  const { rule, first } = planRule(input.rule, await timezoneOf(db, input.marketId), now);
 
   const t = input.template;
   const template: ScheduleTemplate = {
@@ -146,6 +151,44 @@ export async function skipNextRun(db: Db, customerId: string, scheduleId: string
     const next = nextRun(ruleOf(s, await timezoneOf(tx, s.marketId)), s.nextRunAt);
     await tx.update(errandSchedules).set(next ? { nextRunAt: next } : { status: 'ended', nextRunAt: null }).where(eq(errandSchedules.id, s.id));
     return { nextRunAt: next };
+  });
+}
+
+export type ScheduleEdit = { title: string; description: string; priceMinor: bigint; windowMinutes: number | null; rule: RuleInput };
+
+/** The fields the edit form shows, for the owner only (RLS). */
+export async function scheduleForEdit(db: Db, claims: JwtClaims, scheduleId: string) {
+  if (!UUID.test(scheduleId)) return null;
+  const [s] = await asUser(db, claims, (tx) => tx.select().from(errandSchedules).where(eq(errandSchedules.id, scheduleId)));
+  if (!s || s.status === 'ended') return null;
+  const { template, ...rest } = s;
+  return { ...rest, template: template as ScheduleTemplate };
+}
+
+/**
+ * Edit a schedule in place: what's posted (title, details, price, time window) and when. Its kind
+ * (once or weekly), places, items and team stay as they are; for those, stop it and schedule a new
+ * one. The template is checked again as for a new schedule, and the next run is worked out afresh
+ * from now. A paused schedule stays paused. Errands it already posted don't change.
+ */
+export async function updateSchedule(db: Db, customerId: string, scheduleId: string, edit: ScheduleEdit, now = new Date()) {
+  if (!isWindowChoice(edit.windowMinutes)) throw new ScheduleError('invalid_window');
+  // Same limits as the post form (its schema checks them there).
+  if (edit.title.trim().length < 3 || edit.title.trim().length > 80 || edit.description.length > 2000) throw new ScheduleError('invalid_title');
+  const current = await asSystem(db, 'schedules.update read (owner)', (tx) => own(tx, customerId, scheduleId));
+  if (current.status === 'ended') throw new ScheduleError('ended');
+  if (edit.rule.kind !== current.kind) throw new ScheduleError('invalid_time');
+  const { rule, first } = planRule(edit.rule, await timezoneOf(db, current.marketId), now);
+  const template: ScheduleTemplate = { ...(current.template as ScheduleTemplate), title: edit.title, description: edit.description, priceMinor: edit.priceMinor.toString(), windowMinutes: edit.windowMinutes };
+  await validateErrandInput(db, { ...errandInputFor({ ...current, template }, first, false), scheduleId: null }, first);
+  return asSystem(db, 'schedules.update (owner)', async (tx) => {
+    const s = await own(tx, customerId, scheduleId);
+    if (s.status === 'ended') throw new ScheduleError('ended');
+    await tx.update(errandSchedules).set({
+      title: edit.title, template, nextRunAt: first,
+      ...(rule.kind === 'once' ? { firstRunAt: first } : { weekdays: rule.weekdays, localTime: rule.localTime, untilDate: rule.untilDate }),
+    }).where(eq(errandSchedules.id, s.id));
+    return { nextRunAt: first };
   });
 }
 

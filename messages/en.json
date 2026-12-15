@@ -748,6 +748,10 @@
     "business_invoice_overdue": {
       "title": "Invoice {number} is overdue",
       "body": "{business} owes {amount}. Nothing more can be charged to the team’s account until it’s paid."
+    },
+    "health_alert": {
+      "title": "Marketplace health in {market}",
+      "body": "{count, plural, one {One thing} other {# things}} to look at from the last 7 days. Open the health page for details."
     }
   },
   "errandStatus": {
@@ -882,7 +886,9 @@
     "doneWithin": "Needs doing",
     "withinHours": "{hours, plural, one {Within # hour of posting} other {Within # hours of posting}}",
     "scheduleNoPhotos": "Photos can't be added to scheduled errands.",
-    "scheduleSubmit": "Schedule errand"
+    "scheduleSubmit": "Schedule errand",
+    "copied": "Filled in from “{title}”. Check the details, then post it.",
+    "copiedWeekly": "Filled in from “{title}”, to post every week. Pick the days and time, then schedule it."
   },
   "errands": {
     "title": "My errands",
@@ -948,7 +954,11 @@
       "offer_lapsed": "Open to all Runners",
       "tip_paid": "Tip paid"
     },
-    "contact": "Contact"
+    "contact": "Contact",
+    "againTitle": "Need it again?",
+    "againHelp": "Start a new errand with the same details. Nothing is posted until you check it.",
+    "postAgain": "Post this again",
+    "repeatWeekly": "Repeat every week"
   },
   "market2": {
     "approxAreas": "Areas are approximate while we finalise boundaries."
@@ -1975,13 +1985,16 @@
       "pause": "Paused. Nothing will be posted until you resume.",
       "resume": "Resumed.",
       "skip": "The next one is skipped.",
-      "stop": "Stopped. Errands already posted carry on."
+      "stop": "Stopped. Errands already posted carry on.",
+      "edited": "Saved. The next one follows the new details."
     },
     "errors": {
       "not_found": "We couldn't find that schedule.",
       "ended": "This schedule has ended.",
       "not_paused": "This schedule isn't paused.",
-      "not_active": "This schedule isn't running."
+      "not_active": "This schedule isn't running.",
+      "invalid_price": "Enter a price above zero.",
+      "invalid_title": "Give it a title of 3 to 80 characters, and details of up to 2,000."
     },
     "new": "Schedule an errand",
     "empty": "Nothing scheduled. When posting an errand, choose “Later” or “Every week”.",
@@ -2014,7 +2027,13 @@
     "resume": "Resume",
     "skipNext": "Skip next",
     "stop": "Stop",
-    "stopName": "Stop “{title}”"
+    "stopName": "Stop “{title}”",
+    "edit": "Edit",
+    "editName": "Edit “{title}”",
+    "editTitle": "Edit scheduled errand",
+    "editLead": "Change what’s posted and when. Errands it already posted don’t change.",
+    "editHelp": "Places, items and the team stay as they are. To change those, stop this one and schedule a new errand.",
+    "save": "Save changes"
   },
   "tips": {
     "title": "Add a tip for {name}?",
