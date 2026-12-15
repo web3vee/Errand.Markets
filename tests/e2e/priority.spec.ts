@@ -41,6 +41,8 @@ test('a customer posts an urgent errand; Runners see it at the top with the fee 
   await expect(row).toContainText('₦3,000');
   await expect(row).toContainText('includes ₦500 urgent fee');
   await row.click();
+  await expect(rita).toHaveURL(/runner\/errands\/[0-9a-f-]{36}/);
+  await expect(rita.getByRole('heading', { level: 1 })).toHaveText(title);
   await expect(rita.getByTestId('urgent-badge')).toBeVisible();
   await expect(rita.getByTestId('runner-earns')).toHaveText('₦3,000.00');
 });

@@ -770,6 +770,14 @@
     "business_invoice_due_soon": {
       "title": "La facture {number} arrive à échéance",
       "body": "{business} doit {amount}, à régler avant le {when}. Payez par virement en indiquant {number}."
+    },
+    "team_errand_handled": {
+      "title": "{name} a {action, select, confirmed {confirmé} other {annulé}} « {title} »",
+      "body": "En tant qu’admin de {business}, cette personne a {action, select, confirmed {confirmé la course que vous avez publiée, et le Runner est en train d’être payé} other {annulé la course que vous avez publiée}}."
+    },
+    "business_budget_warning": {
+      "title": "{business} a utilisé l’essentiel du budget du mois",
+      "body": "Les courses du mois atteignent {spent} sur {budget} ; il reste {left}. Les courses qui le dépasseraient ne peuvent pas être publiées."
     }
   },
   "errandStatus": {
@@ -1295,7 +1303,9 @@
     "payCredit": "Votre crédit",
     "promoLabel": "Code promo",
     "promoApply": "Appliquer",
-    "promoApplied": "{code} retire {amount}."
+    "promoApplied": "{code} retire {amount}.",
+    "teamAdminTitle": "En tant qu’admin de l’équipe",
+    "teamAdminLead": "{name} a publié cette course pour l’équipe. Vous pouvez la confirmer une fois terminée, ou l’annuler, comme cette personne le pourrait. Nous la prévenons."
   },
   "adminDisputes": {
     "nav": "Litiges",
@@ -1977,7 +1987,10 @@
       "change": "{change} par rapport aux {days} jours précédents",
       "points": "{change} pts par rapport aux {days} jours précédents",
       "minutes": "{change} min par rapport aux {days} jours précédents"
-    }
+    },
+    "rehired": "Runners réengagés",
+    "tips": "Pourboires",
+    "tipsTotal": "{amount} au total"
   },
   "rehire": {
     "heldTitle": "Proposée d’abord à {name}",

@@ -18,7 +18,7 @@ import { providerMode } from '@/providers/registry';
 import { paymentsForErrand, topupsForErrand } from '@/modules/payments/service';
 import { quote } from '@/modules/pricing/domain/quote';
 import { editPriceAction, publishDraftAction } from './actions';
-import { FulfilmentPanel, ProofSection } from './fulfilment-panel';
+import { FulfilmentPanel, ProofSection, TeamAdminPanel } from './fulfilment-panel';
 import { PriceForm } from './price-form';
 import { localized } from '@/lib/localized-text';
 import { handoverCodeFor, handoverVerified, myActiveAlert } from '@/modules/safety/service';
@@ -71,6 +71,8 @@ export default async function ErrandDetail({ params, searchParams }: {
   const fees = await feeScheduleFor(db, market.id, e.feeScheduleId);
   // Stage 5: fulfilment state for the panel.
   const role = isCustomer ? 'customer' as const : isRunner ? 'runner' as const : null;
+  // Business accounts (18): an admin of the team, looking at a teammate's errand.
+  const teamAdmin = !role && team?.role === 'admin' && team.status === 'active';
   const otherId = isCustomer ? e.runnerId : e.customerId;
   const sandbox = providerMode(market.code) === 'sandbox' && process.env.VERCEL_ENV !== 'production';
   const [proofPhotos, dispute, visibleRatings, otherRated, reputation] = await Promise.all([
@@ -234,6 +236,8 @@ export default async function ErrandDetail({ params, searchParams }: {
         ) : null}
       </dl>
 
+      {teamAdmin ? <TeamAdminPanel e={e} locale={locale} slug={slug} poster={names.get(e.customerId) ?? ''} cancelFee={cancelFee} /> : null}
+      {teamAdmin ? <ProofSection role="admin" photos={proofPhotos} e={e} market={market} /> : null}
       {role ? <ProofSection role={role} photos={proofPhotos} e={e} market={market} handoverVerified={e.completedAt && handoverState ? handoverState.verified : null} /> : null}
 
       {isCustomer ? (

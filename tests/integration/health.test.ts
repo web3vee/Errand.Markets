@@ -82,6 +82,11 @@ describe.each(ALL_MARKET_CODES)('marketplace health — %s', (code) => {
       await q(sql`insert into disputes (id, market_id, errand_id, raised_by, raised_role, from_status, reason_code)
         values (gen_random_uuid(), ${customer.marketId}, ${e2}, ${customer.id}, 'customer', 'in_progress', 'not_done')`);
       await q(sql`update runner_profiles set kyc_approved_at = ${at(new Date(F + 3 * HOUR))} where user_id = ${a.id}`);
+      // e1 went to a saved Runner (17), who was tipped (20).
+      await q(sql`update errand_events set data = data || '{"rehired": true}'::jsonb where errand_id = ${e1} and event = 'runner_accepted'`);
+      await q(sql`insert into payment_intents (id, market_id, errand_id, customer_id, purpose, provider, amount_minor, currency, quote, status, succeeded_at)
+        select gen_random_uuid(), market_id, errand_id, customer_id, 'tip', provider, 50000, currency, '{}'::jsonb, 'succeeded', succeeded_at
+        from payment_intents where errand_id = ${e1} and purpose = 'escrow_funding' and status = 'succeeded'`);
     });
 
     const h = await marketHealth(db(), { marketId: customer.marketId, timezone: tz, scope: [customer.marketId], window: w });
@@ -89,6 +94,7 @@ describe.each(ALL_MARKET_CODES)('marketplace health — %s', (code) => {
     expect(cur).toMatchObject({
       posted: 4, filled: 2, expiredUnfilled: 1, paid: 2, completed: 1, paidThenCancelled: 1, disputed: 1,
       activeRunners: 2, newRunners: 1, customers: 1, returningCustomers: 1, safetyAlerts: 0, runnerWithdrawals: 0,
+      accepts: 2, rehiredAccepts: 1, tips: 1, tipsMinor: 50000n,
     });
     expect(cur.medianAcceptMin).toBeCloseTo(20, 5);
     expect(cur.p90AcceptMin).toBeCloseTo(28, 5);
@@ -99,7 +105,7 @@ describe.each(ALL_MARKET_CODES)('marketplace health — %s', (code) => {
     expect(cur.refunded).toBe(0n);
     expect(cur.paidOut).toBe(0n);
 
-    expect(h.previous).toMatchObject({ posted: 1, filled: 1, expiredUnfilled: 0, paid: 0, activeRunners: 1, customers: 1, returningCustomers: 0 });
+    expect(h.previous).toMatchObject({ posted: 1, filled: 1, expiredUnfilled: 0, paid: 0, activeRunners: 1, customers: 1, returningCustomers: 0, accepts: 1, rehiredAccepts: 0, tips: 0 });
     expect(h.previous.medianAcceptMin).toBeCloseTo(60, 5);
 
     // Days in the market's time zone, zero-filled.

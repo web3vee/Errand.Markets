@@ -770,6 +770,14 @@
     "business_invoice_due_soon": {
       "title": "Invoice {number} is due soon",
       "body": "{business} owes {amount}, due by {when}. Pay by bank transfer quoting {number}."
+    },
+    "team_errand_handled": {
+      "title": "{name} {action, select, confirmed {confirmed} other {cancelled}} “{title}”",
+      "body": "As an admin of {business}, they {action, select, confirmed {confirmed the errand you posted, and the Runner is being paid} other {cancelled the errand you posted}}."
+    },
+    "business_budget_warning": {
+      "title": "{business} has used most of this month’s budget",
+      "body": "Errands this month add up to {spent} of {budget}; {left} is left. Errands that would go over it can’t be posted."
     }
   },
   "errandStatus": {
@@ -1295,7 +1303,9 @@
     "payCredit": "Your credit",
     "promoLabel": "Promo code",
     "promoApply": "Apply",
-    "promoApplied": "{code} takes {amount} off."
+    "promoApplied": "{code} takes {amount} off.",
+    "teamAdminTitle": "As the team’s admin",
+    "teamAdminLead": "{name} posted this for the team. You can confirm it once it’s done, or cancel it, as they could. We’ll let them know."
   },
   "adminDisputes": {
     "nav": "Disputes",
@@ -1977,7 +1987,10 @@
       "change": "{change} vs the previous {days} days",
       "points": "{change} pts vs the previous {days} days",
       "minutes": "{change} min vs the previous {days} days"
-    }
+    },
+    "rehired": "Rehired",
+    "tips": "Tips",
+    "tipsTotal": "{amount} in total"
   },
   "rehire": {
     "heldTitle": "Offered to {name} first",

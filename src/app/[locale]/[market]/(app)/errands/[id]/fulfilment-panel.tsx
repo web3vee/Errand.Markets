@@ -235,6 +235,37 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
 }
 
 /** Proof + receipt photos and what was spent on items (shown once the Runner marks the errand done). */
+/**
+ * Business accounts (18): an admin of the team the errand was posted for, who didn't post it, can confirm
+ * it once it's done or cancel it (as its poster could). The poster is told.
+ */
+export async function TeamAdminPanel({ e, locale, slug, poster, cancelFee }: { e: Errand; locale: string; slug: string; poster: string; cancelFee: string | null }) {
+  const t = await getTranslations('fulfil');
+  const s = e.status;
+  const paidCancel = s === 'funded' || (s === 'in_progress' && !e.requiresPurchase);
+  const canConfirm = s === 'completed_pending_confirmation';
+  const canCancel = s === 'draft' || s === 'open' || s === 'offer_accepted' || paidCancel;
+  if (!canConfirm && !canCancel) return null;
+  return (
+    <section className="mt-6 flex flex-col gap-3 rounded-md border border-line p-4" aria-labelledby="team-admin-h" data-testid="team-admin-panel">
+      <h2 id="team-admin-h" className="text-h3">{t('teamAdminTitle')}</h2>
+      <p className="text-small text-ink-2">{t('teamAdminLead', { name: poster })}</p>
+      {canConfirm ? (
+        <form action={confirmAction.bind(null, locale, slug, e.id)}><SubmitButton size="lg">{t('confirm')}</SubmitButton></form>
+      ) : null}
+      {canCancel ? (
+        <details className="border-t border-line pt-2">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-small text-ink-2 underline">{t('cancel')}</summary>
+          <form action={cancelAction.bind(null, locale, slug, e.id)} className="mt-2 flex flex-col items-start gap-2">
+            <p className="text-small text-ink-3">{!paidCancel ? t('cancelHelp') : cancelFee ? t('cancelPaidFee', { fee: cancelFee }) : t('cancelPaidFree')}</p>
+            <SubmitButton variant="secondary">{t('cancelConfirm')}</SubmitButton>
+          </form>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
 export async function ProofSection({ role, photos, e, market, handoverVerified = null }: {
   role: 'customer' | 'runner' | 'admin'; photos: { id: string; kind: string; width: number; height: number }[]; e: Errand; market: Market;
   /** Whether the handover was confirmed with the customer's code; null when there's nothing to say. */ handoverVerified?: boolean | null;

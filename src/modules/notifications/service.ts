@@ -57,6 +57,10 @@ export const NOTIFICATION_TYPES = {
   // Business accounts (docs/architecture/18): in-app and push only (never an SMS to a number we were given).
   business_invite: { push: true, sms: false, category: 'team', urgent: false },
   business_joined: { push: true, sms: false, category: 'team', urgent: false },
+  // A team admin confirmed or cancelled an errand this person posted for the team.
+  team_errand_handled: { push: true, sms: false, category: 'team', urgent: false },
+  // The team's errands have used most of this month's budget; to its admins.
+  business_budget_warning: { push: true, sms: false, category: 'team', urgent: false },
   // Scheduled errands (docs/architecture/19).
   schedule_reminder: { push: true, sms: false, category: 'scheduled', urgent: false },
   schedule_posted: { push: true, sms: false, category: 'scheduled', urgent: false },

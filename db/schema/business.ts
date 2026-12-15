@@ -37,6 +37,8 @@ export const businessAccounts = pgTable(
     termsDays: smallint('terms_days'),
     billingSetBy: uuid('billing_set_by').references(() => users.id),
     billingSetAt: timestamp('billing_set_at', { withTimezone: true }),
+    /** The local month ('YYYY-MM') the admins were last warned the budget is nearly used. */
+    budgetWarnedMonth: text('budget_warned_month'),
   },
   (t) => [index('business_accounts_market').on(t.marketId)],
 );
