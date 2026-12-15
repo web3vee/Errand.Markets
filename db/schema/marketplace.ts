@@ -79,6 +79,18 @@ export const errands = pgTable(
     businessAccountId: uuid('business_account_id'),
     /** Scheduled errands (docs/architecture/19): posted by this schedule. */
     scheduleId: uuid('schedule_id'),
+    /**
+     * Price guidance (docs/architecture/25): the suggested range shown for an errand like this when it
+     * was published (NULL: none could be shown), and where it came from. Kept to measure whether
+     * errands priced inside it are taken more often.
+     */
+    guideLowMinor: bigint('guide_low_minor', { mode: 'bigint' }),
+    guideHighMinor: bigint('guide_high_minor', { mode: 'bigint' }),
+    guideSource: text('guide_source'),
+    /** When the customer was told nobody had taken it yet, with a price to raise it to (one nudge each). */
+    priceNudgedAt: timestamp('price_nudged_at', { withTimezone: true }),
+    /** The price that nudge suggested. */
+    priceNudgeMinor: bigint('price_nudge_minor', { mode: 'bigint' }),
     createdAt,
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

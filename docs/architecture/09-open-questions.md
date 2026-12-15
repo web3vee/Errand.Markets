@@ -46,6 +46,9 @@
 | Q47 | **What can't be switched off** (21). | Payments and disputes, safety, and account/verification messages, on every channel they use. Quiet hours never hold anything about an errand in progress. | Built with default |
 | Q48 | **Invoice terms** (22). Who decides, how is it paid, what if it's late? | Finance staff, per business: a credit limit and 7/14/30 days. Bank transfer, marked paid by finance with the reference. Overdue blocks new charges until paid; no late fees. | Built with default |
 | Q49 | **A deleted account's uploaded files** (14). How long are errand, proof, receipt and chat photos and voice notes kept as evidence? | 180 days after deletion, longer while a dispute or chargeback on the errand is open; the profile photo and unused uploads go at once. Confirm with counsel (08 BOTH-3). | Built with default |
+| Q50 | **Price guidance from data** (25). How many taken errands like it before the suggested range comes from them rather than ops' starting range? | 20, from the last 90 days, most specific first: same area and distance, then same distance, then the kind of errand anywhere. | Built with default |
+| Q51 | **"Raise the price" nudge** (25). When, how often, how? | Once per errand, 2 hours after posting or halfway to expiry if sooner (not with under 15 min left), push and in-app, suggesting the typical price (or the top of the range if it's already above typical). | Built with default |
+| Q52 | **Starting price ranges** (25) per market and kind of errand, used until there's enough data. | Please provide (or ops set them at `/admin/pricing`). Until then a kind of errand shows no guidance until 20 errands like it have been taken. | Launch |
 
 ## Blocking Stage 3 (auth)
 

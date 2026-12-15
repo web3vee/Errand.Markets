@@ -65,3 +65,10 @@ export function promptCheckInInDb(errandId: string) {
 export async function newPage(browser: Browser) {
   return (await browser.newContext()).newPage();
 }
+
+/** Test shortcut (the timing is covered in price-guide.test.ts): the sweep's "raise the price" nudge, now, in the LOCAL db. */
+export function nudgeInDb(errandId: string, amountMinor: bigint) {
+  if (!/@(localhost|127\.0\.0\.1)[:/]/.test(DB)) throw new Error('only on a local database');
+  if (!/^[0-9a-f-]{36}$/.test(errandId)) throw new Error('not an errand id');
+  execFileSync('psql', [DB, '-qc', `update errands set price_nudged_at=now(), price_nudge_minor=${amountMinor.toString()} where id='${errandId}' and status='open'`]);
+}

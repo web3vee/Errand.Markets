@@ -28,6 +28,7 @@
 | 22 | [Monthly invoicing](./22-business-invoicing.md) | Finance turns invoice billing on for a business with a credit limit and terms; the team charges errands to its account, gets one invoice a month and pays by bank transfer; overdue invoices stop new charges |
 | 23 | [Error monitoring](./23-error-monitoring.md) | Sentry: what's reported, alerts, the sweeper monitor, personal-data scrubbing, setup |
 | 24 | [Setup check](./24-setup-check.md) | One read-only call per provider to prove keys and settings work before going live: `/admin/setup` and `pnpm providers:check` |
+| 25 | [Price guidance](./25-price-guidance.md) | What errands like this usually pay, shown while posting (from taken errands, or ops' starting range), a warning below it, a one-tap "raise the price" nudge when nobody takes an errand, ops controls at `/admin/pricing`, and fill rates in and below range on the health page |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

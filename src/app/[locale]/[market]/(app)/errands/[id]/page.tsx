@@ -25,6 +25,7 @@ import { handoverCodeFor, handoverVerified, myActiveAlert } from '@/modules/safe
 import { CheckInPrompt, SafetyPanel } from './safety-panel';
 import { RehirePanel } from './rehire-panel';
 import { TipPanel } from './tip-panel';
+import { NudgePanel } from './nudge-panel';
 import { tipForErrand, tipLimitFor } from '@/modules/payments/tips';
 import { isSaved } from '@/modules/rehire/service';
 import { errandBusiness } from '@/modules/business/service';
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function ErrandDetail({ params, searchParams }: {
   params: Promise<{ locale: string; market: string; id: string }>;
-  searchParams: Promise<{ posted?: string; held?: string; draft?: string; price?: string; error?: string; f?: string; ferr?: string }>;
+  searchParams: Promise<{ posted?: string; held?: string; draft?: string; price?: string; error?: string; f?: string; ferr?: string; raise?: string }>;
 }) {
   const { locale, market: slug, id } = await params;
   setRequestLocale(locale);
@@ -124,6 +125,7 @@ export default async function ErrandDetail({ params, searchParams }: {
         {sp.held || e.reviewState === 'pending_review' ? <Notice>{t('errands.reviewPending', { note: e.reviewNote ?? '' })}</Notice> : null}
         {e.reviewState === 'rejected' ? <Notice tone="danger">{t('errands.reviewRejected')}</Notice> : null}
         {sp.price ? <Notice tone="success">{t('errands.priceSaved')}</Notice> : null}
+        {sp.raise === 'failed' ? <Notice tone="danger">{t('pricing.guide.raiseFailed')}</Notice> : null}
         {sp.error ? <Notice tone="danger">{t.has(`post.errors.${sp.error}`) ? t(`post.errors.${sp.error}` as never, { amount: '', labels: '' } as never) : t('common.error')}</Notice> : null}
         {sp.f === 'cancelled' ? <Notice tone="success">{t('fulfil.cancelled')}</Notice> : null}
         {sp.f === 'rated' ? <Notice tone="success">{t('fulfil.rated')}</Notice> : null}
@@ -133,6 +135,8 @@ export default async function ErrandDetail({ params, searchParams }: {
         {sp.f === 'tipped' ? <Notice tone="success">{t('tips.sent')}</Notice> : null}
         {sp.ferr ? <Notice tone="danger">{t.has(`fulfil.errors.${sp.ferr}`) ? t(`fulfil.errors.${sp.ferr}` as never) : t.has(`rehire.errors.${sp.ferr}`) ? t(`rehire.errors.${sp.ferr}` as never) : t('common.error')}</Notice> : null}
       </div>
+
+      {isCustomer && editable && !heldPayment ? <NudgePanel e={e} locale={locale} slug={slug} fmt={(m) => money(market, m, true)} /> : null}
 
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
@@ -167,9 +171,12 @@ export default async function ErrandDetail({ params, searchParams }: {
       ) : null}
 
       <dl className="mt-8 border-b border-line">
-        <div className={row}>
+        <div className={row} id="price-row">
           <dt className="text-small text-ink-3">{t('errands.price')}</dt>
           <dd className="mt-1 text-h2 tabular-nums" data-testid="errand-price">{money(market, e.priceMinor)}</dd>
+          {isCustomer && e.status === 'open' && e.guideLowMinor && e.guideHighMinor ? (
+            <dd className="mt-1 text-small text-ink-3" data-testid="errand-guide">{t('pricing.guide.whenPosted', { low: money(market, e.guideLowMinor, true), high: money(market, e.guideHighMinor, true) })}</dd>
+          ) : null}
           {editable && !heldPayment ? <dd><PriceForm action={editPriceAction.bind(null, locale, slug, id)} version={e.version} initial={minorToInput(e.priceMinor, market.currency.minorUnit, market.formatLocale)} symbol={currencySymbol(market.currency, market.formatLocale)} /></dd> : null}
         </div>
         <div className={row}>

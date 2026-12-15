@@ -123,6 +123,13 @@ export default async function Health({ params, searchParams }: { params: Promise
         />
       </section>
 
+      <Section title={t('adminHealth.guidance')} lead={t('adminHealth.guidanceLead', { guided: h.guidance.guided, posted: c.posted })}>
+        <Tile testId="tile-guide-in" label={t('adminHealth.fillInRange')} value={pct(rate(h.guidance.inRangeFilled, h.guidance.inRange))} note={t('adminHealth.countOf', { count: h.guidance.inRangeFilled, total: h.guidance.inRange })} />
+        <Tile testId="tile-guide-below" label={t('adminHealth.fillBelow')} value={pct(rate(h.guidance.belowFilled, h.guidance.below))} note={t('adminHealth.countOf', { count: h.guidance.belowFilled, total: h.guidance.below })} />
+        <Tile testId="tile-nudged" label={t('adminHealth.nudged')} value={n(h.guidance.nudged)} note={t('adminHealth.raisedAfterNudge', { share: pct(rate(h.guidance.raisedAfterNudge, h.guidance.nudged)) })} />
+        <Tile testId="tile-nudge-filled" label={t('adminHealth.filledAfterNudge')} value={pct(rate(h.guidance.filledAfterNudge, h.guidance.nudged))} note={t('adminHealth.countOf', { count: h.guidance.filledAfterNudge, total: h.guidance.nudged })} />
+      </Section>
+
       <Section title={t('adminHealth.afterPayment')} lead={t('adminHealth.afterPaymentLead')}>
         <Tile testId="tile-paid" label={t('adminHealth.paid')} value={n(c.paid)} delta={vs(countDelta(c.paid, p.paid))} />
         <Tile testId="tile-completed" label={t('adminHealth.completed')} value={pct(rate(c.completed, c.paid))} note={t('adminHealth.countOf', { count: c.completed, total: c.paid })} delta={vs(rateDelta(rate(c.completed, c.paid), rate(p.completed, p.paid)))} />

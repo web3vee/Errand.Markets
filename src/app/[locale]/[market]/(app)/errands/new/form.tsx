@@ -8,7 +8,9 @@ import { uploadImage } from '@/ui/forms/image-upload';
 import { emptyLocation, LocationFields, type AreaOption, type LocationValue } from '@/ui/forms/location-fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { submitWithoutReset } from '@/ui/forms/submit-without-reset';
-import { parseAmountToMinor } from '@/modules/errands/domain/amount';
+import { minorToInput, parseAmountToMinor } from '@/modules/errands/domain/amount';
+import { bandForStops, type SerializedGuideData } from '@/modules/pricing/domain/guide';
+import { PriceGuide } from '@/ui/pricing/price-guide';
 import { deserializeFees, PriceSummary, rateLabel, type SerializedFees } from '@/ui/pricing/price-summary';
 import type { RoundingMode } from '@/modules/pricing/domain/quote';
 import type { PostState } from './actions';
@@ -25,6 +27,8 @@ type Props = {
   businesses: { id: string; name: string; capMinor: string | null; leftMinor: string | null }[]; initialBusiness: string | null;
   /** "Post this again" (19): a finished errand's details to start from, and whether to repeat it weekly. */
   copy?: FormCopy | null;
+  /** Price guidance (25): prices of errands like this, and each area's centre (for distance when no pin is set). Null: off. */
+  guide: SerializedGuideData | null; areaCenters: Record<string, { lat: number; lng: number }>;
 };
 export type FormCopy = {
   categoryKey: string; title: string; description: string; price: string; buying: boolean; items: Item[];
@@ -69,6 +73,12 @@ export function PostErrandForm(p: Props) {
   const value = priceMinor + itemsMinor;
   const overCap = !!business?.capMinor && value > BigInt(business.capMinor);
   const overBudget = !!business?.leftMinor && publish && !scheduling && value > BigInt(business.leftMinor);
+
+  // Price guidance (25): the first stop's area, and straight-line distance from the first stop to the drop-off.
+  const firstStop = hasPickup ? pickup : dropoff;
+  const point = (v: LocationValue) => (v.lat !== null && v.lng !== null ? { lat: v.lat, lng: v.lng } : p.areaCenters[v.serviceAreaId] ?? null);
+  const guidePoints = (hasPickup ? [pickup, dropoff] : [dropoff]).map(point);
+  const guideBand = bandForStops(guidePoints.every((x) => x) ? guidePoints as { lat: number; lng: number }[] : []);
 
   const toStop = (kind: string, v: LocationValue) => ({
     kind, serviceAreaId: v.serviceAreaId, lat: v.lat, lng: v.lng, pinSource: v.pinSource, landmark: v.landmark,
@@ -187,6 +197,9 @@ export function PostErrandForm(p: Props) {
               value={priceInput} onChange={(e) => setPriceInput(e.target.value)} />
           </div>
         </Field>
+        <PriceGuide data={p.guide} categoryKey={categoryKey} areaId={firstStop.serviceAreaId || null} band={guideBand} priceMinor={priceMinor}
+          fmt={(m) => formatMoney(m, { code: p.currencyCode, minorUnit: p.minorUnit, displaySymbol: p.displaySymbol }, p.formatLocale, { trimZeroFraction: true })}
+          onUse={(m) => setPriceInput(minorToInput(m, p.minorUnit, p.formatLocale))} />
         <div aria-live="polite">
           <PriceSummary testId="post-summary" errandFeeMinor={priceMinor} itemEstimateMinor={itemsMinor} fees={fees} rounding={p.rounding} formatLocale={p.formatLocale}
             currency={{ code: p.currencyCode, minorUnit: p.minorUnit, displaySymbol: p.displaySymbol }}

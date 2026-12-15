@@ -752,6 +752,10 @@
     "health_alert": {
       "title": "Marketplace health in {market}",
       "body": "{count, plural, one {One thing} other {# things}} to look at from the last 7 days. Open the health page for details."
+    },
+    "price_nudge": {
+      "title": "Nobody has taken “{title}” yet",
+      "body": "Errands like it usually go for about {amount}. Raise the price to get it taken sooner."
     }
   },
   "errandStatus": {
@@ -1130,7 +1134,23 @@
     "total": "Total",
     "whenPaid": "You pay this after a Runner accepts. Item money is held and settled against the receipt — any difference is refunded or topped up.",
     "youEarn": "You earn",
-    "itemsReimbursed": "+ items reimbursed against the receipt ({amount})"
+    "itemsReimbursed": "+ items reimbursed against the receipt ({amount})",
+    "guide": {
+      "title": "What errands like this pay",
+      "range": "Usually {low} – {high}.",
+      "fromErrands": "From {count, plural, one {# errand} other {# errands}} Runners took in the last 90 days {where, select, area {in this area over a similar distance} distance {over a similar distance} other {of this kind}}.",
+      "fromStarting": "A starting guide until enough errands like this have been taken.",
+      "below": "Errands priced below {low} are often not taken in time. You can still post it.",
+      "within": "That's in the usual range.",
+      "above": "That's above the usual range, so Runners should be quick to take it.",
+      "use": "Use {amount}",
+      "nudgeTitle": "Nobody has taken this yet",
+      "nudgeBody": "Errands like this usually go for about {amount}. Raising the price is the quickest way to get it taken.",
+      "raiseTo": "Raise to {amount}",
+      "chooseOwn": "Choose another price",
+      "raiseFailed": "We couldn't change the price. The errand may have been taken or changed meanwhile.",
+      "whenPosted": "Errands like this usually pay {low} – {high}."
+    }
   },
   "fulfil": {
     "cancel": "Cancel errand",
@@ -2076,7 +2096,14 @@
       "change": "{change} vs the previous {days} days",
       "points": "{change} pts vs the previous {days} days",
       "minutes": "{change} min vs the previous {days} days"
-    }
+    },
+    "guidance": "Price guidance",
+    "guidanceLead": "{guided} of {posted} errands posted had a suggested price range. Fill rates compare errands priced inside it with those priced below it.",
+    "fillInRange": "Taken, priced in range or above",
+    "fillBelow": "Taken, priced below range",
+    "nudged": "Told to raise the price",
+    "raisedAfterNudge": "{share} raised it",
+    "filledAfterNudge": "Taken after being told"
   },
   "rehire": {
     "heldTitle": "Offered to {name} first",
@@ -2314,5 +2341,33 @@
       "reference_required": "Enter the transfer reference (3 to 100 characters).",
       "already_paid": "That invoice is already paid."
     }
+  },
+  "adminPricing": {
+    "nav": "Pricing",
+    "title": "Price guidance",
+    "lead": "When customers post, they see what errands like theirs usually pay. With at least {min} errands like it taken in the last {days} days, the range comes from those prices; until then it comes from the starting range you set here. Customers whose errand nobody has taken after {hours} hours (or halfway to expiry) are told what to raise it to.",
+    "saved": "Saved.",
+    "errors": {
+      "out_of_scope": "You can't change pricing in that market.",
+      "invalid_category": "That kind of errand isn't offered in this market.",
+      "invalid_range": "Enter a lowest and highest price, with the highest at least the lowest."
+    },
+    "on": "Price guidance is on",
+    "off": "Price guidance is off",
+    "switchHelp": "Off: customers see no suggested range and get no reminders to raise the price.",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "inactive": "not offered",
+    "samples": "{count, plural, one {# errand} other {# errands}} taken in the last {days} days",
+    "fromData": "From taken errands",
+    "fromStarting": "Starting range",
+    "noGuide": "No guide yet",
+    "shown": "Customers see {low} – {high} (typical {typical}).",
+    "dataNote": "There's enough data now, so customers see the range from taken errands. The starting range is kept for areas or distances with too few.",
+    "low": "Starting range from ({currency})",
+    "high": "to ({currency})",
+    "saveStart": "Save",
+    "clearStart": "Remove",
+    "startSet": "Last changed {date}."
   }
 }
