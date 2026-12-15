@@ -17,8 +17,8 @@ type Market = MarketRecord & { id: string };
 const MAX_BODY = 1_000_000;
 
 /** Start (or resume) checkout for an accepted errand. Returns the provider's checkout URL. */
-export async function startCheckout(market: Market, locale: string, customer: Customer, errandId: string) {
-  return checkout(market, locale, customer, (provider) => beginFunding(defaultDb(), { customerId: customer.id, errandId, provider }), `Errand ${errandId}`);
+export async function startCheckout(market: Market, locale: string, customer: Customer, errandId: string, promoCode: string | null = null) {
+  return checkout(market, locale, customer, (provider) => beginFunding(defaultDb(), { customerId: customer.id, errandId, provider, promoCode }), `Errand ${errandId}`);
 }
 
 /** Customer approved a top-up (Q17): pay it through the same checkout. */

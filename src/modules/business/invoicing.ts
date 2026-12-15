@@ -7,9 +7,9 @@
  * - The business pays by bank transfer; finance marks it paid with the reference. While an invoice is
  *   overdue, nothing more can be charged to the account (posters can still pay by card).
  */
-import { and, asc, desc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims } from '../../../db/client';
-import { businessAccounts, businessInvoiceItems, businessInvoices, businessMembers, errands, markets, users } from '../../../db/schema';
+import { businessAccounts, businessInvoiceItems, businessInvoices, businessMembers, errands, marketBilling, markets, users } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import { post } from '../payments/ledger';
 import { accountPosition } from '../payments/on-account';
@@ -115,6 +115,32 @@ export async function newlyOverdue(db: Db, now = new Date()) {
   return asSystem(db, 'business.newlyOverdue', (tx) => tx.update(businessInvoices).set({ overdueNotifiedAt: now })
     .where(and(eq(businessInvoices.status, 'open'), lte(businessInvoices.dueAt, now), isNull(businessInvoices.overdueNotifiedAt)))
     .returning({ invoiceId: businessInvoices.id, businessId: businessInvoices.businessId, marketId: businessInvoices.marketId, number: businessInvoices.number, amountMinor: businessInvoices.amountMinor }));
+}
+
+/** Days before the due date that a reminder goes out (27). */
+export const DUE_REMINDER_DAYS = 3;
+
+/** Open invoices due within the next few days that haven't been reminded about; marks them (once). */
+export async function invoicesDueSoon(db: Db, now = new Date()) {
+  const until = new Date(now.getTime() + DUE_REMINDER_DAYS * 86_400_000);
+  return asSystem(db, 'business.invoicesDueSoon', (tx) => tx.update(businessInvoices).set({ dueRemindedAt: now })
+    .where(and(eq(businessInvoices.status, 'open'), gt(businessInvoices.dueAt, now), lte(businessInvoices.dueAt, until), isNull(businessInvoices.dueRemindedAt)))
+    .returning({ invoiceId: businessInvoices.id, businessId: businessInvoices.businessId, marketId: businessInvoices.marketId, number: businessInvoices.number, amountMinor: businessInvoices.amountMinor, dueAt: businessInvoices.dueAt }));
+}
+
+/** Bank details printed on invoices for a market (27). Null until finance sets them. */
+export async function billingDetails(db: Db, marketId: string) {
+  return asSystem(db, 'business.billingDetails', async (tx) => (await tx.select().from(marketBilling).where(eq(marketBilling.marketId, marketId)))[0] ?? null);
+}
+
+export async function saveBillingDetails(db: Db, input: { adminId: string; scope: Scope; marketId: string; payeeName: string; bankDetails: string }) {
+  if (!inScope(input.scope, input.marketId)) throw new BusinessError('not_found');
+  const payeeName = input.payeeName.trim();
+  const bankDetails = input.bankDetails.trim();
+  if (payeeName.length < 2 || payeeName.length > 100 || bankDetails.length < 5 || bankDetails.length > 500) throw new BusinessError('invalid_bank_details');
+  const values = { payeeName, bankDetails, updatedBy: input.adminId, updatedAt: new Date() };
+  await asSystem(db, 'business.saveBillingDetails (finance, scope checked)', (tx) => tx.insert(marketBilling).values({ marketId: input.marketId, ...values })
+    .onConflictDoUpdate({ target: marketBilling.marketId, set: values }));
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────────

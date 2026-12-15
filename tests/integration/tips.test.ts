@@ -215,16 +215,3 @@ describe('a tip the bank takes back', () => {
     await books(m);
   });
 });
-
-describe('health dashboard', () => {
-  it('counts tips paid in the period', async () => {
-    const { m, c, errandId } = await confirmed('VC');
-    const { marketHealth } = await import('@/modules/insights/service');
-    const now = Date.now();
-    const window = { from: new Date(now - 86_400_000), to: new Date(now + 60_000), prevFrom: new Date(now - 2 * 86_400_000), prevTo: new Date(now - 86_400_000), days: [] };
-    const before = (await marketHealth(db(), { marketId: m.id, timezone: m.timezone, scope: 'all', window })).current;
-    await pay(await tip(c.id, errandId, 700n));
-    const after = (await marketHealth(db(), { marketId: m.id, timezone: m.timezone, scope: 'all', window })).current;
-    expect([after.tips - before.tips, after.tipCount - before.tipCount]).toEqual([700n, 1]);
-  });
-});

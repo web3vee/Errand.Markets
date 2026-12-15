@@ -65,14 +65,15 @@ test('business account: create, invite, join, post within limits, statement — 
   await expect(pat.getByTestId('team-errand')).toHaveText(new RegExp(`Posted for ${name}`));
   const errandUrl = pat.url().split('?')[0]!;
 
-  // Ada sees it on the team page and can open it (read-only), and on the statement.
+  // Ada sees it on the team page and can open it, and on the statement.
   await ada.reload();
   await expect(ada.getByTestId('month-spent')).toHaveText('₦2,500.00');
   await expect(ada.getByTestId('team-errands')).toContainText(title);
   await expect(ada.getByTestId('team-errands')).toContainText('Posted by Pat Poster');
   await ada.goto(errandUrl);
   await expect(ada.getByTestId('team-errand')).toContainText(`Posted for ${name} by Pat Poster`);
-  await expect(ada.getByRole('button', { name: /Cancel/ })).toHaveCount(0);
+  // As the team's admin she could cancel it for Pat (she doesn't yet).
+  await expect(ada.getByTestId('team-admin-panel')).toContainText('Pat Poster posted this for the team.');
 
   await ada.getByRole('link', { name: 'View team' }).click();
   await ada.getByRole('link', { name: 'Monthly statement' }).click();
@@ -85,6 +86,13 @@ test('business account: create, invite, join, post within limits, statement — 
   const csv = await res.text();
   expect(csv).toContain('Date,Errand ID,Errand,Posted by,Status,Currency,Value,Paid,Refunded');
   expect(csv).toContain(`${title},Pat Poster,Open,NGN,2500.00,0.00,0.00`);
+
+  // Ada cancels Pat's errand as the team's admin.
+  await ada.goto(errandUrl);
+  await ada.getByTestId('team-admin-panel').getByText('Cancel errand').click();
+  await ada.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await expect(ada.getByTestId('errand-status')).toHaveAttribute('data-status', 'cancelled');
+  await expect(ada.getByTestId('team-admin-panel')).toHaveCount(0);
 
   // Someone outside the team gets nothing.
   const eve = await newPage(browser);

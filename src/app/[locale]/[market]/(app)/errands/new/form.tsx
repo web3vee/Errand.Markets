@@ -50,6 +50,9 @@ export function PostErrandForm(p: Props) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [publish, setPublish] = useState(true);
+  // Priority errands (28): only offered when the market's fee schedule has a priority fee.
+  const [priority, setPriority] = useState(false);
+  const priorityOffered = !!p.fees.priorityFeeBps;
   // Scheduled errands (19): post now, once later, or every week on chosen days.
   const [goLive, setGoLive] = useState<'now' | 'later' | 'weekly'>(p.copy?.weekly ? 'weekly' : 'now');
   const [weekdays, setWeekdays] = useState<number[]>([]);
@@ -103,6 +106,7 @@ export function PostErrandForm(p: Props) {
     schedule: goLive === 'later' ? { kind: 'once', local: (form.elements.namedItem('liveAt') as HTMLInputElement).value }
       : goLive === 'weekly' ? { kind: 'weekly', weekdays, time: (form.elements.namedItem('liveTime') as HTMLInputElement).value, until: (form.elements.namedItem('liveUntil') as HTMLInputElement).value || null }
       : null,
+    priority: priorityOffered && priority,
     windowMinutes: scheduling ? Number((form.elements.namedItem('windowMinutes') as HTMLSelectElement).value) || null : null,
   });
 
@@ -187,10 +191,17 @@ export function PostErrandForm(p: Props) {
               value={priceInput} onChange={(e) => setPriceInput(e.target.value)} />
           </div>
         </Field>
+        {priorityOffered ? (
+          <div>
+            <Checkbox data-testid="priority-toggle" checked={priority} onChange={(e) => setPriority(e.target.checked)}
+              label={t('priority', { rate: rateLabel(p.fees.priorityFeeBps, p.formatLocale) })} aria-describedby="priority-hint" />
+            <p id="priority-hint" className="mt-1 text-small text-ink-3">{t('priorityHint')}</p>
+          </div>
+        ) : null}
         <div aria-live="polite">
           <PriceSummary testId="post-summary" errandFeeMinor={priceMinor} itemEstimateMinor={itemsMinor} fees={fees} rounding={p.rounding} formatLocale={p.formatLocale}
-            currency={{ code: p.currencyCode, minorUnit: p.minorUnit, displaySymbol: p.displaySymbol }}
-            labels={{ title: tp('title'), errandFee: tp('errandFee'), serviceFee: tp('serviceFee', { rate: rateLabel(p.fees.serviceFeeBps, p.formatLocale) }), items: tp('items'), total: tp('total'), note: tp('whenPaid') }} />
+            currency={{ code: p.currencyCode, minorUnit: p.minorUnit, displaySymbol: p.displaySymbol }} priority={priorityOffered && priority}
+            labels={{ title: tp('title'), errandFee: tp('errandFee'), serviceFee: tp('serviceFee', { rate: rateLabel(p.fees.serviceFeeBps, p.formatLocale) }), items: tp('items'), total: tp('total'), note: tp('whenPaid'), priorityFee: tp('priorityFee', { rate: rateLabel(p.fees.priorityFeeBps, p.formatLocale) }) }} />
         </div>
         <fieldset data-testid="go-live">
           <legend className="text-small font-medium">{t('goLive')}</legend>

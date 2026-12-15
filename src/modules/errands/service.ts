@@ -13,6 +13,7 @@ import { ACTIVE_RUNNER_STATUSES, checkAccept, type ErrandStatus } from './domain
 import { heldForSomeoneElse, holdEndsAt, reservationActive } from '../rehire/domain/rehire';
 import { checkPostFor } from '../business/service';
 import { errandValue } from '../business/domain/business';
+import { priorityFee, type RoundingMode } from '../pricing/domain/quote';
 
 export class ErrandError extends Error {
   constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
@@ -43,6 +44,8 @@ export type CreateErrandInput = {
   businessAccountId?: string | null;
   /** Scheduled errands (19): posted by this schedule. */
   scheduleId?: string | null;
+  /** Priority errands (28): shown first to Runners, for the market's priority fee. */
+  priority?: boolean;
 };
 export type PublishOutcome = { errandId: string; status: 'draft' | 'open'; heldForReview: boolean };
 
@@ -75,6 +78,7 @@ async function prepareErrand(tx: Tx, input: CreateErrandInput, now: Date) {
 
   if (input.priceMinor <= 0n) throw new ErrandError('price_required');
   if (fees.minErrandPriceMinor !== null && input.priceMinor < fees.minErrandPriceMinor) throw new ErrandError('price_below_minimum', { min: fees.minErrandPriceMinor });
+  if (input.priority && !fees.priorityFeeBps) throw new ErrandError('priority_unavailable');
   const items = input.requiresPurchase ? input.items : [];
   if (input.requiresPurchase && items.length === 0) throw new ErrandError('items_required');
   const itemEstimate = items.reduce((s, i) => s + i.estUnitPriceMinor * BigInt(i.qty), 0n);
@@ -130,6 +134,7 @@ export async function createErrand(db: Db, input: CreateErrandInput, now = new D
       currency: (await currencyOf(tx, input.marketId)), priceMinor: input.priceMinor, requiresPurchase: input.requiresPurchase, itemEstimateMinor: itemEstimate,
       originServiceAreaId: origin, windowKind: input.windowKind, windowEnd: input.windowKind === 'by_time' ? input.windowEnd : null,
       reservedFor: input.offerFirstTo ?? null, businessAccountId: input.businessAccountId ?? null, scheduleId: input.scheduleId ?? null,
+      priority: input.priority ? 'priority' : 'standard',
     });
     await tx.insert(errandStops).values(input.stops.map((s, i) => ({ errandId, seq: i + 1, kind: s.kind, placeId: placeRows[i]!.id, instructions: s.instructions })));
     if (items.length) await tx.insert(errandItems).values(items.map((i) => ({ errandId, name: i.name, qty: i.qty, estUnitPriceMinor: i.estUnitPriceMinor })));
@@ -178,6 +183,11 @@ async function publishInTx(tx: Tx, errandId: string, actorId: string, now: Date,
     }
   }
   const { fees } = await marketplaceConfig(tx, e.marketId);
+  // Priority (28): the market may have stopped offering it since the draft was made.
+  if (e.priority === 'priority' && !fees.priorityFeeBps) {
+    if (opts.reviewCleared) return { errandId, status: 'draft', heldForReview: false };
+    throw new ErrandError('priority_unavailable');
+  }
   const byExpiry = new Date(now.getTime() + fees.errandDefaultExpiryHours * 3_600_000);
   const expiresAt = e.windowEnd && e.windowEnd < byExpiry ? e.windowEnd : byExpiry;
   // Rehire (17): the saved Runner's head start runs from publishing (a held errand gets it once cleared).
@@ -357,6 +367,8 @@ export type OpenErrandCard = {
   itemEstimateMinor: bigint; windowKind: string; windowEnd: Date | null; publishedAt: Date | null; expiresAt: Date | null; areaNames: LocalizedText[];
   /** Rehire (17): the customer asked for this Runner first, until `offeredUntil`. */
   offeredToMe: boolean; offeredUntil: Date | null;
+  /** Priority errands (28): urgent, and what the priority fee adds to the Runner's pay (0 if standard). */
+  priority: boolean; priorityFeeMinor: bigint;
 };
 
 /**
@@ -364,7 +376,11 @@ export type OpenErrandCard = {
  * contacts, customer identity). Filtered by the Runner's service areas unless `allAreas`.
  * Caller must have verified the Runner (approved KYC).
  */
-export async function browseOpenErrands(db: Db, runnerId: string, opts: { marketId: string; allAreas: boolean; categoryKey?: string | null; limit?: number; before?: Date | null }): Promise<OpenErrandCard[]> {
+export async function browseOpenErrands(db: Db, runnerId: string, opts: {
+  marketId: string; allAreas: boolean; categoryKey?: string | null; limit?: number; before?: Date | null;
+  /** Priority errands (28): only urgent ones, or only standard ones. Absent: both, urgent first. */
+  priority?: 'only' | 'exclude';
+}): Promise<OpenErrandCard[]> {
   return asSystem(db, 'errands.browse (safe projection for verified runner)', async (tx) => {
     const myAreas = (await tx.select({ id: runnerServiceAreas.serviceAreaId }).from(runnerServiceAreas).where(eq(runnerServiceAreas.userId, runnerId))).map((a) => a.id);
     const blockedIds = (await tx.select({ a: blocks.blockerId, b: blocks.blockedId }).from(blocks).where(or(eq(blocks.blockerId, runnerId), eq(blocks.blockedId, runnerId))))
@@ -377,6 +393,7 @@ export async function browseOpenErrands(db: Db, runnerId: string, opts: { market
     if (blockedIds.length) conds.push(sql`${errands.customerId} not in (${sql.join(blockedIds.map((id) => sql`${id}`), sql`, `)})`);
     if (opts.categoryKey) conds.push(eq(errandCategories.key, opts.categoryKey));
     if (opts.before) conds.push(sql`${errands.publishedAt} < ${opts.before.toISOString()}`);
+    if (opts.priority) conds.push(eq(errands.priority, opts.priority === 'only' ? 'priority' : 'standard'));
     if (!opts.allAreas) {
       if (!myAreas.length) conds.push(forMe);
       else conds.push(sql`(${forMe} or exists (select 1 from errand_stops s join places p on p.id = s.place_id where s.errand_id = ${errands.id} and p.service_area_id in (${sql.join(myAreas.map((id) => sql`${id}`), sql`, `)})))`);
@@ -386,14 +403,19 @@ export async function browseOpenErrands(db: Db, runnerId: string, opts: { market
       currency: errands.currency, requiresPurchase: errands.requiresPurchase, itemEstimateMinor: errands.itemEstimateMinor, windowKind: errands.windowKind,
       windowEnd: errands.windowEnd, publishedAt: errands.publishedAt, expiresAt: errands.expiresAt,
       offeredToMe: sql<boolean>`${forMe}`, offeredUntil: errands.reservedUntil,
+      priority: errands.priority, priorityFeeBps: marketFeeSchedules.priorityFeeBps, rounding: markets.roundingMode,
     }).from(errands).innerJoin(errandCategories, eq(errandCategories.id, errands.categoryId))
-      .where(and(...conds)).orderBy(desc(forMe), desc(errands.publishedAt)).limit(Math.min(opts.limit ?? 20, 50));
+      .innerJoin(markets, eq(markets.id, errands.marketId)).leftJoin(marketFeeSchedules, eq(marketFeeSchedules.id, errands.feeScheduleId))
+      .where(and(...conds)).orderBy(desc(forMe), sql`${errands.priority} = 'priority' desc`, desc(errands.publishedAt)).limit(Math.min(opts.limit ?? 20, 50));
     const areaRows = rows.length ? await tx.select({ errandId: errandStops.errandId, areaId: serviceAreas.id, name: serviceAreas.name }).from(errandStops)
       .innerJoin(places, eq(places.id, errandStops.placeId)).innerJoin(serviceAreas, eq(serviceAreas.id, places.serviceAreaId))
       .where(inArray(errandStops.errandId, rows.map((r) => r.id))).orderBy(asc(errandStops.seq)) : [];
     return rows.map((r) => {
       const mine = areaRows.filter((a) => a.errandId === r.id);
-      return { ...r, offeredToMe: !!r.offeredToMe, offeredUntil: r.offeredToMe ? r.offeredUntil : null, areaNames: mine.filter((a, i) => mine.findIndex((b) => b.areaId === a.areaId) === i).map((a) => a.name) };
+      const { priorityFeeBps, rounding, ...card } = r;
+      const priority = r.priority === 'priority';
+      return { ...card, priority, priorityFeeMinor: priority ? priorityFee(r.priceMinor, { priorityFeeBps }, rounding as RoundingMode) : 0n,
+        offeredToMe: !!r.offeredToMe, offeredUntil: r.offeredToMe ? r.offeredUntil : null, areaNames: mine.filter((a, i) => mine.findIndex((b) => b.areaId === a.areaId) === i).map((a) => a.name) };
     });
   });
 }
@@ -458,5 +480,6 @@ export async function feeScheduleFor(db: DbLike, marketId: string, scheduleId: s
   return {
     id: row.id, commissionBps: row.commissionBps, serviceFeeBps: row.serviceFeeBps, serviceFeeFixedMinor: row.serviceFeeFixedMinor,
     serviceFeeMinMinor: row.serviceFeeMinMinor, serviceFeeMaxMinor: row.serviceFeeMaxMinor, cancellationFeeMinor: row.cancellationFeeMinor,
+    priorityFeeBps: row.priorityFeeBps,
   };
 }

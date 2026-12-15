@@ -69,8 +69,8 @@ the Runner's unpaid earnings, never below zero (Q12). The books stay balanced ei
 
 ## Health dashboard
 
-`/admin/health` has a "Tips to Runners" tile: the total and number of tips paid in the period. Tips are
-also inside "Paid in".
+`/admin/health` has a "Tips" tile: how many tips were paid in the period, with their total underneath.
+Tips are also inside "Paid in".
 
 ## Account data
 

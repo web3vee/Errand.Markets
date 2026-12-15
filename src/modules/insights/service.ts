@@ -38,13 +38,16 @@ export type PeriodMetrics = {
   /** Customers who had posted before the period too. */
   returningCustomers: number;
   safetyAlerts: number;
+  /** Runner acceptances in the period, and how many were a saved Runner taking an errand offered to them first (17). */
+  accepts: number;
+  rehiredAccepts: number;
+  /** Tips paid in the period (20): how many, and their total in minor units. */
+  tips: number;
+  tipsMinor: bigint;
   /** Minor units of the market currency. */
   paidIn: bigint;
   refunded: bigint;
   paidOut: bigint;
-  /** Tips paid in the period (docs/architecture/20): their total (also inside paidIn) and how many. */
-  tips: bigint;
-  tipCount: number;
 };
 
 export type AreaRow = { areaId: string; name: Record<string, string>; posted: number; filled: number; expiredUnfilled: number; medianAcceptMin: number | null; runners: number };
@@ -108,25 +111,29 @@ async function periodMetrics(tx: Tx, marketId: string, from: Date, to: Date): Pr
           and v.at >= ${ts(from)} and v.at < ${ts(to)}) as runner_withdrawals,
       (select count(*)::int from runner_profiles where market_id = ${marketId} and kyc_status = 'approved'
         and kyc_approved_at >= ${ts(from)} and kyc_approved_at < ${ts(to)}) as new_runners,
+      (select count(*)::int from errand_events v join errands e on e.id = v.errand_id
+        where e.market_id = ${marketId} and v.event = 'runner_accepted' and v.at >= ${ts(from)} and v.at < ${ts(to)}) as accepts,
+      (select count(*)::int from errand_events v join errands e on e.id = v.errand_id
+        where e.market_id = ${marketId} and v.event = 'runner_accepted' and v.data->>'rehired' = 'true' and v.at >= ${ts(from)} and v.at < ${ts(to)}) as rehired_accepts,
+      (select count(*)::int from payment_intents where market_id = ${marketId} and purpose = 'tip' and status = 'succeeded'
+        and succeeded_at >= ${ts(from)} and succeeded_at < ${ts(to)}) as tips,
+      (select coalesce(sum(amount_minor), 0)::text from payment_intents where market_id = ${marketId} and purpose = 'tip' and status = 'succeeded'
+        and succeeded_at >= ${ts(from)} and succeeded_at < ${ts(to)}) as tips_minor,
       (select count(*)::int from safety_alerts where market_id = ${marketId} and created_at >= ${ts(from)} and created_at < ${ts(to)}) as safety_alerts,
       (select coalesce(sum(amount_minor), 0)::text from payment_intents where market_id = ${marketId} and status = 'succeeded'
         and succeeded_at >= ${ts(from)} and succeeded_at < ${ts(to)}) as paid_in,
       (select coalesce(sum(amount_minor), 0)::text from refunds where market_id = ${marketId} and status = 'succeeded'
         and settled_at >= ${ts(from)} and settled_at < ${ts(to)}) as refunded,
       (select coalesce(sum(amount_minor), 0)::text from payouts where market_id = ${marketId} and status = 'paid'
-        and paid_at >= ${ts(from)} and paid_at < ${ts(to)}) as paid_out,
-      (select coalesce(sum(amount_minor), 0)::text from errand_tips where market_id = ${marketId} and status = 'paid'
-        and paid_at >= ${ts(from)} and paid_at < ${ts(to)}) as tips,
-      (select count(*)::int from errand_tips where market_id = ${marketId} and status = 'paid'
-        and paid_at >= ${ts(from)} and paid_at < ${ts(to)}) as tip_count`);
+        and paid_at >= ${ts(from)} and paid_at < ${ts(to)}) as paid_out`);
   return {
     posted: Number(m.posted ?? 0), filled: Number(m.filled ?? 0), expiredUnfilled: Number(m.expired_unfilled ?? 0),
     medianAcceptMin: num(m.median_min), p90AcceptMin: num(m.p90_min),
     paid: Number(o.paid ?? 0), completed: Number(o.completed ?? 0), paidThenCancelled: Number(o.paid_then_cancelled ?? 0), disputed: Number(o.disputed ?? 0),
     runnerWithdrawals: Number(r.runner_withdrawals ?? 0), activeRunners: Number(r.active_runners ?? 0), newRunners: Number(r.new_runners ?? 0),
     customers: Number(m.customers ?? 0), returningCustomers: Number(m.returning_customers ?? 0), safetyAlerts: Number(r.safety_alerts ?? 0),
+    accepts: Number(r.accepts ?? 0), rehiredAccepts: Number(r.rehired_accepts ?? 0), tips: Number(r.tips ?? 0), tipsMinor: BigInt(String(r.tips_minor ?? '0')),
     paidIn: BigInt(String(r.paid_in ?? '0')), refunded: BigInt(String(r.refunded ?? '0')), paidOut: BigInt(String(r.paid_out ?? '0')),
-    tips: BigInt(String(r.tips ?? '0')), tipCount: Number(r.tip_count ?? 0),
   };
 }
 

@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { REHIRE_FIRST_MINUTES } from '@/modules/rehire/domain/rehire';
 import { listSavedRunners } from '@/modules/rehire/service';
+import { runnerBadges } from '@/modules/reputation/service';
+import { Badge } from '@/ui/primitives/badge';
 import { defaultDb, requireAccount } from '@/server/context';
 import { Notice } from '@/ui/forms/fields';
 import { Button } from '@/ui/primitives/button';
@@ -22,6 +24,7 @@ export default async function YourRunners({ params, searchParams }: { params: Pr
   const t = await getTranslations();
   const format = await getFormatter();
   const rows = await listSavedRunners(defaultDb(), session.claims);
+  const badges = await runnerBadges(defaultDb(), rows.map((r) => r.runnerId));
   const base = `/${locale}/${slug}`;
   return (
     <Container className="max-w-[40rem] py-14">
@@ -34,7 +37,8 @@ export default async function YourRunners({ params, searchParams }: { params: Pr
           {rows.map((r) => (
             <li key={r.runnerId} className="flex flex-col gap-3 border-t border-line py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="font-medium text-ink">{r.name}</p>
+                <p className="font-medium text-ink"><Link href={`${base}/runners/${r.runnerId}`} className="underline">{r.name}</Link></p>
+                {badges.get(r.runnerId)?.length ? <p className="mt-1 flex flex-wrap gap-1.5">{badges.get(r.runnerId)!.map((b) => <Badge key={b} tone={b === 'new' ? 'outline' : 'accent'}>{t(`profile.badges.${b}`)}</Badge>)}</p> : null}
                 <p className="text-small text-ink-3">
                   {t('rehire.together', { count: r.together })}
                   {' · '}

@@ -72,6 +72,14 @@ export async function exportAccountData(db: Db, userId: string, now = new Date()
         from refunds r join errands e on e.id = r.errand_id where e.customer_id = ${uid} order by r.created_at`),
       tipsGiven: await rows(tx, sql`select errand_id, amount_minor::text, currency, note, status, created_at, paid_at from errand_tips where customer_id = ${uid} order by created_at`),
       tipsReceived: await rows(tx, sql`select errand_id, amount_minor::text, currency, note, paid_at from errand_tips where runner_id = ${uid} and status = 'paid' order by paid_at`),
+      // Promo codes and invites (docs/architecture/25). Other people are referred to by id only.
+      inviteCode: await rows(tx, sql`select code, created_at from referral_codes where user_id = ${uid}`),
+      invitedBy: await rows(tx, sql`select referrer_id, created_at, customer_rewarded_at from referrals where referred_id = ${uid}`),
+      invited: await rows(tx, sql`select referred_id, created_at, customer_rewarded_at, runner_rewarded_at from referrals where referrer_id = ${uid} order by created_at`),
+      promoCodesUsed: await rows(tx, sql`select p.code, r.errand_id, r.amount_minor::text, r.created_at, r.released_at from promo_redemptions r join promo_codes p on p.id = r.promo_id where r.customer_id = ${uid} order by r.created_at`),
+      credit: await rows(tx, sql`select a.currency, t.kind, e.side, e.amount_minor::text, t.created_at, t.errand_id from ledger_entries e
+        join ledger_accounts a on a.id = e.account_id join ledger_transactions t on t.id = e.transaction_id
+        where a.purpose = 'customer_credit' and a.owner_type = 'user' and a.owner_key = ${uid}::text order by t.created_at`),
       payouts: await rows(tx, sql`select id, amount_minor::text, currency, provider, status, created_at, paid_at from payouts where runner_id = ${uid} order by created_at`),
       bankAccounts: await rows(tx, sql`select bank_name, account_name, account_number_last4, status, created_at from payout_accounts where user_id = ${uid} order by created_at`),
       notifications: await rows(tx, sql`select type, payload, read_at, created_at from notifications where user_id = ${uid} order by created_at`),

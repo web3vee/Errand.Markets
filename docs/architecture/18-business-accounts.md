@@ -81,6 +81,22 @@ to change, instead of failing the admin's action.
 - **CSV.** Cells that start with `= + - @` (or tab/CR) get a leading `'` so a spreadsheet never runs an
   errand title as a formula. Downloads are rate-limited and `no-store`.
 
+## Admins acting for a teammate
+
+An admin of an active team can **confirm** or **cancel** an errand another member posted for the team,
+as the poster could (say the poster is away). `actsAsCustomer` in `errands/fulfilment.ts` checks it; the
+errand event records the admin as the actor, with `onBehalfOf` the poster. Money is unchanged: refunds
+still go back to whoever paid. On the errand page the admin sees a "As the team's admin" panel and the
+proof photos (`media_team_admin_read`, migration 0048). Admins also get the "errand done, please
+confirm" notification, and the poster is told when an admin confirmed or cancelled (`team_errand_handled`).
+Paying, chatting, tips, ratings and disputes stay with the poster. Posters and viewers can only look.
+
+## Budget warning
+
+When a team's errands this month (price + items, as for the budget) reach **80%** of its monthly budget,
+its admins get `business_budget_warning` once that month: the sweep checks teams with a budget and
+records the month in `business_accounts.budget_warned_month` (migration 0049).
+
 ## Account deletion and export
 
 Deleting an account takes the person off every team first. Where they were the only admin, the
@@ -89,6 +105,5 @@ invitations to their number end. The data export lists their memberships (`busin
 
 ## Not built yet
 
-- Team members acting on each other's errands (confirming, chatting, cancelling).
+- Team members other than admins acting on each other's errands; chatting with the Runner for someone else.
 - Admin (staff) tooling for business accounts beyond billing (22) and what RLS already shows ops and finance.
-- Notifications to admins when the budget is nearly used up.
