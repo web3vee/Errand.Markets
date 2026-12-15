@@ -30,6 +30,7 @@ import { isSaved } from '@/modules/rehire/service';
 import { errandBusiness } from '@/modules/business/service';
 import { chargedToBusiness } from '@/modules/payments/on-account';
 import { canCopy } from '@/modules/errands/copy';
+import { checkoutPreview } from '@/modules/growth/promos';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function ErrandDetail({ params, searchParams }: {
   params: Promise<{ locale: string; market: string; id: string }>;
-  searchParams: Promise<{ posted?: string; held?: string; draft?: string; price?: string; error?: string; f?: string; ferr?: string }>;
+  searchParams: Promise<{ posted?: string; held?: string; draft?: string; price?: string; error?: string; f?: string; ferr?: string; promo?: string }>;
 }) {
   const { locale, market: slug, id } = await params;
   setRequestLocale(locale);
@@ -83,8 +84,16 @@ export default async function ErrandDetail({ params, searchParams }: {
   const theirRating = visibleRatings.find((r) => r.raterId === otherId) ?? null;
   const runnerRep = e.runnerId ? reputation.get(e.runnerId) : undefined;
   // Stage 6: what the customer pays, the cancellation fee (if set), and refunds.
-  const payTotal = money(market, quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode,
-    errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor, fees, taxRules: [] }).customerTotalMinor);
+  const totalMinor = quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode,
+    errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor, fees, taxRules: [] }).customerTotalMinor;
+  // Promo code and credit (23): what the card would pay now. Nothing is reserved until checkout.
+  const promoInput = (sp.promo ?? '').slice(0, 30);
+  const preview = isCustomer && e.status === 'offer_accepted' ? await checkoutPreview(db, { customerId: account.id, errandId: e.id, totalMinor, code: promoInput || null }) : null;
+  const payTotal = money(market, preview?.payMinor ?? totalMinor);
+  const discount = preview ? {
+    code: promoInput, problem: preview.problem, total: money(market, totalMinor),
+    promo: preview.promoMinor > 0n ? money(market, preview.promoMinor) : null, credit: preview.creditMinor > 0n ? money(market, preview.creditMinor) : null,
+  } : null;
   const cancelFee = fees.cancellationFeeMinor ? money(market, fees.cancellationFeeMinor) : null;
   const topups = role && e.requiresPurchase ? (await topupsForErrand(db, session.claims, id)).map((x) => ({ id: x.id, status: x.status, amount: money(market, x.amountMinor), note: x.note })) : [];
   const heldPayment = isCustomer && e.status === 'open' ? await holdsPayment(db, id) : false;
@@ -137,7 +146,7 @@ export default async function ErrandDetail({ params, searchParams }: {
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
           dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
-          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} onAccount={onAccount} />
+          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} onAccount={onAccount} discount={discount} />
       ) : null}
 
       {role && e.runnerId ? (

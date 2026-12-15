@@ -105,11 +105,35 @@ export async function onFulfilment(step: 'paid' | 'started' | 'completed' | 'con
   if (step === 'started') await send([f.customerId], f.marketId, 'errand_started', base);
   if (step === 'completed') await send([f.customerId], f.marketId, 'errand_completed', base);
   if (step === 'confirmed' && f.runnerId) await send([f.runnerId], f.marketId, 'errand_confirmed', base);
+  if (step === 'confirmed') await runReferrals([f.errandId]);
   if (step === 'cancelled' && f.runnerId) await send([f.runnerId], f.marketId, 'errand_cancelled', base);
   if (step === 'withdrew' || step === 'withdrew_paid') {
     await send([f.customerId], f.marketId, step === 'withdrew_paid' ? 'runner_withdrew_paid' : 'runner_withdrew', base);
     await onErrandPublished(f.errandId); // tell other Runners it's open again
   }
+}
+
+/**
+ * Referrals (23): reward invites for confirmed errands and tell each person. `errandIds` null: the
+ * sweep's catch-up (auto-confirmed and dispute-released errands, and anything missed).
+ */
+export async function runReferrals(errandIds: string[] | null, now = new Date()) {
+  const { referralsDue, settleReferrals } = await import('@/modules/growth/referrals');
+  const db = defaultDb();
+  let n = 0;
+  try {
+    for (const id of errandIds ?? await referralsDue(db)) {
+      for (const r of await settleReferrals(db, id, now)) {
+        n++;
+        const m = await getMarketById(r.marketId);
+        const amount = m ? (await import('@/lib/money')).formatMoney(r.amountMinor, m.currency, m.formatLocale) : '';
+        await send([r.userId], r.marketId, 'referral_reward', { amount, reason: r.reason, kind: r.kind, url: path(m?.slug, r.kind === 'bonus' ? '/runner/earnings' : '/account/invite') });
+      }
+    }
+  } catch (e) {
+    console.error(JSON.stringify({ level: 'error', msg: 'referrals.failed', error: String(e) }));
+  }
+  return n;
 }
 
 /** Top-ups (Q17/Q18): requested → customer; declined / paid → Runner. */
@@ -191,13 +215,14 @@ export async function sweep(now = new Date()) {
   const held = await runNotificationHolds(now);
   const invoicing = await runInvoicing(now);
   const healthAlerts = await runHealthAlerts(now);
+  const referralRewards = await runReferrals(null);
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
   const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
   const { eraseDeletedIdentities } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, referralRewards, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
 }
 
 /**

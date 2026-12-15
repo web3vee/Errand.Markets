@@ -41,12 +41,13 @@ async function names(f: { customerId: string; runnerId: string | null }) {
 }
 
 /** Customer pays: create/resume the payment intent and go to the provider's checkout page. */
-export async function payAction(locale: string, slug: string, id: string) {
+export async function payAction(locale: string, slug: string, id: string, form?: FormData) {
   // Only the errand's customer can pay, and posting already required a verified phone.
   const { account, market } = await requireVerifiedPhone(locale, slug, errandPath({ locale, slug, id }));
   let url: string;
   try {
-    url = await startCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164, email: account.email }, id);
+    const promo = String(form?.get('promo') ?? '').slice(0, 30) || null;
+    url = await startCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164, email: account.email }, id, promo);
   } catch (e) {
     if (!(e instanceof PaymentError)) throw e;
     redirect(errandPath({ locale, slug, id }, `?ferr=${encodeURIComponent(e.code)}`));

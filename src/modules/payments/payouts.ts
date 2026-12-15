@@ -76,7 +76,7 @@ async function uncovered(tx: Tx, runnerId: string) {
       select t.errand_id, sum(e.amount_minor) as amt from ledger_entries e
         join ledger_transactions t on t.id = e.transaction_id join ledger_accounts a on a.id = e.account_id
       where a.purpose = 'runner_payable' and a.owner_key = ${runnerId} and e.side = 'credit'
-        and t.kind in ('escrow_released', 'cancellation_settled', 'tip_released') and t.errand_id is not null
+        and t.kind in ('escrow_released', 'cancellation_settled', 'tip_released', 'referral_bonus') and t.errand_id is not null
       group by t.errand_id),
     covered as (
       select pi.errand_id, sum(pi.amount_minor) as amt from payout_items pi join payouts p on p.id = pi.payout_id
@@ -124,7 +124,8 @@ export async function applyPayoutOutcome(tx: Tx, input: { payoutId: string; outc
     const items = await tx.select({ errandId: payoutItems.errandId }).from(payoutItems).where(eq(payoutItems.payoutId, p.id));
     if (items.length) {
       const done = await tx.update(errands).set({ status: 'paid_out', version: sql`${errands.version} + 1` })
-        .where(and(inArray(errands.id, items.map((i) => i.errandId)), eq(errands.status, 'confirmed'))).returning({ id: errands.id });
+        // Only this Runner's errands: a referral bonus (23) is tied to the errand of the Runner they invited.
+        .where(and(inArray(errands.id, items.map((i) => i.errandId)), eq(errands.status, 'confirmed'), eq(errands.runnerId, p.runnerId))).returning({ id: errands.id });
       for (const d of done) await recordEvent(tx, d.id, 'confirmed', 'paid_out', 'paid_out', 'provider', null, { payoutId: p.id });
     }
     return { payout: p, changed: true };

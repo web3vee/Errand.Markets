@@ -752,6 +752,10 @@
     "health_alert": {
       "title": "Santé de la place de marché ({market})",
       "body": "{count, plural, one {Un point} other {# points}} à regarder sur les 7 derniers jours. Ouvrez la page Santé pour le détail."
+    },
+    "referral_reward": {
+      "title": "{kind, select, bonus {Vous avez gagné une prime de parrainage} other {Vous avez reçu du crédit}}",
+      "body": "{reason, select, invited {Votre première mission est terminée : {amount} de crédit pour vos prochaines missions.} inviter {Une personne que vous avez invitée a terminé sa première mission : {amount} de crédit pour vous.} other {Une personne que vous avez invitée a terminé ses premières missions comme Runner : {amount} pour vous.}}"
     }
   },
   "errandStatus": {
@@ -1225,7 +1229,14 @@
       "account_closed": "Ce compte d’équipe est fermé.",
       "account_overdue": "L’équipe a une facture en retard : rien de plus ne peut lui être facturé tant qu’elle n’est pas réglée. Vous pouvez payer par carte.",
       "account_over_credit": "Cela dépasserait la limite de crédit de l’équipe. Payez par carte, ou demandez à un admin de l’équipe de régler la dernière facture.",
-      "account_not_allowed": "Vous ne pouvez pas facturer de courses à cette équipe."
+      "account_not_allowed": "Vous ne pouvez pas facturer de courses à cette équipe.",
+      "promo_unknown": "Ce code n’existe pas. Vérifiez l’orthographe.",
+      "promo_inactive": "Ce code a été désactivé.",
+      "promo_not_started": "Ce code n’est pas encore utilisable.",
+      "promo_ended": "Ce code a expiré.",
+      "promo_used_up": "Ce code a atteint son nombre maximal d’utilisations.",
+      "promo_already_used": "Vous avez déjà utilisé ce code.",
+      "promo_first_errand": "Ce code est réservé à votre première mission payée."
     },
     "panelLabel": "Prochaines étapes",
     "pay": "Payer {amount}",
@@ -1260,7 +1271,13 @@
     "topupDeclinedCustomer": "Vous avez refusé les {amount} supplémentaires.",
     "chargeBusiness": "Facturer {amount} à {business}",
     "topupChargeBusiness": "Facturer {amount} de plus à {business}",
-    "chargedBusiness": "Facturé sur le compte de {business}. Ce montant figurera sur la prochaine facture mensuelle de l’équipe."
+    "chargedBusiness": "Facturé sur le compte de {business}. Ce montant figurera sur la prochaine facture mensuelle de l’équipe.",
+    "payFull": "Prix total",
+    "payPromo": "Code {code}",
+    "payCredit": "Votre crédit",
+    "promoLabel": "Code promo",
+    "promoApply": "Appliquer",
+    "promoApplied": "{code} retire {amount}."
   },
   "adminDisputes": {
     "nav": "Litiges",
@@ -1476,7 +1493,8 @@
       "dispute_refund": "Problème résolu par un remboursement",
       "late_payment": "Paiement arrivé après le changement de la mission",
       "late_topup": "Complément arrivé trop tard",
-      "amount_mismatch": "Le montant payé ne correspondait pas"
+      "amount_mismatch": "Le montant payé ne correspondait pas",
+      "discount_unavailable": "Code promo ou crédit plus disponible"
     },
     "errors": {
       "wrong_status": "Ce n’est plus possible pour ce remboursement. Rechargez la page pour voir où il en est.",
@@ -2178,6 +2196,110 @@
       "invalid_terms": "Choisissez un délai de paiement.",
       "reference_required": "Saisissez la référence du virement (3 à 100 caractères).",
       "already_paid": "Cette facture est déjà payée."
+    }
+  },
+  "invite": {
+    "title": "Inviter des proches",
+    "creditLabel": "Votre crédit",
+    "creditHelp": "Utilisé automatiquement quand vous payez une mission. Il ne peut pas être retiré en espèces.",
+    "shareTitle": "Partagez votre invitation",
+    "shareLead": "Quand une personne que vous invitez termine sa première mission, vous recevez chacun {amount} de crédit.",
+    "shareLeadNoReward": "Partagez votre lien avec les personnes qui ont besoin d’un coup de main.",
+    "runnerLead": "Si elle devient Runner, vous recevez {amount} quand elle a terminé {count, plural, one {# mission} other {# missions}}.",
+    "yourCode": "Votre code",
+    "yourLink": "Votre lien d’invitation",
+    "limit": "Les récompenses valent pour {max} personnes invitées au maximum.",
+    "off": "Les invitations ne sont pas encore ouvertes sur ce marché.",
+    "invitedBy": "{name} vous a invité. Vous recevrez chacun du crédit quand votre première mission sera terminée.",
+    "invitedByDone": "{name} vous a invité.",
+    "claimTitle": "Quelqu’un vous a invité ?",
+    "codeLabel": "Son code d’invitation",
+    "claimHelp": "Dans les 30 jours suivant votre inscription, avant votre première mission payée.",
+    "claim": "Utiliser ce code",
+    "claimed": "C’est fait. Vous recevrez chacun du crédit quand votre première mission sera terminée.",
+    "invitedTitle": "Personnes invitées",
+    "someone": "Une personne",
+    "rewarded": "Récompensé",
+    "waiting": "En attente d’une première mission",
+    "landingTitle": "Vous êtes invité sur Errand.markets",
+    "landingFrom": "{name} vous invite sur Errand.markets",
+    "landingLead": "Faites faire vos courses par des Runners de confiance près de chez vous, ou devenez Runner.",
+    "landingReward": "Recevez {amount} de crédit quand votre première mission est terminée. Faites faire vos courses par des Runners de confiance, ou devenez Runner.",
+    "landingRules": "Pour les nouveaux comptes, dans les 30 jours suivant l’inscription.",
+    "landingCta": "Commencer",
+    "errors": {
+      "phone_required": "Ajoutez d’abord votre numéro de téléphone.",
+      "too_late": "Les codes d’invitation ne sont utilisables que pendant vos 30 premiers jours.",
+      "already_invited": "Vous avez déjà utilisé un code d’invitation.",
+      "not_new": "Les codes d’invitation sont réservés aux personnes qui n’ont pas encore eu de mission.",
+      "program_off": "Les invitations ne sont pas ouvertes sur ce marché.",
+      "unknown_code": "Ce code n’existe pas. Vérifiez l’orthographe.",
+      "own_code": "C’est votre propre code.",
+      "referrer_full": "Cette personne a atteint le nombre maximal d’invitations."
+    }
+  },
+  "adminPromos": {
+    "nav": "Promos",
+    "title": "Codes promo et invitations",
+    "intro": "Les remises et récompenses de parrainage sont payées par la plateforme : les Runners reçoivent toujours la totalité de leurs gains.",
+    "created": "Code promo créé.",
+    "saved": "Enregistré.",
+    "spendTitle": "Dépenses marketing, 30 derniers jours",
+    "spendNone": "Aucune dépense pour l’instant.",
+    "market": "Marché",
+    "kindCol": "Type",
+    "net": "Net",
+    "referralsTitle": "Récompenses d’invitation",
+    "referralsHelp": "Laissez un montant vide pour désactiver cette récompense.",
+    "on": "Activé",
+    "off": "Désactivé",
+    "referralStats": "{invited} invités · {rewarded} récompensés comme clients · {runners} comme Runners",
+    "programOn": "Invitations ouvertes sur ce marché",
+    "reward": "Crédit pour chacun ({currency})",
+    "bonus": "Prime d’invitation Runner ({currency})",
+    "runnerErrands": "Missions que le nouveau Runner doit terminer",
+    "maxPer": "Invitations récompensées par personne, au maximum",
+    "saveProgram": "Enregistrer les récompenses",
+    "newTitle": "Nouveau code promo",
+    "code": "Code (lettres et chiffres)",
+    "kind": "Remise",
+    "fixed": "Montant fixe",
+    "percent": "Pourcentage",
+    "amount": "Montant (fixe)",
+    "percentLabel": "Pourcentage (%)",
+    "maxDiscount": "Remise maximale (codes en pourcentage)",
+    "startsOn": "Début (facultatif)",
+    "endsOn": "Fin (facultatif)",
+    "maxUses": "Utilisations au total (facultatif)",
+    "note": "Note (équipe uniquement)",
+    "firstOnly": "Uniquement pour la première mission payée d’un client",
+    "newHelp": "Chaque client peut utiliser un code une fois. Les pourcentages s’appliquent au prix de la mission et aux frais de service, jamais aux articles. La carte paie toujours au moins l’estimation des articles.",
+    "create": "Créer le code",
+    "codesTitle": "Codes",
+    "none": "Aucun code promo pour l’instant.",
+    "active": "Actif",
+    "inactive": "Désactivé",
+    "upTo": "jusqu’à {amount}",
+    "firstOnlyShort": "première mission uniquement",
+    "usage": "{limited, select, yes {{uses} sur {max} utilisés} other {{uses} utilisés}} · {given} offerts",
+    "window": "du {from} au {to}",
+    "deactivate": "Désactiver",
+    "activate": "Activer",
+    "kinds": {
+      "discount_applied": "Promos et crédit utilisés",
+      "discount_returned": "Rendu avec les remboursements",
+      "referral_credit": "Crédit d’invitation offert",
+      "referral_bonus": "Primes d’invitation Runner"
+    },
+    "errors": {
+      "invalid_code": "Un code contient de 3 à 20 lettres et chiffres.",
+      "invalid_amount": "Saisissez un montant supérieur à zéro.",
+      "invalid_percent": "Saisissez un pourcentage entre 0,01 et 100.",
+      "invalid_dates": "La fin doit être après le début.",
+      "invalid_uses": "Le nombre d’utilisations doit être au moins 1.",
+      "invalid_limits": "Les missions doivent être entre 1 et 50, et les invitations entre 1 et 1 000.",
+      "code_taken": "Ce code existe déjà sur ce marché.",
+      "not_found": "Ce marché ne fait pas partie de votre périmètre."
     }
   }
 }

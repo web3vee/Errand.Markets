@@ -29,6 +29,10 @@ export const paymentIntents = pgTable(
     providerFeeMinor: bigint('provider_fee_minor', { mode: 'bigint' }),
     checkoutUrl: text('checkout_url'),
     quote: jsonb('quote').notNull(),
+    /** Promo code discount and customer credit used (docs/architecture/23); amount_minor is what the card pays. */
+    promoCodeId: uuid('promo_code_id'),
+    promoMinor: bigint('promo_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    creditMinor: bigint('credit_minor', { mode: 'bigint' }).notNull().default(sql`0`),
     failureReason: text('failure_reason'),
     succeededAt: timestamp('succeeded_at', { withTimezone: true }),
     createdAt,

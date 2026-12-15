@@ -14,6 +14,10 @@ export const ACCOUNT_TYPES = {
   service_fee_revenue: 'revenue',
   provider_fees: 'expense',
   chargeback_losses: 'expense',
+  /** Promo discounts, referral credit and bonuses (23): paid by the platform. */
+  marketing_expense: 'expense',
+  /** Credit a customer can spend on errands (23). Never paid out in cash. */
+  customer_credit: 'liability',
 } as const;
 export type AccountPurpose = keyof typeof ACCOUNT_TYPES;
 export type Owner = { type: 'platform' } | { type: 'errand' | 'user'; id: string } | { type: 'provider'; key: string };
@@ -135,3 +139,43 @@ export const payoutReversed = (p: { runnerId: string; amountMinor: bigint; sourc
     p.source.type === 'provider' ? D('provider_clearing', { type: 'provider', key: p.source.key }, p.amountMinor) : D('bank_operating', platform, p.amountMinor),
     C('runner_payable', { type: 'user', id: p.runnerId }, p.amountMinor),
   ]);
+
+// ── Promo codes and referrals (docs/architecture/23) ───────────────────────────
+/** The rest of the price, when a promo code or credit paid part of it: escrow still holds the full total. */
+export const discountApplied = (p: { errandId: string; customerId: string; promoMinor: bigint; creditMinor: bigint }) =>
+  balanced([
+    D('marketing_expense', platform, p.promoMinor),
+    D('customer_credit', { type: 'user', id: p.customerId }, p.creditMinor),
+    C('customer_escrow', { type: 'errand', id: p.errandId }, p.promoMinor + p.creditMinor),
+  ]);
+
+/** Referral credit for a customer. */
+export const creditGranted = (p: { userId: string; amountMinor: bigint }) =>
+  balanced([D('marketing_expense', platform, p.amountMinor), C('customer_credit', { type: 'user', id: p.userId }, p.amountMinor)]);
+
+/** A Runner's referral bonus: owed to them like earnings, and paid out with them. */
+export const referralBonus = (p: { runnerId: string; amountMinor: bigint }) =>
+  balanced([D('marketing_expense', platform, p.amountMinor), C('runner_payable', { type: 'user', id: p.runnerId }, p.amountMinor)]);
+
+/**
+ * Part of a refund that the card never paid goes back where it came from: credit to the customer's
+ * credit, the promo part back to marketing (nothing is spent).
+ */
+export const discountReturned = (p: { customerId: string; creditMinor: bigint; promoMinor: bigint }) =>
+  balanced([
+    D('refunds_payable', platform, p.creditMinor + p.promoMinor),
+    C('customer_credit', { type: 'user', id: p.customerId }, p.creditMinor),
+    C('marketing_expense', platform, p.promoMinor),
+  ]);
+
+/**
+ * Split a refund on a discounted payment: the card first, up to what it paid and hasn't had back; then
+ * the customer's credit; then the promo part.
+ */
+export function splitRefund(p: { amountMinor: bigint; cardPaidMinor: bigint; cardRefundedMinor: bigint; creditUsedMinor: bigint; creditReturnedMinor: bigint }) {
+  const min = (a: bigint, b: bigint) => (a < b ? a : b);
+  const pos = (a: bigint) => (a > 0n ? a : 0n);
+  const card = min(p.amountMinor, pos(p.cardPaidMinor - p.cardRefundedMinor));
+  const credit = min(p.amountMinor - card, pos(p.creditUsedMinor - p.creditReturnedMinor));
+  return { cardMinor: card, creditMinor: credit, promoMinor: p.amountMinor - card - credit };
+}

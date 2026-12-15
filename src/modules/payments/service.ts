@@ -7,18 +7,19 @@
  * - Every ledger posting has a deterministic idempotency key, so replays are no-ops.
  * Provider adapters are passed in by the server layer (modules never import concrete providers).
  */
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/client';
-import { errands, marketFeeSchedules, markets, paymentIntents, providerWebhookEvents, refunds, errandTips, topupRequests } from '../../../db/schema';
+import { errands, marketFeeSchedules, markets, paymentIntents, promoRedemptions, providerWebhookEvents, refunds, errandTips, topupRequests } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import type { Money, PaymentEvent, PaymentProvider, ProviderContext, WebhookResult } from '@/providers/types';
 import { quote, type RoundingMode } from '../pricing/domain/quote';
 import { recordEvent } from '../errands/service';
-import { cancellationSettled, escrowFunded, escrowReleased, freezeQuote, fullRefundInitiated, providerFee, refundSettled, thawQuote, tipReleased } from './domain/postings';
+import { cancellationSettled, discountApplied, discountReturned, escrowFunded, escrowReleased, freezeQuote, fullRefundInitiated, providerFee, refundSettled, splitRefund, thawQuote, tipReleased } from './domain/postings';
 import { balanceOf, post } from './ledger';
 import { applyPayoutOutcome } from './payouts';
 import { openChargeback } from './oversight';
 import { isAccountProvider } from '../business/domain/billing';
+import { creditAvailable, discountsFor, PromoError } from '../growth/promos';
 
 export class PaymentError extends Error {
   constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
@@ -31,7 +32,7 @@ type IntentRow = typeof paymentIntents.$inferSelect;
  * Customer starts paying for an accepted errand. Reuses an unfinished attempt (same checkout page);
  * otherwise freezes the quote and creates a new intent. The caller then asks the provider for a checkout.
  */
-export async function beginFunding(db: Db, input: { customerId: string; errandId: string; provider: string }) {
+export async function beginFunding(db: Db, input: { customerId: string; errandId: string; provider: string; promoCode?: string | null; now?: Date }) {
   return asSystem(db, 'payments.beginFunding (owner checked)', async (tx) => {
     const [e] = await tx.select().from(errands).where(eq(errands.id, input.errandId)).for('update');
     if (!e || e.customerId !== input.customerId) throw new PaymentError('not_found');
@@ -40,12 +41,24 @@ export async function beginFunding(db: Db, input: { customerId: string; errandId
       .where(and(eq(paymentIntents.errandId, e.id), eq(paymentIntents.purpose, 'escrow_funding'), inArray(paymentIntents.status, ['created', 'pending', 'succeeded'])));
     const current = live[0];
     if (current?.status === 'succeeded') throw new PaymentError('already_paid');
-    if (current && current.provider === input.provider && current.checkoutUrl) return { intent: current, reuse: true };
-    if (current) await tx.update(paymentIntents).set({ status: 'expired', failureReason: 'superseded' }).where(eq(paymentIntents.id, current.id));
     const q = await errandQuote(tx, e);
+    // Promo code and credit (23): worked out afresh; the card pays the rest.
+    const [m] = await tx.select({ minorUnit: markets.currencyMinorUnit }).from(markets).where(eq(markets.id, e.marketId));
+    let d;
+    try {
+      d = await discountsFor(tx, { marketId: e.marketId, currency: e.currency, minorUnit: m!.minorUnit, customerId: e.customerId, errandId: e.id,
+        code: input.promoCode?.trim() || null, totalMinor: q.customerTotalMinor, itemEstimateMinor: q.itemEstimateMinor, now: input.now ?? new Date() });
+    } catch (err) {
+      if (err instanceof PromoError) throw new PaymentError(err.code);
+      throw err;
+    }
+    const same = current && current.provider === input.provider && current.checkoutUrl && current.promoCodeId === d.promoId
+      && current.promoMinor === d.promoMinor && current.creditMinor === d.creditMinor && current.amountMinor === d.payMinor;
+    if (same) return { intent: current, reuse: true };
+    if (current) await tx.update(paymentIntents).set({ status: 'expired', failureReason: 'superseded' }).where(eq(paymentIntents.id, current.id));
     const [intent] = await tx.insert(paymentIntents).values({
       id: uuidv7(), marketId: e.marketId, errandId: e.id, customerId: e.customerId, purpose: 'escrow_funding', provider: input.provider,
-      amountMinor: q.customerTotalMinor, currency: e.currency, quote: freezeQuote(q),
+      amountMinor: d.payMinor, currency: e.currency, quote: freezeQuote(q), promoCodeId: d.promoId, promoMinor: d.promoMinor, creditMinor: d.creditMinor,
     }).returning();
     return { intent: intent!, reuse: false };
   });
@@ -101,16 +114,18 @@ export async function applyPaymentSucceeded(tx: Tx, ev: { intentId: string; prov
     await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'provider_fee', idempotencyKey: `provider_fee:${intent.id}`,
       errandId: intent.errandId, paymentIntentId: intent.id, legs: providerFee({ provider: intent.provider, amountMinor: ev.fee.amountMinor }) });
   }
-  if (e && e.status === 'offer_accepted' && matches) {
+  const discounted = intent.promoMinor > 0n || intent.creditMinor > 0n;
+  const discountOk = !discounted || !(e && e.status === 'offer_accepted' && matches) || await applyDiscounts(tx, intent, now);
+  if (e && e.status === 'offer_accepted' && matches && discountOk) {
     await tx.update(errands).set({ status: 'funded', fundedAt: now, version: e.version + 1 }).where(eq(errands.id, e.id));
     await recordEvent(tx, e.id, 'offer_accepted', 'funded', 'payment_confirmed', 'provider', null, { provider: intent.provider, intentId: intent.id });
     return { funded: { errandId: e.id, marketId: e.marketId, customerId: e.customerId, runnerId: e.runnerId, title: e.title }, refundIds: [] };
   }
   // Late or wrong payment: give it all back.
-  const reason = matches ? 'late_payment' : 'amount_mismatch';
+  const reason = !matches ? 'amount_mismatch' : discountOk ? 'late_payment' : 'discount_unavailable';
   const refundId = await refundAll(tx, intent, received, reason);
   if (e) await recordEvent(tx, e.id, e.status, e.status, 'payment_refunded_unused', 'system', null, { intentId: intent.id, reason });
-  return { funded: null, refundIds: [refundId] };
+  return { funded: null, refundIds: ids(refundId) };
 }
 
 export async function applyPaymentFailed(tx: Tx, ev: { intentId: string; reason?: string }) {
@@ -187,7 +202,7 @@ export async function releaseEscrow(tx: Tx, e: ErrandRow, actorId: string | null
   const r = escrowReleased({ errandId: e.id, runnerId: e.runnerId!, quote, itemActualMinor: e.requiresPurchase ? e.itemActualMinor : null });
   await post(tx, { marketId: e.marketId, currency: e.currency, kind: 'escrow_released', idempotencyKey: `escrow_released:${e.id}`, errandId: e.id,
     paymentIntentId: intent.id, createdBy: actorId, legs: r.legs, memo: { shortfallMinor: r.shortfallMinor.toString() } });
-  const refundIds = r.refundMinor > 0n ? [await createRefund(tx, intent, r.refundMinor, 'unspent_items')] : [];
+  const refundIds = r.refundMinor > 0n ? ids(await createRefund(tx, intent, r.refundMinor, 'unspent_items')) : [];
   return { refundIds, runnerMinor: r.runnerMinor, shortfallMinor: r.shortfallMinor };
 }
 
@@ -212,7 +227,7 @@ async function applyTopupPaid(tx: Tx, intent: IntentRow, e: ErrandRow | undefine
   }
   // The errand moved on, the request was withdrawn, or the amount is wrong: give it back.
   if (t && (t.status === 'approved' || t.status === 'requested')) await tx.update(topupRequests).set({ status: 'cancelled', decidedAt: now }).where(eq(topupRequests.id, t.id));
-  return { funded: null, refundIds: [await refundAll(tx, intent, received, matches ? 'late_topup' : 'amount_mismatch')] };
+  return { funded: null, refundIds: ids(await refundAll(tx, intent, received, matches ? 'late_topup' : 'amount_mismatch')) };
 }
 
 // ── Tips (20) ────────────────────────────────────────────────────────────────
@@ -236,7 +251,7 @@ async function applyTipPaid(tx: Tx, intent: IntentRow, e: ErrandRow | undefined,
     return { funded: null, refundIds: [], tip: { tipId: t.id, errandId: e.id, marketId: e.marketId, customerId: t.customerId, runnerId: t.runnerId, title: e.title, amountMinor: received } };
   }
   if (t && t.status === 'pending') await tx.update(errandTips).set({ status: 'cancelled' }).where(eq(errandTips.id, t.id));
-  return { funded: null, refundIds: [await refundAll(tx, intent, received, matches ? 'replaced_tip' : 'amount_mismatch')] };
+  return { funded: null, refundIds: ids(await refundAll(tx, intent, received, matches ? 'replaced_tip' : 'amount_mismatch')) };
 }
 
 /** Runner, before buying: "the items will cost more than the estimate; please add X". */
@@ -304,7 +319,7 @@ export async function settleCancellation(tx: Tx, e: ErrandRow, actorId: string) 
   const r = cancellationSettled({ errandId: e.id, runnerId: e.runnerId!, totalMinor: held, feeMinor: f?.fee ?? 0n });
   await post(tx, { marketId: e.marketId, currency: e.currency, kind: 'cancellation_settled', idempotencyKey: `cancellation_settled:${e.id}`, errandId: e.id,
     paymentIntentId: intent.id, createdBy: actorId, legs: r.legs });
-  const refundIds = r.refundMinor > 0n ? [await createRefund(tx, intent, r.refundMinor, 'customer_cancelled')] : [];
+  const refundIds = r.refundMinor > 0n ? ids(await createRefund(tx, intent, r.refundMinor, 'customer_cancelled')) : [];
   return { refundIds, feeMinor: r.runnerMinor };
 }
 
@@ -326,7 +341,7 @@ export async function refundEscrow(tx: Tx, e: ErrandRow, reason: string) {
   const intent = await fundingIntent(tx, e.id);
   if (!intent) throw new PaymentError('not_funded');
   const held = await escrowHeld(tx, e);
-  return held > 0n ? [await refundAll(tx, intent, held, reason)] : [];
+  return held > 0n ? ids(await refundAll(tx, intent, held, reason)) : [];
 }
 
 async function refundAll(tx: Tx, intent: IntentRow, amountMinor: bigint, reason: string) {
@@ -335,12 +350,64 @@ async function refundAll(tx: Tx, intent: IntentRow, amountMinor: bigint, reason:
   return createRefund(tx, intent, amountMinor, reason);
 }
 
-async function createRefund(tx: Tx, intent: IntentRow, amountMinor: bigint, reason: string) {
+/**
+ * Money in refunds_payable goes back to the customer. On a discounted payment (23) only what the card
+ * paid goes back to the card; the rest returns to their credit, then to marketing. Returns the card
+ * refund's id, or null when nothing goes back to the card.
+ */
+async function createRefund(tx: Tx, intent: IntentRow, amountMinor: bigint, reason: string): Promise<string | null> {
   const id = uuidv7();
-  await tx.insert(refunds).values({ id, marketId: intent.marketId, errandId: intent.errandId, paymentIntentId: intent.id, amountMinor, currency: intent.currency,
+  let cardMinor = amountMinor;
+  if (intent.promoMinor > 0n || intent.creditMinor > 0n) {
+    const [r] = await tx.select({ s: sql<string>`coalesce(sum(${refunds.amountMinor}), 0)::text` }).from(refunds).where(eq(refunds.paymentIntentId, intent.id));
+    const back = (await tx.execute(sql`select coalesce(sum(e.amount_minor), 0)::text as s from ledger_entries e
+      join ledger_transactions t on t.id = e.transaction_id join ledger_accounts a on a.id = e.account_id
+      where t.kind = 'discount_returned' and t.payment_intent_id = ${intent.id} and a.purpose = 'customer_credit' and e.side = 'credit'`)) as unknown as [{ s: string }];
+    const promoBack = (await tx.execute(sql`select coalesce(sum(e.amount_minor), 0)::text as s from ledger_entries e
+      join ledger_transactions t on t.id = e.transaction_id join ledger_accounts a on a.id = e.account_id
+      where t.kind = 'discount_returned' and t.payment_intent_id = ${intent.id} and a.purpose = 'marketing_expense' and e.side = 'credit'`)) as unknown as [{ s: string }];
+    const split = splitRefund({ amountMinor, cardPaidMinor: intent.amountMinor, cardRefundedMinor: BigInt(r?.s ?? '0'),
+      creditUsedMinor: intent.creditMinor, creditReturnedMinor: BigInt(back[0].s) });
+    cardMinor = split.cardMinor;
+    if (split.creditMinor + split.promoMinor > 0n) {
+      await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'discount_returned', idempotencyKey: `discount_returned:${id}`,
+        errandId: intent.errandId, paymentIntentId: intent.id, memo: { reason },
+        legs: discountReturned({ customerId: intent.customerId, creditMinor: split.creditMinor, promoMinor: split.promoMinor }) });
+    }
+    // The whole promo discount came back: the customer may use the code again.
+    if (intent.promoMinor > 0n && BigInt(promoBack[0].s) + split.promoMinor >= intent.promoMinor) {
+      await tx.update(promoRedemptions).set({ releasedAt: new Date() }).where(and(eq(promoRedemptions.paymentIntentId, intent.id), isNull(promoRedemptions.releasedAt)));
+    }
+  }
+  if (cardMinor <= 0n) return null;
+  await tx.insert(refunds).values({ id, marketId: intent.marketId, errandId: intent.errandId, paymentIntentId: intent.id, amountMinor: cardMinor, currency: intent.currency,
     reasonCode: reason, provider: intent.provider });
   return id;
 }
+
+/**
+ * At payment success, post the promo and credit parts of a discounted payment so escrow holds the full
+ * price. False (nothing posted) when the credit was spent meanwhile or the code was already used on
+ * another errand: the card payment is then refunded and the customer pays again.
+ */
+async function applyDiscounts(tx: Tx, intent: IntentRow, now: Date) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'credit:' + intent.customerId}))`);
+  if (intent.creditMinor > 0n) {
+    const free = await creditAvailable(tx, { marketId: intent.marketId, currency: intent.currency, customerId: intent.customerId, exceptErrandId: intent.errandId });
+    if (free < intent.creditMinor) return false;
+  }
+  if (intent.promoCodeId) {
+    const inserted = await tx.insert(promoRedemptions).values({ id: uuidv7(), promoId: intent.promoCodeId, customerId: intent.customerId, errandId: intent.errandId,
+      paymentIntentId: intent.id, amountMinor: intent.promoMinor, createdAt: now }).onConflictDoNothing().returning({ id: promoRedemptions.id });
+    if (!inserted.length) return false;
+  }
+  await post(tx, { marketId: intent.marketId, currency: intent.currency, kind: 'discount_applied', idempotencyKey: `discount_applied:${intent.id}`,
+    errandId: intent.errandId, paymentIntentId: intent.id,
+    legs: discountApplied({ errandId: intent.errandId, customerId: intent.customerId, promoMinor: intent.promoMinor, creditMinor: intent.creditMinor }) });
+  return true;
+}
+
+const ids = (...xs: (string | null)[]) => xs.filter((x): x is string => !!x);
 
 // ── Refund execution ─────────────────────────────────────────────────────────
 /**

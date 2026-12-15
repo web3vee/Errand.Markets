@@ -21,9 +21,10 @@ function unused(make: () => string, e164: (p: string) => string): string {
   throw new Error('no unused test phone number found');
 }
 
-export async function signIn(page: Page, market: 'ng' | 'vc', phone: string, name?: string) {
+export async function signIn(page: Page, market: 'ng' | 'vc', phone: string, name?: string, opts: { skipGoto?: boolean } = {}) {
   clearRateLimits(); // every e2e sign-in comes from one IP; the suite needs more than the 20/hour limit
-  await page.goto(`/en/${market}/sign-in`);
+  // skipGoto: already on the sign-in page (e.g. with a ?next= to come back to).
+  if (!opts.skipGoto) await page.goto(`/en/${market}/sign-in`);
   await page.getByLabel('Mobile number').fill(phone);
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page).toHaveURL(new RegExp(`/en/${market}/sign-in/verify`));

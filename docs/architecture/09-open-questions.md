@@ -44,6 +44,9 @@
 | Q46 | **Tips** (20). When, how much, and does the platform take a cut? | For 14 days after confirmation, up to the errand's price unless the market sets a limit, no commission or service fee. Suggested 10/15/20%. | Built with default |
 | Q47 | **What can't be switched off** (21). | Payments and disputes, safety, and account/verification messages, on every channel they use. Quiet hours never hold anything about an errand in progress. | Built with default |
 | Q48 | **Invoice terms** (22). Who decides, how is it paid, what if it's late? | Finance staff, per business: a credit limit and 7/14/30 days. Bank transfer, marked paid by finance with the reference. Overdue blocks new charges until paid; no late fees. | Built with default |
+| Q49 | **Invite rewards** (23). How much, for whom, and when? | Set per market by finance; off until then. Credit for both people when the invited customer's first errand is confirmed; a bonus to a Runner who invites a Runner, after 3 finished errands. At most 50 rewarded invites per person; claim within 30 days of joining. | Built with default |
+| Q50 | **Promo code limits under load.** Reserve a use at checkout, or count at payment? | Count when checkout starts; two payments at the same moment can take a limited code one or two over. We honour the price shown. | Built with default |
+| Q51 | **Credit on account deletion.** Pay it out, or let it go? | Credit is never cash; it is lost when the account is deleted (say so in the terms). | Built with default |
 
 ## Blocking Stage 3 (auth)
 

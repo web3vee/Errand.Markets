@@ -22,7 +22,7 @@ export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
  * The "what happens next" block on the errand page, for the customer or the assigned Runner.
  * Forms post to server actions that re-check everything; this only decides what to offer.
  */
-export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups, askHandover, onAccount = null }: {
+export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups, askHandover, onAccount = null, discount = null }: {
   e: Errand; role: 'customer' | 'runner'; locale: string; slug: string; market: Market; sandbox: boolean; otherName: string;
   dispute: Dispute | null; myRating: Rating | null; theirRating: Rating | null; theirRatingHidden: boolean; now: Date;
   /** Customer total from the quote, formatted. */ payTotal: string;
@@ -35,6 +35,8 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
    * Business invoicing (22): the team it was posted for. `charged`: paid on the team's account (top-ups go
    * there too); `only`: the team exists but can't be charged by this person (show nothing extra).
    */ onAccount?: { name: string; charged: boolean; only?: boolean } | null;
+  /** Promo code and credit (23): the full price, what was taken off, and why a typed code didn't work. */
+  discount?: { code: string; problem: string | null; total: string; promo: string | null; credit: string | null } | null;
 }) {
   const t = await getTranslations('fulfil');
   const tAll = await getTranslations();
@@ -63,7 +65,26 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
   if (isCustomer && s === 'offer_accepted') {
     blocks.push(
       <div key="pay" className="flex flex-col gap-2">
-        <form action={bind(payAction)}><SubmitButton size="lg">{t('pay', { amount: payTotal })}</SubmitButton></form>
+        {discount && (discount.promo || discount.credit) ? (
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-small" data-testid="pay-breakdown">
+            <dt className="text-ink-2">{t('payFull')}</dt><dd className="text-right tabular-nums">{discount.total}</dd>
+            {discount.promo ? <><dt className="text-ink-2">{t('payPromo', { code: discount.code.toUpperCase() })}</dt><dd className="text-right tabular-nums">−{discount.promo}</dd></> : null}
+            {discount.credit ? <><dt className="text-ink-2">{t('payCredit')}</dt><dd className="text-right tabular-nums">−{discount.credit}</dd></> : null}
+          </dl>
+        ) : null}
+        <form action={bind(payAction)}>
+          <input type="hidden" name="promo" value={discount?.promo ? discount.code : ''} />
+          <SubmitButton size="lg">{t('pay', { amount: payTotal })}</SubmitButton>
+        </form>
+        {discount ? (
+          <form method="get" className="flex flex-wrap items-end gap-2" data-testid="promo-form">
+            <label htmlFor="promo" className="sr-only">{t('promoLabel')}</label>
+            <Input id="promo" name="promo" defaultValue={discount.code} placeholder={t('promoLabel')} autoCapitalize="characters" maxLength={30} className="max-w-48" />
+            <SubmitButton variant="secondary">{t('promoApply')}</SubmitButton>
+          </form>
+        ) : null}
+        {discount?.problem ? <Notice tone="danger">{t(`errors.${discount.problem}`)}</Notice> : null}
+        {discount?.promo ? <Notice tone="success">{t('promoApplied', { code: discount.code.toUpperCase(), amount: discount.promo })}</Notice> : null}
         {onAccount && !onAccount.only ? (
           <form action={bind(chargeToBusinessAction)}><SubmitButton variant="secondary" data-testid="charge-business">{t('chargeBusiness', { business: onAccount.name, amount: payTotal })}</SubmitButton></form>
         ) : null}

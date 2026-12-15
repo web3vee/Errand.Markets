@@ -26,6 +26,7 @@
 | 20 | [Tips](./20-tips.md) | Tip the Runner after a finished errand: suggested amounts, paid through checkout, released whole to the Runner's earnings with no commission, paid out with their next payout |
 | 21 | [Notification settings](./21-notification-settings.md) | Switch push and SMS off by category (payments, disputes, safety and account stay on), quiet hours that hold what can wait, and a daily summary of new errands for Runners |
 | 22 | [Monthly invoicing](./22-business-invoicing.md) | Finance turns invoice billing on for a business with a credit limit and terms; the team charges errands to its account, gets one invoice a month and pays by bank transfer; overdue invoices stop new charges |
+| 23 | [Promo codes and invites](./23-promos-and-referrals.md) | Finance makes promo codes; everyone gets an invite link; both people get credit when an invited customer's first errand is done, and Runners get a bonus for inviting Runners. Discounts are paid by the platform, never by the Runner |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 
