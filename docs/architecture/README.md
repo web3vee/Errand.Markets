@@ -27,6 +27,7 @@
 | 21 | [Notification settings](./21-notification-settings.md) | Switch push and SMS off by category (payments, disputes, safety and account stay on), quiet hours that hold what can wait, and a daily summary of new errands for Runners |
 | 22 | [Monthly invoicing](./22-business-invoicing.md) | Finance turns invoice billing on for a business with a credit limit and terms; the team charges errands to its account, gets one invoice a month and pays by bank transfer; overdue invoices stop new charges |
 | 23 | [Error monitoring](./23-error-monitoring.md) | Sentry: what's reported, alerts, the sweeper monitor, personal-data scrubbing, setup |
+| 24 | [Setup check](./24-setup-check.md) | One read-only call per provider to prove keys and settings work before going live: `/admin/setup` and `pnpm providers:check` |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 
