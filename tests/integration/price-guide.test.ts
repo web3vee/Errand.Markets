@@ -28,7 +28,8 @@ async function verifiedRunner(code: string) {
 }
 /** A kind of errand of this test's own, so errands other test files post don't move its prices. */
 async function ownCategory(marketId: string) {
-  const key = `guide-${randomUUID().slice(0, 8)}`;
+  // Keys are lowercase letters and underscores (the market config schema checks every category it loads).
+  const key = `guide_${Array.from(randomUUID().replace(/-/g, '').slice(0, 10), (ch) => String.fromCharCode(97 + (parseInt(ch, 16) % 26))).join('')}`;
   await db().insert(errandCategories).values({ marketId, key, nameKey: 'categories.delivery.name', descriptionKey: 'categories.delivery.description', purchaseAllowed: false, sort: 999 });
   return key;
 }
