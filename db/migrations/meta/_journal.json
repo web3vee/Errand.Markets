@@ -239,6 +239,13 @@
       "when": 1797240577132,
       "tag": "0033_errand_schedules_security",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797320421880,
+      "tag": "0034_media_removal",
+      "breakpoints": true
     }
   ]
 }

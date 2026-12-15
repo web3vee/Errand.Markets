@@ -4,6 +4,7 @@ import { adminGrants, errands, media, supportMessages, supportThreads, userRoles
 import { uuidv7 } from '@/lib/ids';
 import { MESSAGE_MAX } from './domain/limits';
 import { CHAT_MEDIA_KINDS, isTyping, mediaKindOf, previewText, type ChatMediaKind } from './service';
+import { attachmentCols } from './attachment';
 
 /**
  * Help desk: a user (customer or Runner) talks to the support team of their market.
@@ -143,7 +144,7 @@ export async function getSupportThread(db: Db, claims: JwtClaims, threadId: stri
     if (opts.beforeId) conds.push(lt(supportMessages.id, opts.beforeId));
     const cols = {
       id: supportMessages.id, senderId: supportMessages.senderId, fromStaff: supportMessages.fromStaff, body: supportMessages.body,
-      mediaId: supportMessages.mediaId, createdAt: supportMessages.createdAt, mediaKind: media.kind, durationMs: media.durationMs,
+      createdAt: supportMessages.createdAt, ...attachmentCols(supportMessages.mediaId),
     };
     const q = () => tx.select(cols).from(supportMessages).leftJoin(media, eq(media.id, supportMessages.mediaId)).where(and(...conds));
     const raw = opts.afterId ? await q().orderBy(asc(supportMessages.id)).limit(limit) : (await q().orderBy(desc(supportMessages.id)).limit(limit + 1)).reverse();

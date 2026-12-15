@@ -1016,6 +1016,8 @@
       "contact_details": "Pour votre sécurité, les coordonnées ne peuvent pas être partagées avant que la mission soit payée (détecté : {kinds}). Continuez à discuter et à payer sur Errand.markets. Après le paiement, le Runner voit l’adresse et les coordonnées."
     },
     "photo": "Photo",
+    "photoRemoved": "Photo supprimée",
+    "voiceNoteRemoved": "Message vocal supprimé",
     "emptyHint": "Quand un Runner pose une question sur votre mission, ou quand vous en prenez une, votre conversation apparaît ici.",
     "noMessages": "Pas encore de messages",
     "unreadSummary": "{count, plural, one {# conversation non lue} other {# conversations non lues}}",
@@ -1660,7 +1662,7 @@
       },
       "keep": {
         "title": "Combien de temps nous les conservons",
-        "body": "Nous conservons vos données tant que votre compte est ouvert.\n\nLorsque vous supprimez votre compte, nous effaçons immédiatement votre nom, votre numéro de mobile, votre adresse e-mail, votre connexion, les coordonnées et notes de vos lieux enregistrés, votre numéro de compte bancaire complet et vos notifications.\n\nCertains enregistrements restent, sans votre nom ni vos coordonnées : les paiements, remboursements, versements et nos écritures comptables ; les missions que vous avez publiées ou effectuées, avec leurs notes, litiges et signalements ; les messages que vous avez envoyés, que votre interlocuteur voit toujours ; et le résultat de toute vérification d’identité. Nous ne les conservons que le temps exigé par la loi, les règles fiscales ou le règlement des litiges. [Durées de conservation à confirmer avec un conseil juridique.]"
+        "body": "Nous conservons vos données tant que votre compte est ouvert.\n\nLorsque vous supprimez votre compte, nous effaçons immédiatement votre nom, votre numéro de mobile, votre adresse e-mail, votre connexion, les coordonnées et notes de vos lieux enregistrés, votre numéro de compte bancaire complet et vos notifications. Votre photo de profil et les photos que vous avez envoyées sans jamais les utiliser sont aussi supprimées.\n\nLes autres photos et messages vocaux que vous avez ajoutés à des missions, des conversations ou au support (y compris les photos de preuve et les reçus) sont conservés 180 jours en cas de litige ou de contestation de paiement par carte, ou jusqu’au règlement d’un litige ou d’une contestation encore en cours, puis supprimés.\n\nCertains enregistrements restent, sans votre nom ni vos coordonnées : les paiements, remboursements, versements et nos écritures comptables ; les missions que vous avez publiées ou effectuées, avec leurs notes, litiges et signalements ; les messages que vous avez envoyés, que votre interlocuteur voit toujours ; et le résultat de toute vérification d’identité. Nous ne les conservons que le temps exigé par la loi, les règles fiscales ou le règlement des litiges. [Durées de conservation à confirmer avec un conseil juridique.]"
       },
       "rights": {
         "title": "Vos choix et vos droits",

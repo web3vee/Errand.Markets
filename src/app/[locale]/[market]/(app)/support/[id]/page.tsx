@@ -43,7 +43,7 @@ export default async function SupportThreadPage({ params }: { params: Promise<{ 
       {th.thread.status === 'resolved' ? <p className="mt-3 text-small text-ink-3">{t('support.resolvedHint')}</p> : null}
       <Thread
         pollUrl={`/api/support/${id}/messages`} me={account.id} perspective="user" otherName={t('support.team')}
-        initial={th.messages.map((m) => ({ id: m.id, senderId: m.senderId, body: m.body, mediaId: m.mediaId, mediaKind: m.mediaKind, durationMs: m.durationMs, fromStaff: m.fromStaff, createdAt: m.createdAt.toISOString() }))}
+        initial={th.messages.map((m) => ({ id: m.id, senderId: m.senderId, body: m.body, mediaId: m.mediaId, mediaKind: m.mediaKind, mediaRemoved: m.mediaRemoved, durationMs: m.durationMs, fromStaff: m.fromStaff, createdAt: m.createdAt.toISOString() }))}
         initialHasOlder={th.hasOlder} initialOtherReadAt={th.otherReadAt?.toISOString() ?? null} initialOtherTyping={th.otherTyping}
         readOnly={false} action={sendSupportAction.bind(null, locale, slug, id)} names={Object.fromEntries(names)} locale={locale} timeZone={market.timezone}
         emptyHint={t('support.waiting')}

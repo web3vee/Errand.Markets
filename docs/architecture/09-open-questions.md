@@ -42,6 +42,7 @@
 | Q43 | **Team limits for scheduled errands.** Check the budget when scheduling, or at each run? | At each run, as for any errand; a run over budget is skipped and the customer told. | Built with default |
 | Q44 | **A saved Runner offered first is no longer available** at run time. | Post to everyone instead of skipping the run. | Built with default |
 | Q45 | **Reminders** before a run: when and how? | One push an hour before, not for a run less than an hour after the schedule was made. | Built with default |
+| Q46 | **A deleted account's uploaded files** (14). How long are errand, proof, receipt and chat photos and voice notes kept as evidence? | 180 days after deletion, longer while a dispute or chargeback on the errand is open; the profile photo and unused uploads go at once. Confirm with counsel (08 BOTH-3). | Built with default |
 
 ## Blocking Stage 3 (auth)
 

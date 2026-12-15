@@ -184,9 +184,10 @@ export async function sweep(now = new Date()) {
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
   const recon = await reconcileSweep(now).catch((e) => { reportError('reconcile.failed', e); return { reconciliationFindings: -1 }; });
-  const { eraseDeletedIdentities } = await import('./account-deletion');
+  const { eraseDeletedIdentities, removeDueMedia } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+  const mediaRemoved = await removeDueMedia(now);
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));

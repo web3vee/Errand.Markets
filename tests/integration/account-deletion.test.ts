@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, describe, expect, it } from 'vitest';
 import { asUser } from '../../db/client';
 import {
-  conversations, errandStops, errands, messages, notifications, payoutAccounts, places, pushSubscriptions, runnerProfiles, runnerServiceAreas,
+  conversations, disputes, errandStops, errands, media, messages, notifications, payoutAccounts, places, pushSubscriptions, runnerProfiles, runnerServiceAreas,
   serviceAreas, userRoles, users,
 } from '../../db/schema';
 import { becomeRunner, ensureUser, updateRunnerProfile } from '@/modules/identity/service';
@@ -13,8 +13,9 @@ import { exportAccountData } from '@/modules/identity/export';
 import { AppAuth } from '@/server/auth/app';
 import { acceptErrand, createErrand } from '@/modules/errands/service';
 import { cancelByCustomer, completeErrand, confirmErrand, rateErrand, startErrand } from '@/modules/errands/fulfilment';
-import { sendMessage, startQuestionThread } from '@/modules/messaging/service';
-import { storeImage } from '@/modules/media/service';
+import { getThread, sendMessage, startQuestionThread } from '@/modules/messaging/service';
+import { resolveMediaForViewer, storeImage, type MediaKind } from '@/modules/media/service';
+import { DELETED_ACCOUNT_MEDIA_RETENTION_DAYS, markMediaRemoved, mediaDueForRemoval } from '@/modules/media/removal';
 import { trialBalance } from '@/modules/payments/ledger';
 import { payRunnerNow, saveBankAccount } from '@/modules/payments/payouts';
 import { SandboxTransfers } from '@/providers/payouts/sandbox';
@@ -39,21 +40,22 @@ async function runner(code: string, name = 'Rita') {
   await db().update(runnerProfiles).set({ kycStatus: 'approved', kycApprovedAt: new Date() }).where(eq(runnerProfiles.userId, u.id));
   return u;
 }
-async function post(code: string, customerId: string, priceMinor = 10000n) {
+async function post(code: string, customerId: string, priceMinor = 10000n, mediaIds: string[] = []) {
   const m = await market(code);
   const { errandId } = await createErrand(db(), {
     customerId, marketId: m.id, categoryKey: 'delivery', title: 'Parcel', description: 'A small box', priceMinor, requiresPurchase: false, items: [],
-    windowKind: 'asap', windowEnd: null, mediaIds: [], publish: true,
+    windowKind: 'asap', windowEnd: null, mediaIds, publish: true,
     stops: [{ kind: 'dropoff', serviceAreaId: (await area(code)).id, lat: null, lng: null, pinSource: 'area_center', landmark: 'Blue gate by the pharmacy',
       contactName: 'Auntie Ngozi', contactPhoneE164: null, instructions: 'Call on arrival' }],
   });
   return errandId;
 }
-async function proof(code: string, ownerId: string) {
+async function upload(code: string, ownerId: string, kind: MediaKind) {
   const m = await market(code);
   const png = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#000' } }).png().toBuffer();
-  return (await storeImage(db(), store, { ownerId, marketId: m.id, marketCode: code, kind: 'proof', bytes: new Uint8Array(png) })).id;
+  return (await storeImage(db(), store, { ownerId, marketId: m.id, marketCode: code, kind, bytes: new Uint8Array(png) })).id;
 }
+const proof = (code: string, ownerId: string) => upload(code, ownerId, 'proof');
 /** Accepted → paid → started → completed → confirmed. */
 async function runToConfirmed(code: string, customerId: string, runnerId: string, errandId: string) {
   await acceptErrand(db(), runnerId, errandId, 10000n);
@@ -187,6 +189,56 @@ describe.each(['NG', 'VC'] as const)('account deletion with money — %s', (code
     expect((await db().select({ s: errands.status }).from(errands).where(eq(errands.id, errandId)))[0]!.s).toBe('paid_out');
     if (conv) expect((await db().select().from(messages).where(eq(messages.conversationId, conv.id))).length).toBeGreaterThan(0);
     expect(await trialBalance(db(), m.id, m.currencyCode)).toBe(0n);
+  });
+});
+
+describe('uploaded files of a deleted account', () => {
+  it('the profile photo and unused uploads go at once; evidence is kept for the retention period, and longer while disputed', async () => {
+    const code = 'NG';
+    const c = await makeUser(code, 'Pia');
+    const r = await runner(code, 'Rob');
+    const ref = await upload(code, c.id, 'errand_reference');
+    const errandId = await post(code, c.id, 10000n, [ref]);
+    const thread = await startQuestionThread(db(), r.id, errandId);
+    const chatPhoto = await upload(code, c.id, 'message_photo');
+    await sendMessage(db(), c.id, thread, 'This one', chatPhoto);
+    const avatar = await upload(code, c.id, 'avatar');
+    const unused = await upload(code, c.id, 'message_photo'); // uploaded, never sent
+    await runToConfirmed(code, c.id, r.id, errandId);
+    const [runnerProof] = await db().select({ id: media.id }).from(media).where(and(eq(media.errandId, errandId), eq(media.kind, 'proof')));
+    const ours = [ref, chatPhoto, avatar, unused, runnerProof!.id];
+    const due = async (at: Date) => (await mediaDueForRemoval(db(), at, 10_000)).filter((m) => ours.includes(m.id));
+    const keyOf = async (id: string) => (await db().select({ k: media.storageKey }).from(media).where(eq(media.id, id)))[0]!.k;
+
+    const now = new Date();
+    expect(await deleteAccount(db(), c.id, now)).toEqual({ ok: true });
+    expect((await due(now)).map((m) => m.id).sort()).toEqual([avatar, unused].sort());
+
+    // What the sweep does: delete the files, then mark them removed.
+    for (const m of await due(now)) await store.delete(m.storageKey);
+    await markMediaRemoved(db(), [avatar, unused], now);
+    expect(await store.get(await keyOf(avatar))).toBeNull();
+    expect(await store.get(await keyOf(ref))).not.toBeNull();
+    expect(await due(now)).toEqual([]);
+
+    // After the retention period the rest of the person's files are due; the Runner's own proof photo is not theirs, so stays.
+    const later = new Date(now.getTime() + (DELETED_ACCOUNT_MEDIA_RETENTION_DAYS + 1) * 86_400_000);
+    expect((await due(later)).map((m) => m.id).sort()).toEqual([ref, chatPhoto].sort());
+    // An open dispute on the errand holds its files (the errand's own and its chat's).
+    await db().insert(disputes).values({ id: randomUUID(), marketId: c.marketId, errandId, raisedBy: r.id, raisedRole: 'runner', fromStatus: 'confirmed', reasonCode: 'other' });
+    expect(await due(later)).toEqual([]);
+    const staff = await makeAdmin(code, ['ops']);
+    await db().update(disputes).set({ status: 'resolved', outcome: 'release_runner', resolvedAt: later, resolvedBy: staff.id, resolutionNote: 'Checked' }).where(eq(disputes.errandId, errandId));
+    expect((await due(later)).map((m) => m.id).sort()).toEqual([ref, chatPhoto].sort());
+    await markMediaRemoved(db(), [ref, chatPhoto], later);
+
+    // Removed files aren't served; the chat says the photo was removed.
+    expect(await resolveMediaForViewer(db(), r.claims, chatPhoto)).toBeNull();
+    expect(await resolveMediaForViewer(db(), r.claims, ref)).toBeNull();
+    const t = (await getThread(db(), r.claims, thread))!;
+    expect(t.messages.find((m) => m.body === 'This one')).toMatchObject({ mediaId: null, mediaRemoved: true, mediaKind: 'photo' });
+    // The rows stay, as a record that the files existed.
+    expect(await db().select({ id: media.id }).from(media).where(inArray(media.id, ours))).toHaveLength(5);
   });
 });
 
