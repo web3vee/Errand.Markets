@@ -31,7 +31,10 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
     <Container className="max-w-[44rem] py-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-h1">{t('notificationsPage.title')}</h1>
-        {rows.some((r) => !r.readAt) ? <form action={markAllAction}><Button type="submit" variant="ghost">{t('notificationsPage.markAll')}</Button></form> : null}
+        <div className="flex flex-wrap gap-2">
+          {rows.some((r) => !r.readAt) ? <form action={markAllAction}><Button type="submit" variant="ghost">{t('notificationsPage.markAll')}</Button></form> : null}
+          <Button asChild variant="secondary"><Link href={`/${locale}/${slug}/notifications/settings`}>{t('notifySettings.title')}</Link></Button>
+        </div>
       </div>
       <section className="mt-6 rounded-lg border border-line bg-surface p-4" aria-labelledby="push-h">
         <h2 id="push-h" className="text-small font-medium">{t('notificationsPage.pushTitle')}</h2>

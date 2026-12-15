@@ -1,4 +1,4 @@
-# 20 — Error monitoring and alerts
+# 23 — Error monitoring and alerts
 
 Approved 2026-12-08 ([09](./09-open-questions.md)). Errors and things a person must act on reach **Sentry** as well as the logs, so they get noticed without anyone reading logs. Without a DSN, nothing is sent: local and sandbox runs only log, as before.
 

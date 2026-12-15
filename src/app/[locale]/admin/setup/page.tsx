@@ -46,7 +46,7 @@ function Group({ t, title, results, testId }: { t: T; title: string; results: Ch
   );
 }
 
-/** Setup check (docs/architecture/21): runs only when asked (it calls each provider), for the markets the admin configures. */
+/** Setup check (docs/architecture/24): runs only when asked (it calls each provider), for the markets the admin configures. */
 export default async function Setup({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ run?: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);

@@ -123,6 +123,15 @@ export async function onTopup(step: 'requested' | 'declined' | 'paid', f: { erra
   if (step === 'paid' && f.runnerId) await send([f.runnerId], f.marketId, 'topup_paid', { title: f.title, errandId: f.errandId, amount, url });
 }
 
+/** A tip was paid (20): tell the Runner, and pay it out now where payouts are automated (NG). */
+export async function onTip(f: { errandId: string; marketId: string; runnerId: string; title: string; amountMinor: bigint }) {
+  const m = await getMarketById(f.marketId);
+  const amount = m ? (await import('@/lib/money')).formatMoney(f.amountMinor, m.currency, m.formatLocale) : '';
+  await send([f.runnerId], f.marketId, 'tip_received', { title: f.title, errandId: f.errandId, amount, url: path(m?.slug, `/runner/earnings`) });
+  const { payRunnerIfAutomated } = await import('./payouts');
+  await payRunnerIfAutomated(f.runnerId, f.marketId);
+}
+
 export async function onDispute(f: Fulfilment & { raisedRole: 'customer' | 'runner' }) {
   const other = f.raisedRole === 'customer' ? f.runnerId : f.customerId;
   if (other) await send([other], f.marketId, 'errand_disputed', { title: f.title, errandId: f.errandId, url: await errandUrl(f) });
@@ -180,6 +189,9 @@ export async function sweep(now = new Date()) {
   for (const h of lapsed) await onOfferEnded(h, 'lapsed');
   // Scheduled errands (19): remind posters an hour ahead, then post (or skip) what's due.
   const scheduled = await runSchedules(now);
+  const held = await runNotificationHolds(now);
+  const invoicing = await runInvoicing(now);
+  const healthAlerts = await runHealthAlerts(now);
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
@@ -187,7 +199,61 @@ export async function sweep(now = new Date()) {
   const { eraseDeletedIdentities, removeDueMedia } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
   const mediaRemoved = await removeDueMedia(now);
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
+}
+
+/**
+ * Notification settings (21): send what quiet hours held back now that they're over, and the daily
+ * summary of new errands to Runners who chose it.
+ */
+async function runNotificationHolds(now: Date) {
+  const db = defaultDb();
+  const { digestsDue, releaseHeld } = await import('@/modules/notifications/service');
+  const released = await releaseHeld(db, now);
+  for (const id of released) await enqueue('notifications/deliver', { deliveryId: id });
+  const digests = await digestsDue(db, now);
+  for (const d of digests) {
+    const m = await getMarketById(d.marketId);
+    await send([d.userId], d.marketId, 'jobs_digest', { count: d.count, url: path(m?.slug, '/runner/errands') });
+  }
+  return { notificationsReleased: released.length, digestsSent: digests.length };
+}
+
+/**
+ * Marketplace health (16, Q33): once a day per market, tell its ops admins what the last 7 days show
+ * (one notification, the findings listed). The page has the detail.
+ */
+async function runHealthAlerts(now: Date) {
+  const { healthAlertsDue } = await import('@/modules/insights/alerts');
+  const due = await healthAlertsDue(defaultDb(), now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'health_alerts.failed', error: String(e) })); return []; });
+  for (const d of due) {
+    const m = await getMarketById(d.marketId);
+    const pct = (r: number) => Math.round(r * 100);
+    const findings = d.alerts.map((a) => a.kind === 'low_fill' ? { kind: a.kind, rate: pct(a.fillRate), posted: a.posted }
+      : a.kind === 'fill_drop' ? { kind: a.kind, rate: pct(a.fillRate), previous: pct(a.previousRate) }
+      : a.kind === 'areas' ? { kind: a.kind, areas: a.areaIds.map((id) => d.areaNames.get(id)?.en ?? '').filter(Boolean).join(', ') }
+      : { kind: a.kind, count: a.count });
+    await send(d.opsIds, d.marketId, 'health_alert', { market: m?.code ?? '', count: d.alerts.length, kinds: d.alerts.map((a) => a.kind).join(','), findings, url: `/en/admin/health?market=${m?.slug ?? ''}&days=7` });
+  }
+  return due.length;
+}
+
+/** Business invoicing (22): issue last month's invoices on the 1st, and tell admins when one is overdue. */
+async function runInvoicing(now: Date) {
+  const db = defaultDb();
+  const { businessAdmins, issueInvoices, newlyOverdue } = await import('@/modules/business/invoicing');
+  const { formatMoney } = await import('@/lib/money');
+  const tell = async (i: { invoiceId: string; businessId: string; marketId: string; number: string; amountMinor: bigint }, type: NotificationType, extra: Record<string, unknown> = {}) => {
+    const m = await getMarketById(i.marketId);
+    const admins = await businessAdmins(db, i.businessId);
+    await send(admins.ids, i.marketId, type, { business: admins.name, number: i.number, amount: m ? formatMoney(i.amountMinor, m.currency, m.formatLocale) : '', ...extra,
+      url: path(m?.slug, `/account/business/${i.businessId}/invoices/${i.invoiceId}`) });
+  };
+  const issued = await issueInvoices(db, now);
+  for (const i of issued) await tell(i, 'business_invoice_issued', { due: i.dueAt.toISOString().slice(0, 10) });
+  const overdue = await newlyOverdue(db, now);
+  for (const i of overdue) await tell(i, 'business_invoice_overdue');
+  return { invoicesIssued: issued.length, invoicesOverdue: overdue.length };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));

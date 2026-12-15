@@ -189,7 +189,7 @@ export function pushProvider(writeOutbox: (m: { to: string; body: string; market
   return new SandboxPush((m) => writeOutbox({ ...m, marketCode: 'push' }));
 }
 
-// ── Provider checks (docs/architecture/21) ───────────────────────────────────
+// ── Provider checks (docs/architecture/24) ───────────────────────────────────
 export type CheckGroup = { key: 'mode' | 'sms' | 'kyc' | 'payment' | 'payout'; provider: string; results: CheckResult[] };
 
 /** Run one provider's check, turning missing settings into a result that names them. */

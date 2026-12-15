@@ -3,7 +3,7 @@ import { sumsubSignature } from './kyc/sumsub';
 import type { ObjectStore } from './types';
 
 /**
- * Provider checks (docs/architecture/21): one quick, read-only call per provider, to find out before
+ * Provider checks (docs/architecture/24): one quick, read-only call per provider, to find out before
  * launch whether its credentials and settings work. Nothing here moves money, sends a message or starts
  * an identity check. The one write is a tiny test file in storage, which is deleted again.
  *

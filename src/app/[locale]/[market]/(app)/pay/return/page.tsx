@@ -18,6 +18,6 @@ export default async function PaymentReturn({ params, searchParams }: { params: 
   if (!/^[0-9a-f-]{36}$/.test(i)) notFound();
   const intent = await recheckOnReturn(i);
   if (!intent || intent.customerId !== account.id) notFound();
-  const q = intent.status === 'succeeded' ? 'f=paid' : intent.status === 'failed' || intent.status === 'expired' ? 'ferr=payment_failed' : 'ferr=payment_pending';
+  const q = intent.status === 'succeeded' ? (intent.purpose === 'tip' ? 'f=tipped' : 'f=paid') : intent.status === 'failed' || intent.status === 'expired' ? 'ferr=payment_failed' : 'ferr=payment_pending';
   redirect(`/${locale}/${slug}/errands/${intent.errandId}?${q}`);
 }

@@ -1,5 +1,5 @@
 /**
- * Setup check from the command line (docs/architecture/21): the same checks as /admin/setup.
+ * Setup check from the command line (docs/architecture/24): the same checks as /admin/setup.
  *
  *   pnpm providers:check            # reads .env.local if present, else the environment
  *   pnpm providers:check NG         # one market only

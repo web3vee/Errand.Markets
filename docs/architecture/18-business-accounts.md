@@ -2,7 +2,7 @@
 
 The homepage used to say "Business accounts with team access and monthly invoicing are coming soon".
 This is the team part of that, plus spending limits and a monthly statement. Invoice billing (paying
-monthly instead of per errand) is still to come (Q38).
+monthly instead of per errand) is in 22.
 
 A **business account** is a team in one market that posts errands together. Every member sees the
 team's errands; admins set a monthly budget and a per-errand cap; anyone on the team can read the
@@ -89,7 +89,6 @@ invitations to their number end. The data export lists their memberships (`busin
 
 ## Not built yet
 
-- Invoice billing: one monthly bill for the team instead of each poster paying (Q38).
 - Team members acting on each other's errands (confirming, chatting, cancelling).
-- Admin (staff) tooling for business accounts beyond what RLS already shows ops and finance.
+- Admin (staff) tooling for business accounts beyond billing (22) and what RLS already shows ops and finance.
 - Notifications to admins when the budget is nearly used up.

@@ -1,4 +1,4 @@
-# 21 · Setup check
+# 24 · Setup check
 
 Before a market goes live, each outside service must accept our keys and settings. The setup check makes **one read-only call per provider** and says, in plain words, what works and what to fix. It moves no money, sends no text message and starts no identity check. The one write is a tiny test file in storage, which it deletes again.
 

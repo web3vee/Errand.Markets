@@ -17,7 +17,8 @@ import {
 export class BusinessError extends Error {
   constructor(public readonly code:
     | 'not_found' | 'not_allowed' | 'name_invalid' | 'too_many' | 'team_full' | 'already_member' | 'phone_invalid'
-    | 'invite_invalid' | 'last_admin' | 'closed' | 'amount_invalid' | 'role_invalid') { super(code); }
+    | 'invite_invalid' | 'last_admin' | 'closed' | 'amount_invalid' | 'role_invalid'
+    | 'invalid_billing' | 'invalid_credit_limit' | 'invalid_terms' | 'reference_required' | 'already_paid') { super(code); }
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -402,7 +403,7 @@ export async function statement(db: Db, claims: JwtClaims, businessId: string, m
 export async function errandBusiness(db: Db, claims: JwtClaims, businessId: string | null) {
   if (!businessId) return null;
   return asUser(db, claims, async (tx) => {
-    const [b] = await tx.select({ id: businessAccounts.id, name: businessAccounts.name }).from(businessAccounts).where(eq(businessAccounts.id, businessId));
+    const [b] = await tx.select({ id: businessAccounts.id, name: businessAccounts.name, billing: businessAccounts.billing, status: businessAccounts.status }).from(businessAccounts).where(eq(businessAccounts.id, businessId));
     if (!b) return null;
     const [m] = await tx.select({ role: businessMembers.role }).from(businessMembers).where(and(eq(businessMembers.businessId, businessId), eq(businessMembers.userId, claims.sub)));
     return { ...b, role: m?.role ?? null };

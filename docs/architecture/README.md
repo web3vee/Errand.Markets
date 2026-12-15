@@ -19,12 +19,15 @@
 | 13 | [Payments](./13-payments.md) | As built in Stage 6: checkout, ledger, escrow, refunds, cancellations, Runner payouts (NG transfers, VC four-eyes bank batches), funding timeout, paid back-outs, item top-ups, chargebacks, reconciliation |
 | 14 | [Privacy & account data](./14-privacy-and-account-data.md) | Terms and Privacy pages (draft for legal review), "Download my data", self-service account deletion: blockers, what's cleared vs kept, identity erasure |
 | 15 | [Safety](./15-safety.md) | Live location while in progress, "Get help" alerts to staff (and the Runner's emergency contact), Runner check-ins, handover codes, the `/admin/safety` queue |
-| 16 | [Marketplace health](./16-marketplace-health.md) | The `/admin/health` dashboard: fill rate, time to first accept, expiries with no Runner, outcomes after payment, Runners per area, money in and out per market |
+| 16 | [Marketplace health](./16-marketplace-health.md) | The `/admin/health` dashboard: fill rate, time to first accept, expiries with no Runner, outcomes after payment, Runners per area, money in and out per market, and a daily alert to ops when the last 7 days look wrong |
 | 17 | [Rehire this Runner](./17-rehire.md) | "Your Runners": save a Runner after a finished errand, and offer them your next errand first for 10 minutes before it opens to everyone |
 | 18 | [Business accounts](./18-business-accounts.md) | Teams that post errands together: invitations by phone, admin/poster/viewer roles, monthly budget and per-errand cap enforced in the DB, monthly statement and CSV |
-| 19 | [Scheduled errands](./19-scheduled-errands.md) | Post an errand later or every week: a saved template posted by the sweep with a reminder an hour before, pause, skip and stop, exactly-once runs |
-| 20 | [Error monitoring](./20-error-monitoring.md) | Sentry: what's reported, alerts, the sweeper monitor, personal-data scrubbing, setup |
-| 21 | [Setup check](./21-setup-check.md) | One read-only call per provider to prove keys and settings work before going live: `/admin/setup` and `pnpm providers:check` |
+| 19 | [Scheduled errands](./19-scheduled-errands.md) | Post an errand later or every week: a saved template posted by the sweep with a reminder an hour before, pause, skip, edit and stop, exactly-once runs; "Post this again" or "Repeat every week" from a finished errand |
+| 20 | [Tips](./20-tips.md) | Tip the Runner after a finished errand: suggested amounts, paid through checkout, released whole to the Runner's earnings with no commission, paid out with their next payout |
+| 21 | [Notification settings](./21-notification-settings.md) | Switch push and SMS off by category (payments, disputes, safety and account stay on), quiet hours that hold what can wait, and a daily summary of new errands for Runners |
+| 22 | [Monthly invoicing](./22-business-invoicing.md) | Finance turns invoice billing on for a business with a credit limit and terms; the team charges errands to its account, gets one invoice a month and pays by bank transfer; overdue invoices stop new charges |
+| 23 | [Error monitoring](./23-error-monitoring.md) | Sentry: what's reported, alerts, the sweeper monitor, personal-data scrubbing, setup |
+| 24 | [Setup check](./24-setup-check.md) | One read-only call per provider to prove keys and settings work before going live: `/admin/setup` and `pnpm providers:check` |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

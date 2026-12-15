@@ -157,7 +157,7 @@ This added three state transitions (`funded → open`, `in_progress → open`, `
 
 ## Before real money (go-live checklist)
 
-Run the setup check first ([21](./21-setup-check.md)): `/admin/setup` or `pnpm providers:check` on the staging deploy, with `PROVIDER_MODE_NG=live` and test keys. It confirms the keys, the account currency, the banks list and the webhook addresses to enter, without moving money.
+Run the setup check first ([24](./24-setup-check.md)): `/admin/setup` or `pnpm providers:check` on the staging deploy, with `PROVIDER_MODE_NG=live` and test keys. It confirms the keys, the account currency, the banks list and the webhook addresses to enter, without moving money.
 
 
 1. Paystack: test-mode keys in a staging environment. Run a real checkout, webhook, refund and transfer, and confirm the refund webhook fields. Transfers need OTP disabled on the Paystack account.

@@ -78,12 +78,12 @@ Then:
 
 ### Uploaded files
 
-`media.remove_after` says when a file is due to go; `media.removed_at` when it went (migration 0034). Deletion sets `remove_after` for every file the person uploaded (`modules/media/removal.ts`):
+`media.remove_after` says when a file is due to go; `media.removed_at` when it went (migration 0042). Deletion sets `remove_after` for every file the person uploaded (`modules/media/removal.ts`):
 
 | File | Deleted from storage |
 |---|---|
 | Profile photo; uploads never attached to an errand, chat or support thread | At once |
-| Errand photos, proof and receipt photos, chat photos and voice notes, support attachments | `DELETED_ACCOUNT_MEDIA_RETENTION_DAYS` (180) after the account is deleted (Q46) |
+| Errand photos, proof and receipt photos, chat photos and voice notes, support attachments | `DELETED_ACCOUNT_MEDIA_RETENTION_DAYS` (180) after the account is deleted (Q49) |
 
 - They are evidence in disputes and card chargebacks, which can come months after an errand (card networks allow about 120 days, sometimes more). A file whose errand (directly, or through its chat or support thread) has an **open dispute or chargeback** waits until it closes.
 - The 5-minute sweep deletes due files (`removeDueMedia`, `ObjectStore.delete`) and then sets `removed_at`. A storage failure is reported (`account.media_remove_failed`) and retried on the next sweep.
@@ -98,7 +98,7 @@ Then:
 
 ## Not done (follow-ups)
 
-- **Retention schedule.** Kept records are kept indefinitely until counsel sets periods (08 BOTH-3); the 180 days for a deleted account's files is a default (Q46). Then add a job that purges or further anonymises old messages, media and KYC rows, for open accounts too.
+- **Retention schedule.** Kept records are kept indefinitely until counsel sets periods (08 BOTH-3); the 180 days for a deleted account's files is a default (Q49). Then add a job that purges or further anonymises old messages, media and KYC rows, for open accounts too.
 - **Third parties.** The person isn't deleted at the KYC provider (Dojah/Sumsub applicant data) or the payment provider (Paystack customer record). Their APIs and our retention obligations decide this (08 BOTH-8).
 - **Uploaded files of open accounts** are kept while the account is open, however old. A voice note is arguably biometric data (08 BOTH-3).
 - **Storage backups.** If the bucket gets object versioning or backups, deleted files must expire there too.

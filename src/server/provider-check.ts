@@ -8,7 +8,7 @@ import { marketProviderChecks, objectStore, paymentWebhookKey, kycWebhookKey, ty
 import { marketSource } from '@/modules/markets/source';
 
 /**
- * Provider check (docs/architecture/21): everything the app needs from outside, checked in one go.
+ * Provider check (docs/architecture/24): everything the app needs from outside, checked in one go.
  * Platform-wide settings first, then each market's providers. Run from /admin/setup or
  * `pnpm providers:check`. Read-only apart from a storage test file that is deleted again.
  */
