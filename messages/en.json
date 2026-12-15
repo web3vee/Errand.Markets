@@ -731,7 +731,7 @@
     },
     "schedule_skipped": {
       "title": "“{title}” wasn't posted",
-      "body": "We skipped it this time: {reason, select, missed {we couldn't post it on time} business_over_budget {it would have gone over the team's monthly budget} business_over_cap {it's worth more than the team allows per errand} business_not_allowed {you can no longer post for that team} account_not_allowed {your account can't post errands right now} prohibited {it mentions something we can't carry} price_below_minimum {the price is now below the market's minimum} invalid_category {that kind of errand isn't offered any more} invalid_area {one of its areas isn't served any more} other {something went wrong}}."
+      "body": "We skipped it this time: {reason, select, missed {we couldn't post it on time} business_over_budget {it would have gone over the team's monthly budget} business_over_cap {it's worth more than the team allows per errand} business_not_allowed {you can no longer post for that team} account_not_allowed {your account can't post errands right now} prohibited {it mentions something we can't carry} price_below_minimum {the price is now below the market's minimum} invalid_category {that kind of errand isn't offered any more} invalid_area {one of its areas isn't served any more} priority_unavailable {urgent errands aren’t offered any more} other {something went wrong}}."
     },
     "tip_received": {
       "title": "You got a tip",
@@ -874,7 +874,8 @@
       "schedule_too_many": "You have the most scheduled errands allowed (20). Stop one first.",
       "schedule_ended": "This schedule has ended.",
       "schedule_not_paused": "This schedule isn't paused.",
-      "schedule_not_active": "This schedule isn't running."
+      "schedule_not_active": "This schedule isn't running.",
+      "priority_unavailable": "Urgent errands aren’t offered here right now. Untick Urgent and try again."
     },
     "heldForReview": "Thanks — your errand is being reviewed before it goes live. We'll notify you.",
     "posted": "Your errand is live. We'll tell you when a Runner accepts.",
@@ -906,7 +907,9 @@
     "scheduleNoPhotos": "Photos can't be added to scheduled errands.",
     "scheduleSubmit": "Schedule errand",
     "copied": "Filled in from “{title}”. Check the details, then post it.",
-    "copiedWeekly": "Filled in from “{title}”, to post every week. Pick the days and time, then schedule it."
+    "copiedWeekly": "Filled in from “{title}”, to post every week. Pick the days and time, then schedule it.",
+    "priority": "Urgent: show it to Runners first (+{rate})",
+    "priorityHint": "Urgent errands go to the top of Runners’ lists. The extra fee goes to your Runner in full."
   },
   "errands": {
     "title": "My errands",
@@ -1146,7 +1149,8 @@
     "total": "Total",
     "whenPaid": "You pay this after a Runner accepts. Item money is held and settled against the receipt — any difference is refunded or topped up.",
     "youEarn": "You earn",
-    "itemsReimbursed": "+ items reimbursed against the receipt ({amount})"
+    "itemsReimbursed": "+ items reimbursed against the receipt ({amount})",
+    "priorityFee": "Urgent fee ({rate})"
   },
   "fulfil": {
     "cancel": "Cancel errand",
@@ -2053,7 +2057,8 @@
       "price_below_minimum": "the price is now below the market's minimum",
       "invalid_category": "that kind of errand isn't offered any more",
       "invalid_area": "one of its areas isn't served any more",
-      "other": "something went wrong"
+      "other": "something went wrong",
+      "priority_unavailable": "urgent errands aren’t offered any more"
     },
     "pause": "Pause",
     "resume": "Resume",
@@ -2389,12 +2394,19 @@
       "promo": "Promo code",
       "credit": "Credit used",
       "topup": "Top-up",
-      "tip": "Tip"
+      "tip": "Tip",
+      "priority": "Urgent fee"
     },
     "paid": "Paid",
     "charged": "Charged to the team’s account",
     "refunds": "Refunds",
     "net": "Total paid after refunds",
     "note": "Item money the Runner didn’t spend is refunded once the errand is confirmed. Promo codes and credit are paid by Errand.markets."
+  },
+  "priority": {
+    "badge": "Urgent",
+    "urgentTitle": "Urgent errands",
+    "urgentLead": "Customers pay extra to have these done first. The extra is included in the pay shown.",
+    "includes": "includes {amount} urgent fee"
   }
 }

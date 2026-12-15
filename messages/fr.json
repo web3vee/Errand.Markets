@@ -731,7 +731,7 @@
     },
     "schedule_skipped": {
       "title": "« {title} » n’a pas été publiée",
-      "body": "Nous l’avons sautée cette fois-ci : {reason, select, missed {nous n’avons pas pu la publier à l’heure} business_over_budget {elle aurait dépassé le budget mensuel de l’équipe} business_over_cap {elle dépasse le montant autorisé par course pour l’équipe} business_not_allowed {vous ne pouvez plus publier pour cette équipe} account_not_allowed {votre compte ne peut pas publier de courses pour le moment} prohibited {elle mentionne quelque chose que nous ne pouvons pas transporter} price_below_minimum {le prix est désormais inférieur au minimum du marché} invalid_category {ce type de course n’est plus proposé} invalid_area {l’une de ses zones n’est plus desservie} other {un problème est survenu}}."
+      "body": "Nous l’avons sautée cette fois-ci : {reason, select, missed {nous n’avons pas pu la publier à l’heure} business_over_budget {elle aurait dépassé le budget mensuel de l’équipe} business_over_cap {elle dépasse le montant autorisé par course pour l’équipe} business_not_allowed {vous ne pouvez plus publier pour cette équipe} account_not_allowed {votre compte ne peut pas publier de courses pour le moment} prohibited {elle mentionne quelque chose que nous ne pouvons pas transporter} price_below_minimum {le prix est désormais inférieur au minimum du marché} invalid_category {ce type de course n’est plus proposé} invalid_area {l’une de ses zones n’est plus desservie} priority_unavailable {les missions urgentes ne sont plus proposées} other {un problème est survenu}}."
     },
     "tip_received": {
       "title": "Vous avez reçu un pourboire",
@@ -874,7 +874,8 @@
       "schedule_too_many": "Vous avez atteint le nombre maximal de courses programmées (20). Arrêtez-en une d’abord.",
       "schedule_ended": "Cette programmation est terminée.",
       "schedule_not_paused": "Cette programmation n’est pas en pause.",
-      "schedule_not_active": "Cette programmation n’est pas active."
+      "schedule_not_active": "Cette programmation n’est pas active.",
+      "priority_unavailable": "Les missions urgentes ne sont pas proposées ici pour le moment. Décochez « Urgente » et réessayez."
     },
     "heldForReview": "Merci — votre mission est en cours d’examen avant sa mise en ligne. Nous vous préviendrons.",
     "posted": "Votre mission est en ligne. Nous vous préviendrons quand un Runner l’acceptera.",
@@ -906,7 +907,9 @@
     "scheduleNoPhotos": "Impossible d’ajouter des photos aux courses programmées.",
     "scheduleSubmit": "Programmer la course",
     "copied": "Rempli à partir de « {title} ». Vérifiez les détails, puis publiez.",
-    "copiedWeekly": "Rempli à partir de « {title} », pour une publication chaque semaine. Choisissez les jours et l’heure, puis programmez."
+    "copiedWeekly": "Rempli à partir de « {title} », pour une publication chaque semaine. Choisissez les jours et l’heure, puis programmez.",
+    "priority": "Urgente : montrez-la d’abord aux Runners (+{rate})",
+    "priorityHint": "Les missions urgentes passent en tête de liste des Runners. Le supplément revient entièrement à votre Runner."
   },
   "errands": {
     "title": "Mes missions",
@@ -1146,7 +1149,8 @@
     "total": "Total",
     "whenPaid": "Vous payez après qu’un Runner a accepté. L’argent des articles est réservé puis ajusté selon le reçu — toute différence est remboursée ou complétée.",
     "youEarn": "Vous gagnez",
-    "itemsReimbursed": "+ articles remboursés sur présentation du reçu ({amount})"
+    "itemsReimbursed": "+ articles remboursés sur présentation du reçu ({amount})",
+    "priorityFee": "Supplément urgence ({rate})"
   },
   "fulfil": {
     "cancel": "Annuler la mission",
@@ -2053,7 +2057,8 @@
       "price_below_minimum": "le prix est désormais inférieur au minimum du marché",
       "invalid_category": "ce type de course n’est plus proposé",
       "invalid_area": "l’une de ses zones n’est plus desservie",
-      "other": "un problème est survenu"
+      "other": "un problème est survenu",
+      "priority_unavailable": "les missions urgentes ne sont plus proposées"
     },
     "pause": "Mettre en pause",
     "resume": "Reprendre",
@@ -2389,12 +2394,19 @@
       "promo": "Code promo",
       "credit": "Crédit utilisé",
       "topup": "Complément",
-      "tip": "Pourboire"
+      "tip": "Pourboire",
+      "priority": "Supplément urgence"
     },
     "paid": "Payé",
     "charged": "Facturé au compte de l’équipe",
     "refunds": "Remboursements",
     "net": "Total payé après remboursements",
     "note": "L’argent des articles non dépensé par le Runner est remboursé une fois la mission confirmée. Les codes promo et le crédit sont payés par Errand.markets."
+  },
+  "priority": {
+    "badge": "Urgente",
+    "urgentTitle": "Missions urgentes",
+    "urgentLead": "Les clients paient un supplément pour qu’elles soient faites en priorité. Il est compris dans la rémunération affichée.",
+    "includes": "dont {amount} de supplément urgence"
   }
 }

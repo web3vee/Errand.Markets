@@ -51,6 +51,7 @@
 | Q53 | **Act on low ratings automatically?** | No. A watchlist for ops (recent average under 3.5, repeated one-stars, 3+ back-outs in 30 days); people decide. | Built with default |
 | Q54 | **Email provider** (25). | Resend, one sender for every market, configured by environment. Needs a verified sending domain before going live. | Built with default |
 | Q55 | **Are receipts tax invoices?** | No: they list what was paid. VAT invoices (Nigeria) and any EC requirements need finance and legal input before tax is charged. | Open |
+| Q56 | **How much is the priority fee, and who gets it?** | 20% of the errand price in every market, all of it to the Runner; the platform keeps only its usual service fee. Set per market in the fee schedule. | Open |
 
 ## Blocking Stage 3 (auth)
 

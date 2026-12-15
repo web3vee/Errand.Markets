@@ -25,6 +25,8 @@ export type ScheduleTemplate = {
   windowMinutes: number | null;
   /** Rehire (17): offered first to this saved Runner each time (to everyone if they can't be). */
   offerFirstTo: string | null;
+  /** Priority errands (26). Absent in templates saved before priority existed. */
+  priority?: boolean;
 };
 export type TemplateInput = Omit<CreateErrandInput, 'customerId' | 'marketId' | 'windowKind' | 'windowEnd' | 'mediaIds' | 'publish' | 'businessAccountId' | 'scheduleId'> & { windowMinutes: number | null };
 export type RuleInput = { kind: 'once'; at: Date } | { kind: 'weekly'; weekdays: unknown; localTime: unknown; untilDate: unknown };
@@ -44,7 +46,7 @@ export function errandInputFor(s: Pick<Row, 'id' | 'customerId' | 'marketId' | '
     customerId: s.customerId, marketId: s.marketId, categoryKey: t.categoryKey, title: t.title, description: t.description, priceMinor: BigInt(t.priceMinor),
     requiresPurchase: t.requiresPurchase, items: t.items.map((i) => ({ name: i.name, qty: i.qty, estUnitPriceMinor: BigInt(i.estUnitPriceMinor) })),
     stops: t.stops, windowKind: t.windowMinutes ? 'by_time' : 'asap', windowEnd: t.windowMinutes ? new Date(at.getTime() + t.windowMinutes * 60_000) : null,
-    mediaIds: [], publish, offerFirstTo: t.offerFirstTo, businessAccountId: s.businessAccountId, scheduleId: s.id,
+    mediaIds: [], publish, offerFirstTo: t.offerFirstTo, businessAccountId: s.businessAccountId, scheduleId: s.id, priority: t.priority === true,
   };
 }
 
@@ -86,7 +88,7 @@ export async function createSchedule(db: Db, input: { customerId: string; market
   const template: ScheduleTemplate = {
     categoryKey: t.categoryKey, title: t.title, description: t.description, priceMinor: t.priceMinor.toString(), requiresPurchase: t.requiresPurchase,
     items: t.requiresPurchase ? t.items.map((i) => ({ name: i.name, qty: i.qty, estUnitPriceMinor: i.estUnitPriceMinor.toString() })) : [],
-    stops: t.stops, windowMinutes: t.windowMinutes, offerFirstTo: t.offerFirstTo ?? null,
+    stops: t.stops, windowMinutes: t.windowMinutes, offerFirstTo: t.offerFirstTo ?? null, ...(t.priority ? { priority: true } : {}),
   };
   const id = uuidv7();
   // Checked as the first run would be posted (ErrandError on failure). No schedule id yet: nothing is written.

@@ -85,7 +85,7 @@ export default async function ErrandDetail({ params, searchParams }: {
   const runnerRep = e.runnerId ? reputation.get(e.runnerId) : undefined;
   // Stage 6: what the customer pays, the cancellation fee (if set), and refunds.
   const totalMinor = quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode,
-    errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor, fees, taxRules: [] }).customerTotalMinor;
+    errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor, fees, taxRules: [], priority: e.priority === 'priority' }).customerTotalMinor;
   // Promo code and credit (23): what the card would pay now. Nothing is reserved until checkout.
   const promoInput = (sp.promo ?? '').slice(0, 30);
   const preview = isCustomer && e.status === 'offer_accepted' ? await checkoutPreview(db, { customerId: account.id, errandId: e.id, totalMinor, code: promoInput || null }) : null;
@@ -116,7 +116,10 @@ export default async function ErrandDetail({ params, searchParams }: {
           <p className="text-small text-ink-3">{t(category.nameKey)}</p>
           <h1 className="text-h1 text-balance">{e.title}</h1>
         </div>
-        <Badge tone={e.status === 'open' ? 'accent' : 'neutral'} data-testid="errand-status" data-status={e.status}>{statusLabel}</Badge>
+        <span className="flex flex-wrap gap-1.5">
+          {e.priority === 'priority' ? <Badge tone="outline" data-testid="urgent-badge">{t('priority.badge')}</Badge> : null}
+          <Badge tone={e.status === 'open' ? 'accent' : 'neutral'} data-testid="errand-status" data-status={e.status}>{statusLabel}</Badge>
+        </span>
       </div>
 
       {team?.role ? (
@@ -236,8 +239,8 @@ export default async function ErrandDetail({ params, searchParams }: {
       {isCustomer ? (
         <div className="mt-6">
           <PriceSummary testId="errand-summary" errandFeeMinor={e.priceMinor} itemEstimateMinor={e.itemEstimateMinor} fees={fees} rounding={market.roundingMode}
-            currency={market.currency} formatLocale={market.formatLocale}
-            labels={{ title: t('pricing.title'), errandFee: t('pricing.errandFee'), serviceFee: t('pricing.serviceFee', { rate: rateLabel(fees.serviceFeeBps, market.formatLocale) }), items: t('pricing.items'), total: t('pricing.total'), note: t('pricing.whenPaid') }} />
+            currency={market.currency} formatLocale={market.formatLocale} priority={e.priority === 'priority'}
+            labels={{ title: t('pricing.title'), errandFee: t('pricing.errandFee'), serviceFee: t('pricing.serviceFee', { rate: rateLabel(fees.serviceFeeBps, market.formatLocale) }), items: t('pricing.items'), total: t('pricing.total'), note: t('pricing.whenPaid'), priorityFee: t('pricing.priorityFee', { rate: rateLabel(fees.priorityFeeBps, market.formatLocale) }) }} />
         </div>
       ) : null}
 

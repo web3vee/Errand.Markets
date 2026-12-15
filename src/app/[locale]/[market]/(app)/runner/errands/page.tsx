@@ -35,7 +35,11 @@ export default async function FindErrands({ params, searchParams }: { params: Pr
   const allAreas = sp.areas === 'all';
   const category = market.categories.find((c) => c.key === sp.category)?.key ?? null;
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? new Date(sp.before) : null;
-  const rows = await browseOpenErrands(defaultDb(), account.id, { marketId: market.id, allAreas, categoryKey: category, before });
+  // Priority errands (26): urgent ones in their own list on the first page; the main list pages through the rest.
+  const [urgent, rows] = await Promise.all([
+    before ? Promise.resolve([]) : browseOpenErrands(defaultDb(), account.id, { marketId: market.id, allAreas, categoryKey: category, priority: 'only' }),
+    browseOpenErrands(defaultDb(), account.id, { marketId: market.id, allAreas, categoryKey: category, before, priority: 'exclude' }),
+  ]);
   const noAreas = !allAreas && account.runner!.serviceAreaIds.length === 0;
   const qs = (extra: Record<string, string>) => new URLSearchParams({ ...(allAreas ? { areas: 'all' } : {}), ...(category ? { category } : {}), ...extra }).toString();
   return (
@@ -57,29 +61,50 @@ export default async function FindErrands({ params, searchParams }: { params: Pr
         </label>
         <Button type="submit" variant="secondary">{t('runnerMarket.filters.apply')}</Button>
       </form>
-      {noAreas ? <p className="mt-10 text-body text-ink-2">{t('runnerMarket.noAreas')}</p> : rows.length === 0 ? <p className="mt-10 text-body text-ink-2">{t('runnerMarket.empty')}</p> : (
-        <ul className="mt-8 border-b border-line" data-testid="open-errands">
-          {rows.map((r) => (
-            <li key={r.id} className="border-t border-line">
-              <Link href={`/${locale}/${slug}/runner/errands/${r.id}`} className="flex min-h-20 items-center justify-between gap-4 py-4 hover:bg-sunken">
-                <span className="min-w-0">
-                  {r.offeredToMe ? <Badge tone="accent" className="mb-1" data-testid="asked-for-you">{t('rehire.askedForYou')}</Badge> : null}
-                  <span className="block truncate font-medium">{r.title}</span>
-                  <span className="block text-small text-ink-3">{t(r.categoryNameKey)} · {r.areaNames.map((n) => localized(n, locale)).join(' → ')}</span>
-                  {r.publishedAt ? <span className="block text-small text-ink-3">{t('runnerMarket.posted', { when: format.relativeTime(r.publishedAt) })}</span> : null}
-                </span>
-                <span className="flex shrink-0 flex-col items-end">
-                  <span className="text-h3 tabular-nums">{money(market, r.priceMinor, true)}</span>
-                  {r.requiresPurchase ? <span className="text-micro text-ink-3">{t('runnerMarket.itemsEstimate', { amount: money(market, r.itemEstimateMinor, true) })}</span> : null}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {noAreas ? <p className="mt-10 text-body text-ink-2">{t('runnerMarket.noAreas')}</p> : rows.length + urgent.length === 0 ? <p className="mt-10 text-body text-ink-2">{t('runnerMarket.empty')}</p> : (
+        <>
+          {urgent.length ? (
+            <section className="mt-8" aria-labelledby="urgent-title">
+              <h2 id="urgent-title" className="text-h3">{t('priority.urgentTitle')}</h2>
+              <p className="mt-1 text-small text-ink-3">{t('priority.urgentLead')}</p>
+              <ErrandList rows={urgent} testId="urgent-errands" />
+            </section>
+          ) : null}
+          {rows.length ? <ErrandList rows={rows} testId="open-errands" /> : null}
+        </>
       )}
       {rows.length === 20 && rows.at(-1)?.publishedAt ? (
         <Button asChild variant="ghost" className="mt-6"><Link href={`?${qs({ before: rows.at(-1)!.publishedAt!.toISOString() })}`}>{t('runnerMarket.more')}</Link></Button>
       ) : null}
     </Container>
   );
+
+  function ErrandList({ rows: list, testId }: { rows: typeof rows; testId: string }) {
+    return (
+      <ul className="mt-6 border-b border-line" data-testid={testId}>
+        {list.map((r) => (
+          <li key={r.id} className="border-t border-line">
+            <Link href={`/${locale}/${slug}/runner/errands/${r.id}`} className="flex min-h-20 items-center justify-between gap-4 py-4 hover:bg-sunken">
+              <span className="min-w-0">
+                {r.offeredToMe || r.priority ? (
+                  <span className="mb-1 flex flex-wrap gap-1.5">
+                    {r.offeredToMe ? <Badge tone="accent" data-testid="asked-for-you">{t('rehire.askedForYou')}</Badge> : null}
+                    {r.priority ? <Badge tone="accent" data-testid="urgent-badge">{t('priority.badge')}</Badge> : null}
+                  </span>
+                ) : null}
+                <span className="block truncate font-medium">{r.title}</span>
+                <span className="block text-small text-ink-3">{t(r.categoryNameKey)} · {r.areaNames.map((n) => localized(n, locale)).join(' → ')}</span>
+                {r.publishedAt ? <span className="block text-small text-ink-3">{t('runnerMarket.posted', { when: format.relativeTime(r.publishedAt) })}</span> : null}
+              </span>
+              <span className="flex shrink-0 flex-col items-end">
+                <span className="text-h3 tabular-nums">{money(market, r.priceMinor + r.priorityFeeMinor, true)}</span>
+                {r.priorityFeeMinor > 0n ? <span className="text-micro text-ink-3">{t('priority.includes', { amount: money(market, r.priorityFeeMinor, true) })}</span> : null}
+                {r.requiresPurchase ? <span className="text-micro text-ink-3">{t('runnerMarket.itemsEstimate', { amount: money(market, r.itemEstimateMinor, true) })}</span> : null}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    );
+  }
 }

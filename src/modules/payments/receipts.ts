@@ -39,7 +39,7 @@ export async function receiptsDue(db: Db, now = new Date(), limit = 200): Promis
   });
 }
 
-export type ReceiptLine = { key: 'price' | 'service' | 'items' | 'tax' | 'promo' | 'credit' | 'topup' | 'tip'; amountMinor: bigint };
+export type ReceiptLine = { key: 'price' | 'priority' | 'service' | 'items' | 'tax' | 'promo' | 'credit' | 'topup' | 'tip'; amountMinor: bigint };
 
 /** The receipt for one errand: its customer, or staff. Null when there's nothing paid or no access. */
 export async function errandReceipt(db: Db, p: { viewerId: string; errandId: string; staff: boolean }) {
@@ -55,8 +55,11 @@ export async function errandReceipt(db: Db, p: { viewerId: string; errandId: str
       const lines: ReceiptLine[] = [];
       if (i.purpose === 'escrow_funding') {
         const q = thawQuote(i.quote);
+        // Priority (26): the Runner's share above the price is the priority fee (no tax on it at launch).
+        const priority = e.priority === 'priority' ? q.runnerEarningsMinor + q.commissionMinor - e.priceMinor : 0n;
         lines.push({ key: 'price', amountMinor: e.priceMinor });
-        lines.push({ key: 'service', amountMinor: q.customerTotalMinor - e.priceMinor - q.itemEstimateMinor - q.taxTotalMinor });
+        if (priority > 0n) lines.push({ key: 'priority', amountMinor: priority });
+        lines.push({ key: 'service', amountMinor: q.customerTotalMinor - e.priceMinor - priority - q.itemEstimateMinor - q.taxTotalMinor });
         if (q.itemEstimateMinor > 0n) lines.push({ key: 'items', amountMinor: q.itemEstimateMinor });
         if (q.taxTotalMinor > 0n) lines.push({ key: 'tax', amountMinor: q.taxTotalMinor });
         if (i.promoMinor > 0n) lines.push({ key: 'promo', amountMinor: -i.promoMinor });

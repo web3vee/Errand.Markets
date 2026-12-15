@@ -31,7 +31,7 @@ export async function acceptedErrand(customerId: string, runnerId: string, opts:
     customerId, marketId: m.id, categoryKey: 'delivery', title: 'Parcel', description: 'Box', priceMinor: 10000n, requiresPurchase: false, items: [],
     windowKind: 'asap', windowEnd: null, mediaIds: [], publish: true, ...(opts.priority ? { priority: true } : {}),
     stops: [{ kind: 'dropoff', serviceAreaId: (await wuse2()).id, lat: null, lng: null, pinSource: 'area_center', landmark: 'Gate', contactName: null, contactPhoneE164: null, instructions: null }],
-  } as Parameters<typeof createErrand>[1]);
+  });
   await acceptErrand(db(), runnerId, errandId, 10000n);
   return errandId;
 }

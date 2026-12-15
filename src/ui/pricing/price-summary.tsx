@@ -1,10 +1,10 @@
 import { formatMoney, type CurrencySpec } from '@/lib/money';
 import { quote, type FeeSchedule, type RoundingMode } from '@/modules/pricing/domain/quote';
 
-export type SerializedFees = { id: string; commissionBps: number; serviceFeeBps: number | null; serviceFeeFixedMinor: string | null; serviceFeeMinMinor: string | null; serviceFeeMaxMinor: string | null };
+export type SerializedFees = { id: string; commissionBps: number; serviceFeeBps: number | null; serviceFeeFixedMinor: string | null; serviceFeeMinMinor: string | null; serviceFeeMaxMinor: string | null; priorityFeeBps: number | null };
 const big = (v: string | null) => (v === null ? null : BigInt(v));
 export const serializeFees = (f: FeeSchedule): SerializedFees => ({
-  id: f.id, commissionBps: f.commissionBps, serviceFeeBps: f.serviceFeeBps,
+  id: f.id, commissionBps: f.commissionBps, serviceFeeBps: f.serviceFeeBps, priorityFeeBps: f.priorityFeeBps ?? null,
   serviceFeeFixedMinor: f.serviceFeeFixedMinor?.toString() ?? null, serviceFeeMinMinor: f.serviceFeeMinMinor?.toString() ?? null, serviceFeeMaxMinor: f.serviceFeeMaxMinor?.toString() ?? null,
 });
 export const deserializeFees = (f: SerializedFees): FeeSchedule => ({
@@ -19,14 +19,16 @@ export const rateLabel = (bpsValue: number | null, locale: string) =>
  * Customer-facing breakdown. Pure (renders on server or client). Labels are passed in so the
  * component doesn't depend on a translation provider.
  */
-export function PriceSummary({ errandFeeMinor, itemEstimateMinor, fees, currency, formatLocale, rounding, labels, testId }: {
+export function PriceSummary({ errandFeeMinor, itemEstimateMinor, fees, currency, formatLocale, rounding, labels, testId, priority = false }: {
   errandFeeMinor: bigint; itemEstimateMinor: bigint; fees: FeeSchedule; currency: CurrencySpec & { code: string }; formatLocale: string; rounding: RoundingMode;
-  labels: { title: string; errandFee: string; serviceFee: string; items: string; total: string; note?: string }; testId?: string;
+  labels: { title: string; errandFee: string; serviceFee: string; items: string; total: string; note?: string; priorityFee?: string }; testId?: string;
+  /** Priority errands (26): include the priority fee line. */
+  priority?: boolean;
 }) {
   if (errandFeeMinor <= 0n) return null;
-  const q = quote({ currency: currency.code, minorUnit: currency.minorUnit, rounding, errandFeeMinor, itemEstimateMinor, fees, taxRules: [] });
+  const q = quote({ currency: currency.code, minorUnit: currency.minorUnit, rounding, errandFeeMinor, itemEstimateMinor, fees, taxRules: [], priority });
   const fmt = (m: bigint) => formatMoney(m, currency, formatLocale);
-  const label = { errand_fee: labels.errandFee, service_fee: labels.serviceFee, item_estimate: labels.items };
+  const label = { errand_fee: labels.errandFee, priority_fee: labels.priorityFee ?? '', service_fee: labels.serviceFee, item_estimate: labels.items };
   return (
     <section aria-label={labels.title} className="rounded-md border border-line bg-surface p-4" data-testid={testId}>
       <h3 className="text-small font-medium text-ink-3">{labels.title}</h3>

@@ -29,6 +29,7 @@
 | 23 | [Promo codes and invites](./23-promos-and-referrals.md) | Finance makes promo codes; everyone gets an invite link; both people get credit when an invited customer's first errand is done, and Runners get a bonus for inviting Runners. Discounts are paid by the platform, never by the Runner |
 | 24 | [Runner reputation](./24-runner-reputation.md) | Runner profiles (rating, errands done, tenure, badges, recent comments) for customers who've worked with them; an ops watchlist for low ratings and back-outs |
 | 25 | [Receipts and email](./25-receipts-and-email.md) | A printable receipt per errand from what was actually paid and refunded; receipts, invoices and payouts by email; bank details on invoices and a reminder before they're due |
+| 26 | [Priority errands](./26-priority-errands.md) | Customers mark an errand urgent for a fee that goes to the Runner; urgent errands are listed first |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 
