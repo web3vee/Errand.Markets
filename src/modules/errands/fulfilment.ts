@@ -320,7 +320,7 @@ export async function ratingSummary(db: Db, userIds: string[]) {
 /** Proof and receipt photos on an errand (RLS: participants and admins). */
 export async function fulfilmentMedia(db: Db, claims: JwtClaims, errandId: string) {
   return asUser(db, claims, (tx) => tx.select({ id: media.id, kind: media.kind, width: media.width, height: media.height }).from(media)
-    .where(and(eq(media.errandId, errandId), inArray(media.kind, ['proof', 'receipt']))).orderBy(asc(media.createdAt)));
+    .where(and(eq(media.errandId, errandId), inArray(media.kind, ['proof', 'receipt']), isNull(media.removedAt))).orderBy(asc(media.createdAt)));
 }
 
 /** The latest dispute on an errand (RLS: participants and admins). */

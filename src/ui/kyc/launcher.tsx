@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { KycLaunch } from '@/providers/types';
+import * as Sentry from '@sentry/nextjs';
 
 /**
  * Embeds the provider's verification UI. Sandbox uses a plain redirect (handled server-side).
@@ -44,7 +45,7 @@ export function KycLauncher({ launch, locale, onDoneHref }: { launch: Exclude<Ky
         });
         connect.setup(); connect.open();
       }
-    })().catch((e) => console.error(e));
+    })().catch((e) => { console.error(e); Sentry.captureException(e, { tags: { event: 'kyc.widget_failed' } }); });
     return () => { cancelled = true; };
   }, [launch, locale, onDoneHref]);
   return <div id="kyc-container" ref={ref} className="mt-8 min-h-[32rem]" />;

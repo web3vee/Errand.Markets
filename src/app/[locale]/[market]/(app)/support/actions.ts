@@ -8,12 +8,13 @@ import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireAccount } from '@/server/context';
 import { onSupportMessage } from '@/server/workflows';
 import type { SendState } from '@/ui/chat/types';
+import { reportError } from '@/server/observability';
 
 const UUID = /^[0-9a-f-]{36}$/;
 export type OpenState = { error?: string } | null;
 
 const mediaPreview = (body: string, kind: 'photo' | 'audio' | null, t: (k: string) => string) => previewText(body) || (kind === 'audio' ? t('chat.voiceNote') : t('chat.photo'));
-const logNotifyError = (threadId: string) => (e: unknown) => console.error(JSON.stringify({ level: 'error', msg: 'support.notify_failed', threadId, err: String(e) }));
+const logNotifyError = (threadId: string) => (e: unknown) => reportError('support.notify_failed', e, { threadId });
 
 /** A user starts a conversation with support. */
 export async function openSupportAction(locale: string, marketSlug: string, _prev: OpenState, form: FormData): Promise<OpenState> {

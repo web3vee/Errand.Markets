@@ -26,6 +26,7 @@
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.23",
     "@radix-ui/react-slot": "1.5.0",
+    "@sentry/nextjs": "11.24.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "drizzle-orm": "0.45.4",

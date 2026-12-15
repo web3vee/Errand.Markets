@@ -8,6 +8,7 @@ import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireAdmin } from '@/server/context';
 import { onSupportMessage } from '@/server/workflows';
 import type { SendState } from '@/ui/chat/types';
+import { reportError } from '@/server/observability';
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -25,7 +26,7 @@ export async function staffReplyAction(locale: string, threadId: string, _prev: 
     await onSupportMessage({
       threadId, marketId: r.thread.marketId, userId: r.thread.userId, assignedTo: r.thread.assignedTo, fromStaff: true, senderName: account.displayName ?? '',
       preview: previewText(body) || (r.message.mediaKind === 'audio' ? t('chat.voiceNote') : t('chat.photo')), isNew: false,
-    }).catch((e) => console.error(JSON.stringify({ level: 'error', msg: 'support.notify_failed', threadId, err: String(e) })));
+    }).catch((e) => reportError('support.notify_failed', e, { threadId }));
     return { sentAt: Date.now(), message: { ...r.message, senderName: account.displayName ?? '', createdAt: r.message.createdAt.toISOString() } };
   } catch (e) {
     if (e instanceof SupportError) return { error: t(`support.errors.${e.code}`) };

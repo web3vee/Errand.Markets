@@ -4,6 +4,7 @@ import { OTP_POLICY } from '@/modules/identity/domain/otp';
 import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { auth } from './auth';
 import { clientIp, defaultDb, providersFor, requireMarket } from './context';
+import { reportError } from './observability';
 
 /**
  * Send a 6-digit code to a phone (sign-in, or a signed-in account adding its phone), with the same
@@ -21,7 +22,7 @@ export async function sendPhoneCode(locale: string, marketSlug: string, phone: s
     const all = providersFor(market, locale);
     providers = { sms: all.sms, ctx: all.ctx };
   } catch (e) {
-    console.error('otp provider setup failed', e);
+    reportError('otp.provider_setup_failed', e, { market: market.code });
     return t('auth.errors.send_failed');
   }
   const db = defaultDb();

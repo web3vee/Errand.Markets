@@ -30,6 +30,9 @@ export class FirebaseObjectStore implements ObjectStore {
       throw e;
     }
   }
+  async delete(path: string) {
+    await this.bucket().file(path).delete({ ignoreNotFound: true });
+  }
   async signedUrl(path: string, ttlSeconds: number) {
     try {
       const [url] = await this.bucket().file(path).getSignedUrl({ version: 'v4', action: 'read', expires: Date.now() + ttlSeconds * 1000 });

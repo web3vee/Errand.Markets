@@ -65,7 +65,7 @@ export default async function StaffThread({ params }: { params: Promise<{ locale
       </div>
       <Thread
         pollUrl={`/api/support/${id}/messages?side=staff`} me={account.id} perspective="staff" otherName={names.get(c.userId) ?? ''}
-        initial={th.messages.map((m) => ({ id: m.id, senderId: m.senderId, body: m.body, mediaId: m.mediaId, mediaKind: m.mediaKind, durationMs: m.durationMs, fromStaff: m.fromStaff, createdAt: m.createdAt.toISOString() }))}
+        initial={th.messages.map((m) => ({ id: m.id, senderId: m.senderId, body: m.body, mediaId: m.mediaId, mediaKind: m.mediaKind, mediaRemoved: m.mediaRemoved, durationMs: m.durationMs, fromStaff: m.fromStaff, createdAt: m.createdAt.toISOString() }))}
         initialHasOlder={th.hasOlder} initialOtherReadAt={th.otherReadAt?.toISOString() ?? null} initialOtherTyping={th.otherTyping}
         readOnly={false} action={staffReplyAction.bind(null, locale, id)} names={Object.fromEntries(names)} locale={locale} timeZone={market?.timezone ?? 'UTC'}
       />

@@ -133,9 +133,14 @@ export const media = pgTable(
     /** Voice notes only (as reported by the recorder; display only). */
     durationMs: integer('duration_ms'),
     sha256: char('sha256', { length: 64 }).notNull(),
+    /** Set when the owner deletes their account: when the file is due to go (docs/architecture/14). */
+    removeAfter: timestamp('remove_after', { withTimezone: true }),
+    /** When the file was deleted from storage (the row stays, as a record that it existed). */
+    removedAt: timestamp('removed_at', { withTimezone: true }),
     createdAt,
   },
-  (t) => [index('media_errand').on(t.errandId), index('media_conversation').on(t.conversationId), index('media_support_thread').on(t.supportThreadId)],
+  (t) => [index('media_errand').on(t.errandId), index('media_conversation').on(t.conversationId), index('media_support_thread').on(t.supportThreadId),
+    index('media_remove_due').on(t.removeAfter).where(sql`removed_at is null and remove_after is not null`)],
 );
 
 /** Acceptances (customer-price mode) and, when enabled per market, counter-offers. */

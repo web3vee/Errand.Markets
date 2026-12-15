@@ -10,6 +10,7 @@ import { REHIRE_FIRST_MINUTES, reservationActive } from '@/modules/rehire/domain
 import { defaultDb, getMarketById } from './context';
 import { deliverNotification } from './deliver-notification';
 import { enqueue, registerInline } from './jobs';
+import { reportError } from './observability';
 
 /** Side effects after state changes: notifications (and later: payments, timers). */
 async function send(userIds: string[], marketId: string, type: NotificationType, payload: Record<string, unknown>, coalesceKey?: string) {
@@ -194,10 +195,11 @@ export async function sweep(now = new Date()) {
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
-  const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
-  const { eraseDeletedIdentities } = await import('./account-deletion');
+  const recon = await reconcileSweep(now).catch((e) => { reportError('reconcile.failed', e); return { reconciliationFindings: -1 }; });
+  const { eraseDeletedIdentities, removeDueMedia } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+  const mediaRemoved = await removeDueMedia(now);
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
 }
 
 /**
@@ -292,7 +294,7 @@ export async function runSchedules(now = new Date()) {
       continue;
     }
     const r = await postRun(db, run, now).catch((e) => {
-      console.error(JSON.stringify({ level: 'error', msg: 'schedules.post_failed', scheduleId: s.id, error: String(e) }));
+      reportError('schedules.post_failed', e, { market: m?.code ?? null, scheduleId: s.id });
       return { ok: false as const, reason: 'error', ended: false };
     });
     if (r.ok) {
