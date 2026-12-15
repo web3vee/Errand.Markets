@@ -1,5 +1,5 @@
 {
-  "id": "febc72e7-d5b8-4250-bcbc-1f141f0e09d8",
+  "id": "2adf9974-2087-45db-a755-b6758bf0066c",
   "prevId": "a8de3683-7d2b-45ac-a712-eb1967047672",
   "version": "7",
   "dialect": "postgresql",
@@ -207,6 +207,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "tip_max_minor": {
+          "name": "tip_max_minor",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
         },
         "effective_from": {
           "name": "effective_from",
@@ -3153,18 +3159,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "remove_after": {
-          "name": "remove_after",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3215,22 +3209,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "media_remove_due": {
-          "name": "media_remove_due",
-          "columns": [
-            {
-              "expression": "remove_after",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "removed_at is null and remove_after is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -5092,6 +5070,192 @@
           "tableTo": "users",
           "columnsFrom": [
             "resolved_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.errand_tips": {
+      "name": "errand_tips",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "market_id": {
+          "name": "market_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "errand_id": {
+          "name": "errand_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "runner_id": {
+          "name": "runner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_minor": {
+          "name": "amount_minor",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "tip_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "payment_intent_id": {
+          "name": "payment_intent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "errand_tips_one_live": {
+          "name": "errand_tips_one_live",
+          "columns": [
+            {
+              "expression": "errand_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "status in ('pending', 'paid')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "errand_tips_runner": {
+          "name": "errand_tips_runner",
+          "columns": [
+            {
+              "expression": "runner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "errand_tips_market_id_markets_id_fk": {
+          "name": "errand_tips_market_id_markets_id_fk",
+          "tableFrom": "errand_tips",
+          "tableTo": "markets",
+          "columnsFrom": [
+            "market_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "errand_tips_errand_id_errands_id_fk": {
+          "name": "errand_tips_errand_id_errands_id_fk",
+          "tableFrom": "errand_tips",
+          "tableTo": "errands",
+          "columnsFrom": [
+            "errand_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "errand_tips_customer_id_users_id_fk": {
+          "name": "errand_tips_customer_id_users_id_fk",
+          "tableFrom": "errand_tips",
+          "tableTo": "users",
+          "columnsFrom": [
+            "customer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "errand_tips_runner_id_users_id_fk": {
+          "name": "errand_tips_runner_id_users_id_fk",
+          "tableFrom": "errand_tips",
+          "tableTo": "users",
+          "columnsFrom": [
+            "runner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "errand_tips_payment_intent_id_payment_intents_id_fk": {
+          "name": "errand_tips_payment_intent_id_payment_intents_id_fk",
+          "tableFrom": "errand_tips",
+          "tableTo": "payment_intents",
+          "columnsFrom": [
+            "payment_intent_id"
           ],
           "columnsTo": [
             "id"
@@ -8179,7 +8343,8 @@
       "schema": "public",
       "values": [
         "escrow_funding",
-        "topup"
+        "topup",
+        "tip"
       ]
     },
     "public.payment_status": {
@@ -8371,6 +8536,15 @@
       "values": [
         "asap",
         "by_time"
+      ]
+    },
+    "public.tip_status": {
+      "name": "tip_status",
+      "schema": "public",
+      "values": [
+        "pending",
+        "paid",
+        "cancelled"
       ]
     },
     "public.topup_status": {

@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/nextjs';
 import { scrubDeep, scrubText } from '@/lib/scrub';
 
 /**
- * Errors and alerts (docs/architecture/20). Everything is logged as one JSON line (Vercel logs) and,
+ * Errors and alerts (docs/architecture/23). Everything is logged as one JSON line (Vercel logs) and,
  * when Sentry is configured, also sent there, scrubbed of personal data. Without a DSN the Sentry calls
  * do nothing, so local and sandbox runs behave as before.
  *

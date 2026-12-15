@@ -1,4 +1,5 @@
-import { boolean, index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, char, index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { jsonb } from './json';
 import { conversationStatus, deliveryChannel, deliveryStatus, reportStatus, supportStatus, supportTopic } from './enums';
 import { users } from './identity';
@@ -113,9 +114,32 @@ export const notificationDeliveries = pgTable(
     error: text('error'),
     createdAt,
     sentAt: timestamp('sent_at', { withTimezone: true }),
+    /** Held for the person's quiet hours (21): not sent before this; the sweep releases it. */
+    notBefore: timestamp('not_before', { withTimezone: true }),
   },
-  (t) => [index('notification_deliveries_notification').on(t.notificationId)],
+  (t) => [
+    index('notification_deliveries_notification').on(t.notificationId),
+    index('notification_deliveries_held').on(t.notBefore).where(sql`not_before is not null and status = 'queued'`),
+  ],
 );
+
+/**
+ * Notification settings (docs/architecture/21). One row per person who changed anything; no row means
+ * everything on, no quiet hours, new errands one by one.
+ */
+export const notificationPreferences = pgTable('notification_preferences', {
+  userId: uuid('user_id').primaryKey().references(() => users.id),
+  /** Categories with push or SMS switched off (never the locked ones). */
+  pushOff: text('push_off').array().notNull().default(sql`'{}'::text[]`),
+  smsOff: text('sms_off').array().notNull().default(sql`'{}'::text[]`),
+  /** Quiet hours, HH:MM in the person's market time; both or neither. */
+  quietStart: char('quiet_start', { length: 5 }),
+  quietEnd: char('quiet_end', { length: 5 }),
+  /** New errands near a Runner: one by one, a daily summary, or not at all. */
+  jobsMode: text('jobs_mode').notNull().default('instant'),
+  digestSentAt: timestamp('digest_sent_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const pushSubscriptions = pgTable('push_subscriptions', {
   id: uuid('id').primaryKey(),

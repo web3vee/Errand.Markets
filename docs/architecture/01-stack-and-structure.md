@@ -19,7 +19,7 @@
 | Hosting | Vercel, functions region `lhr1` | Webhook routes are Node runtime (crypto, raw body). |
 | Tests | Vitest (unit), Vitest against local Postgres (integration; optional Firebase Auth emulator test), Playwright (e2e, Stage 4+) | Money, ledger, tax and state-machine tests from Stage 3 onward. |
 | Package manager | pnpm | |
-| Observability | Sentry + Vercel logs, structured JSON logs | Approved 2026-12-08. See [20](./20-error-monitoring.md). |
+| Observability | Sentry + Vercel logs, structured JSON logs | Approved 2026-12-08. See [23](./23-error-monitoring.md). |
 
 ## 2. Repository layout
 

@@ -732,6 +732,26 @@
     "schedule_skipped": {
       "title": "« {title} » n’a pas été publiée",
       "body": "Nous l’avons sautée cette fois-ci : {reason, select, missed {nous n’avons pas pu la publier à l’heure} business_over_budget {elle aurait dépassé le budget mensuel de l’équipe} business_over_cap {elle dépasse le montant autorisé par course pour l’équipe} business_not_allowed {vous ne pouvez plus publier pour cette équipe} account_not_allowed {votre compte ne peut pas publier de courses pour le moment} prohibited {elle mentionne quelque chose que nous ne pouvons pas transporter} price_below_minimum {le prix est désormais inférieur au minimum du marché} invalid_category {ce type de course n’est plus proposé} invalid_area {l’une de ses zones n’est plus desservie} other {un problème est survenu}}."
+    },
+    "tip_received": {
+      "title": "Vous avez reçu un pourboire",
+      "body": "Le client vous a laissé {amount} de pourboire pour « {title} »."
+    },
+    "jobs_digest": {
+      "title": "Nouvelles courses près de vous",
+      "body": "{count, plural, one {# nouvelle course a été publiée} other {# nouvelles courses ont été publiées}} dans vos zones depuis votre dernier résumé."
+    },
+    "business_invoice_issued": {
+      "title": "Facture {number} pour {business}",
+      "body": "{amount} pour le mois dernier, à régler avant le {due}. Payez par virement en indiquant {number}."
+    },
+    "business_invoice_overdue": {
+      "title": "La facture {number} est en retard",
+      "body": "{business} doit {amount}. Rien de plus ne peut être facturé au compte de l’équipe tant qu’elle n’est pas réglée."
+    },
+    "health_alert": {
+      "title": "Santé de la place de marché ({market})",
+      "body": "{count, plural, one {Un point} other {# points}} à regarder sur les 7 derniers jours. Ouvrez la page Santé pour le détail."
     }
   },
   "errandStatus": {
@@ -866,7 +886,9 @@
     "doneWithin": "À faire",
     "withinHours": "{hours, plural, one {Dans l’heure qui suit la publication} other {Dans les # heures qui suivent la publication}}",
     "scheduleNoPhotos": "Impossible d’ajouter des photos aux courses programmées.",
-    "scheduleSubmit": "Programmer la course"
+    "scheduleSubmit": "Programmer la course",
+    "copied": "Rempli à partir de « {title} ». Vérifiez les détails, puis publiez.",
+    "copiedWeekly": "Rempli à partir de « {title} », pour une publication chaque semaine. Choisissez les jours et l’heure, puis programmez."
   },
   "errands": {
     "title": "Mes missions",
@@ -929,9 +951,14 @@
       "chargeback_lost": "Contestation perdue — client remboursé par sa banque",
       "offer_passed": "Votre Runner n’a pas pu la prendre : ouverte à tous",
       "offer_opened": "Ouverte à tous les Runners",
-      "offer_lapsed": "Ouverte à tous les Runners"
+      "offer_lapsed": "Ouverte à tous les Runners",
+      "tip_paid": "Pourboire payé"
     },
-    "contact": "Contact"
+    "contact": "Contact",
+    "againTitle": "Encore besoin ?",
+    "againHelp": "Créez une nouvelle course avec les mêmes détails. Rien n’est publié avant votre vérification.",
+    "postAgain": "Republier cette course",
+    "repeatWeekly": "Répéter chaque semaine"
   },
   "market2": {
     "approxAreas": "Les zones sont approximatives le temps que nous finalisions leurs limites."
@@ -1191,7 +1218,16 @@
       "withdraw_after_purchase": "Vous avez commencé une mission d’achats et avez peut-être déjà acheté des articles. Signalez plutôt un problème.",
       "price_locked": "Le prix ne peut plus changer une fois que vous avez payé.",
       "topup_pending": "Vous avez déjà fait la demande. Attendez la réponse du client.",
-      "invalid_amount": "Saisissez un montant supérieur à zéro."
+      "invalid_amount": "Saisissez un montant supérieur à zéro.",
+      "tip_invalid": "Saisissez le montant du pourboire.",
+      "tip_closed": "Un pourboire peut être ajouté pendant 14 jours après la confirmation de la course.",
+      "tip_too_much": "C’est plus que le pourboire maximum pour cette course.",
+      "already_tipped": "Vous avez déjà laissé un pourboire pour cette course.",
+      "account_not_invoice_billed": "Cette équipe n’est pas facturée mensuellement. Payez plutôt par carte.",
+      "account_closed": "Ce compte d’équipe est fermé.",
+      "account_overdue": "L’équipe a une facture en retard : rien de plus ne peut lui être facturé tant qu’elle n’est pas réglée. Vous pouvez payer par carte.",
+      "account_over_credit": "Cela dépasserait la limite de crédit de l’équipe. Payez par carte, ou demandez à un admin de l’équipe de régler la dernière facture.",
+      "account_not_allowed": "Vous ne pouvez pas facturer de courses à cette équipe."
     },
     "panelLabel": "Prochaines étapes",
     "pay": "Payer {amount}",
@@ -1223,7 +1259,10 @@
     "topupDecline": "Refuser",
     "topupDeclineHelp": "Si vous refusez, convenez avec votre Runner par message de ce qu’il faut acheter dans le budget, ou annulez.",
     "topupPaidCustomer": "Vous avez ajouté {amount} pour les articles.",
-    "topupDeclinedCustomer": "Vous avez refusé les {amount} supplémentaires."
+    "topupDeclinedCustomer": "Vous avez refusé les {amount} supplémentaires.",
+    "chargeBusiness": "Facturer {amount} à {business}",
+    "topupChargeBusiness": "Facturer {amount} de plus à {business}",
+    "chargedBusiness": "Facturé sur le compte de {business}. Ce montant figurera sur la prochaine facture mensuelle de l’équipe."
   },
   "adminDisputes": {
     "nav": "Litiges",
@@ -1316,7 +1355,11 @@
       "bank_required": "Choisissez votre banque.",
       "unavailable": "Les versements ne sont pas encore disponibles sur ce marché."
     },
-    "nav": "Gains"
+    "nav": "Gains",
+    "tipsTitle": "Pourboires",
+    "tipsEmpty": "Pas encore de pourboire.",
+    "tipsTotal": "{amount} pour {count, plural, one {# course} other {# courses}}",
+    "tipsNote": "Les pourboires sont versés avec vos gains. Nous ne prenons aucune commission dessus."
   },
   "adminPayouts": {
     "nav": "Versements",
@@ -1944,13 +1987,16 @@
       "pause": "En pause. Rien ne sera publié tant que vous n’aurez pas repris.",
       "resume": "Reprise.",
       "skip": "La prochaine est sautée.",
-      "stop": "Arrêtée. Les courses déjà publiées continuent."
+      "stop": "Arrêtée. Les courses déjà publiées continuent.",
+      "edited": "Enregistré. La prochaine suivra les nouveaux détails."
     },
     "errors": {
       "not_found": "Cette programmation est introuvable.",
       "ended": "Cette programmation est terminée.",
       "not_paused": "Cette programmation n’est pas en pause.",
-      "not_active": "Cette programmation n’est pas active."
+      "not_active": "Cette programmation n’est pas active.",
+      "invalid_price": "Saisissez un prix supérieur à zéro.",
+      "invalid_title": "Donnez-lui un titre de 3 à 80 caractères, et des détails de 2 000 caractères au plus."
     },
     "new": "Programmer une course",
     "empty": "Rien n’est programmé. En publiant une course, choisissez « Plus tard » ou « Chaque semaine ».",
@@ -1983,6 +2029,157 @@
     "resume": "Reprendre",
     "skipNext": "Sauter la prochaine",
     "stop": "Arrêter",
-    "stopName": "Arrêter « {title} »"
+    "stopName": "Arrêter « {title} »",
+    "edit": "Modifier",
+    "editName": "Modifier « {title} »",
+    "editTitle": "Modifier la course programmée",
+    "editLead": "Changez ce qui est publié et quand. Les courses déjà publiées ne changent pas.",
+    "editHelp": "Les lieux, les articles et l’équipe restent les mêmes. Pour les changer, arrêtez celle-ci et programmez une nouvelle course.",
+    "save": "Enregistrer"
+  },
+  "tips": {
+    "title": "Laisser un pourboire à {name} ?",
+    "lead": "Tout revient à {name}. Nous ne prenons aucune commission sur les pourboires.",
+    "amount": "Montant du pourboire",
+    "other": "Autre montant",
+    "otherLabel": "Autre montant (jusqu’à {max})",
+    "noFee": "Pas de frais de service. Vous ne payez que le pourboire.",
+    "submit": "Payer le pourboire",
+    "pending": "Un pourboire de {amount} n’a pas encore été payé. Choisissez un montant pour réessayer.",
+    "sent": "Merci ! Votre pourboire est en route vers votre Runner.",
+    "youTipped": "Vous avez laissé {amount} de pourboire à {name}",
+    "thanks": "Merci. Tout lui revient.",
+    "youWereTipped": "Le client vous a laissé {amount} de pourboire",
+    "runnerNote": "Il est ajouté à vos gains, sans commission."
+  },
+  "notifySettings": {
+    "title": "Réglages des notifications",
+    "back": "Notifications",
+    "lead": "Choisissez ce qui arrive sur votre téléphone. Tout reste listé dans Notifications dans l’app.",
+    "saved": "Enregistré.",
+    "whatTitle": "Ce que nous envoyons",
+    "push": "Notification push",
+    "sms": "SMS",
+    "cat": {
+      "errands": {
+        "title": "Vos courses",
+        "body": "Démarrage, fin, annulation, rappels de confirmation, notes et propositions des clients qui vous ont enregistré."
+      },
+      "messages": {
+        "title": "Messages",
+        "body": "Nouveaux messages et réponses du support."
+      },
+      "jobs": {
+        "title": "Nouvelles courses près de vous",
+        "body": "Pour les Runners."
+      },
+      "scheduled": {
+        "title": "Courses programmées",
+        "body": "Rappels avant la publication d’une course programmée, puis quand elle est publiée ou sautée."
+      },
+      "team": {
+        "title": "Équipes entreprise",
+        "body": "Invitations à une équipe, et quand quelqu’un la rejoint."
+      },
+      "money": {
+        "title": "Paiements et litiges"
+      },
+      "safety": {
+        "title": "Sécurité"
+      },
+      "account": {
+        "title": "Votre compte et la vérification"
+      }
+    },
+    "lockedTitle": "Toujours activé",
+    "lockedBody": "{list}. Ils sont nécessaires pour être payé, rester en sécurité et garder votre compte actif.",
+    "inApp": "Désactiver ici arrête seulement les notifications push et les SMS.",
+    "jobsTitle": "Nouvelles courses près de vous",
+    "jobsHint": "Comment vous êtes prévenu des courses publiées dans vos zones.",
+    "jobs": {
+      "instant": "Chacune, dès sa publication",
+      "digest": "Un résumé par jour",
+      "off": "Ne pas me prévenir, je consulte la liste"
+    },
+    "quietTitle": "Heures calmes",
+    "quietHint": "Nous retenons les notifications push et SMS qui peuvent attendre jusqu’à la fin des heures calmes. Tout ce qui concerne une course en cours, les paiements ou la sécurité passe quand même.",
+    "quietOn": "Activer les heures calmes",
+    "quietFrom": "De ({tz})",
+    "quietTo": "Jusqu’à ({tz})",
+    "save": "Enregistrer",
+    "errors": {
+      "locked": "Les messages de paiement, de litige, de sécurité et de compte ne peuvent pas être désactivés.",
+      "invalid_quiet": "Choisissez deux heures différentes pour les heures calmes.",
+      "invalid_jobs": "Choisissez comment être prévenu des nouvelles courses.",
+      "generic": "Une erreur s’est produite. Veuillez réessayer."
+    }
+  },
+  "invoicing": {
+    "title": "Facturation",
+    "cardOnly": "Chaque course est payée par carte quand un Runner l’accepte.",
+    "onAccount": "Les courses peuvent être facturées au compte de l’équipe. Vous recevez une facture par mois, à régler sous {days, plural, one {# jour} other {# jours}} après son émission.",
+    "overdueNotice": "Une facture est en retard. Rien de plus ne peut être facturé à l’équipe tant qu’elle n’est pas réglée ; les membres peuvent toujours payer par carte.",
+    "owed": "Dû à ce jour",
+    "limit": "Limite de crédit",
+    "available": "Encore disponible",
+    "noInvoices": "Pas encore de facture. La première arrivera le 1er du mois prochain.",
+    "dueOn": "À régler avant le {date}",
+    "status": {
+      "open": "Ouverte",
+      "overdue": "En retard",
+      "paid": "Payée"
+    },
+    "invoiceTitle": "Facture",
+    "forPeriod": "Pour les courses de {month}",
+    "amountDue": "Montant",
+    "issued": "Émise le",
+    "due": "À régler avant le",
+    "paidOn": "Payée le",
+    "paidNotice": "Payée, référence {reference}. Merci.",
+    "howToPay": "Payez par virement en indiquant {number} comme référence. Nous la marquons payée à réception du virement.",
+    "payOverdue": "Cette facture est en retard. Payez par virement en indiquant {number} ; la facturation à l’équipe reprend dès réception.",
+    "linesCaption": "Lignes de la facture {number}",
+    "col": {
+      "what": "Objet",
+      "amount": "Montant"
+    },
+    "kinds": {
+      "escrow_funded": "Course",
+      "topup_funded": "Complément d’articles",
+      "refund_settled": "Remboursement (avoir)"
+    },
+    "total": "Total"
+  },
+  "adminBusiness": {
+    "nav": "Facturation entreprises",
+    "title": "Facturation des entreprises",
+    "intro": "Activez la facturation mensuelle pour les entreprises de confiance, et marquez les factures payées à réception de leur virement.",
+    "saved": "Facturation enregistrée.",
+    "paid": "Facture marquée comme payée.",
+    "none": "Pas encore de compte entreprise dans vos marchés.",
+    "closed": "fermé",
+    "billing": {
+      "card": "Paie par carte",
+      "invoice": "Facturée mensuellement"
+    },
+    "position": "Doit {owed} · limite {limit} · {days, plural, =0 {sans délai} one {# jour} other {# jours}} pour payer",
+    "edit": "Modifier la facturation",
+    "billingLabel": "Facturation",
+    "limitLabel": "Limite de crédit ({currency})",
+    "termsLabel": "Délai de paiement",
+    "termsDays": "{days} jours",
+    "editHelp": "Revenir à la carte arrête les nouvelles facturations ; ce qui est déjà dû reste facturé.",
+    "save": "Enregistrer",
+    "reference": "Référence du virement",
+    "markPaid": "Marquer payée",
+    "paidLine": "Payée le {date}, référence {reference}",
+    "errors": {
+      "not_found": "Cette entreprise ou facture n’est pas dans vos marchés.",
+      "invalid_billing": "Choisissez carte ou facture.",
+      "invalid_credit_limit": "Saisissez une limite de crédit supérieure à zéro.",
+      "invalid_terms": "Choisissez un délai de paiement.",
+      "reference_required": "Saisissez la référence du virement (3 à 100 caractères).",
+      "already_paid": "Cette facture est déjà payée."
+    }
   }
 }

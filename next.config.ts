@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
 };
 
 /**
- * Sentry's build step (docs/architecture/20): packages the server instrumentation correctly and, only when
+ * Sentry's build step (docs/architecture/23): packages the server instrumentation correctly and, only when
  * SENTRY_AUTH_TOKEN (+ SENTRY_ORG, SENTRY_PROJECT) is set, uploads source maps and then deletes them from
  * the build so they're never served. Without a token it uploads nothing.
  */

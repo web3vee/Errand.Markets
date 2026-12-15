@@ -122,3 +122,51 @@ export function splitMinutes(min: number): { h: number; m: number } {
   const r = Math.max(0, Math.round(min));
   return { h: Math.floor(r / 60), m: r % 60 };
 }
+
+// ── Alerts to ops (Q33) ─────────────────────────────────────────────────────
+/** From this local time each day, ops hear about the last 7 full days, once. */
+export const ALERT_HOUR = 9;
+export const ALERT_DAYS = 7;
+/** Not enough errands to judge below this (per market, per 7 days). */
+export const ALERT_MIN_POSTED = 10;
+/** Fill rate under this is low; a fall of this many points from the 7 days before is a drop. */
+export const ALERT_LOW_FILL = 0.6;
+export const ALERT_FILL_DROP = 0.15;
+/** Runners backing out after payment, in 7 days. */
+export const ALERT_WITHDRAWALS = 3;
+
+/** The last `days` full local days (today not included), and the same span before. */
+export function fullDaysWindow(now: Date, days: number, timeZone: string): Window {
+  const today = localDate(now, timeZone);
+  const first = addDays(today, -days);
+  const from = localMidnight(first, timeZone);
+  const to = localMidnight(today, timeZone);
+  return { from, to, prevFrom: localMidnight(addDays(first, -days), timeZone), prevTo: from, days: Array.from({ length: days }, (_, i) => addDays(first, i)) };
+}
+
+export type HealthAlert =
+  | { kind: 'low_fill'; posted: number; fillRate: number }
+  | { kind: 'fill_drop'; fillRate: number; previousRate: number }
+  | { kind: 'areas'; areaIds: string[] }
+  | { kind: 'withdrawals'; count: number };
+
+type AlertInput = {
+  current: { posted: number; filled: number; runnerWithdrawals: number };
+  previous: { posted: number; filled: number };
+  areas: { areaId: string; posted: number; filled: number }[];
+};
+
+/** What's worth telling ops about. Empty when the marketplace looks fine or there's too little to judge. */
+export function healthAlerts(h: AlertInput): HealthAlert[] {
+  const out: HealthAlert[] = [];
+  const { current: c, previous: p } = h;
+  if (c.posted >= ALERT_MIN_POSTED) {
+    const fillRate = c.filled / c.posted;
+    if (fillRate < ALERT_LOW_FILL) out.push({ kind: 'low_fill', posted: c.posted, fillRate });
+    else if (p.posted >= ALERT_MIN_POSTED && p.filled / p.posted - fillRate >= ALERT_FILL_DROP) out.push({ kind: 'fill_drop', fillRate, previousRate: p.filled / p.posted });
+  }
+  const short = h.areas.filter((a) => needsRunners(a.posted, a.filled)).map((a) => a.areaId);
+  if (short.length) out.push({ kind: 'areas', areaIds: short });
+  if (c.runnerWithdrawals >= ALERT_WITHDRAWALS) out.push({ kind: 'withdrawals', count: c.runnerWithdrawals });
+  return out;
+}

@@ -11,7 +11,10 @@ import { money, tzLabel } from '@/server/format';
 import { Notice } from '@/ui/forms/fields';
 import { Container } from '@/ui/primitives/container';
 import { postErrandAction } from './actions';
-import { PostErrandForm } from './form';
+import { PostErrandForm, type FormCopy } from './form';
+import { errandCopy, type ErrandCopy } from '@/modules/errands/copy';
+import { minorToInput } from '@/modules/errands/domain/amount';
+import type { LocationValue } from '@/ui/forms/location-fields';
 import { localized } from '@/lib/localized-text';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -19,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t('post.title') };
 }
 
-export default async function NewErrand({ params, searchParams }: { params: Promise<{ locale: string; market: string }>; searchParams: Promise<{ category?: string; for?: string; business?: string }> }) {
+export default async function NewErrand({ params, searchParams }: { params: Promise<{ locale: string; market: string }>; searchParams: Promise<{ category?: string; for?: string; business?: string; from?: string; repeat?: string }> }) {
   const { locale, market: slug } = await params;
   setRequestLocale(locale);
   const { market, session, account } = await requireVerifiedPhone(locale, slug, `/${locale}/${slug}/errands/new`);
@@ -30,6 +33,18 @@ export default async function NewErrand({ params, searchParams }: { params: Prom
   const cats = market.categories.filter((c) => c.active).sort((a, b) => a.sort - b.sort);
   const sp = await searchParams;
   const initial = sp.category;
+  // "Post this again" (19): start from one of the caller's finished errands (theirs only, via RLS).
+  const source = sp.from ? await errandCopy(db, session.claims, sp.from) : null;
+  const input = (m: bigint) => minorToInput(m, market.currency.minorUnit, market.formatLocale);
+  const loc = (s: ErrandCopy['stops'][number]): LocationValue => ({ serviceAreaId: areas.some((a) => a.id === s.serviceAreaId) ? s.serviceAreaId : '', lat: s.lat, lng: s.lng, pinSource: s.pinSource,
+    landmark: s.landmark, contactName: s.contactName ?? '', contactPhone: s.contactPhoneE164 ?? '', instructions: s.instructions ?? '' });
+  const first = source?.stops.find((s) => s.kind !== 'dropoff');
+  const last = source?.stops.find((s) => s.kind === 'dropoff');
+  const copy: FormCopy | null = source && last ? {
+    categoryKey: cats.some((c) => c.key === source.categoryKey) ? source.categoryKey : '', title: source.title, description: source.description, price: input(source.priceMinor),
+    buying: source.requiresPurchase, items: source.items.map((i) => ({ name: i.name, qty: i.qty, price: input(i.estUnitPriceMinor) })),
+    pickup: first ? { kind: first.kind as 'pickup' | 'purchase' | 'collect', value: loc(first) } : null, dropoff: loc(last), weekly: sp.repeat === 'weekly',
+  } : null;
   const saved = (await listSavedRunners(db, session.claims)).filter((r) => r.available);
   const businesses = (await postingBusinesses(db, account.id)).map((b) => ({
     id: b.id, name: b.name, capMinor: b.limits.errandCapMinor?.toString() ?? null, leftMinor: budgetLeft(b.limits, b.spentMinor)?.toString() ?? null,
@@ -38,6 +53,7 @@ export default async function NewErrand({ params, searchParams }: { params: Prom
     <Container className="max-w-[44rem] py-12">
       <h1 className="text-h1">{t('post.title')}</h1>
       <p className="mt-3 text-body text-ink-2">{t('post.lead')}</p>
+      {copy ? <div className="mt-4"><Notice>{t(copy.weekly ? 'post.copiedWeekly' : 'post.copied', { title: copy.title })}</Notice></div> : null}
       {areas.some((a) => a.boundaryStatus === 'approximate') ? <div className="mt-4"><Notice>{t('market2.approxAreas')}</Notice></div> : null}
       <PostErrandForm
         action={postErrandAction.bind(null, locale, slug)}
@@ -57,7 +73,8 @@ export default async function NewErrand({ params, searchParams }: { params: Prom
         initialOfferTo={saved.some((r) => r.runnerId === sp.for) ? sp.for! : null}
         offerMinutes={REHIRE_FIRST_MINUTES}
         businesses={businesses}
-        initialBusiness={businesses.some((b) => b.id === sp.business) ? sp.business! : null}
+        initialBusiness={(() => { const b = sp.business ?? source?.businessAccountId; return b && businesses.some((x) => x.id === b) ? b : null; })()}
+        copy={copy}
       />
     </Container>
   );

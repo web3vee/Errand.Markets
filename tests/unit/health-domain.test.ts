@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   countDelta, direction, fillDays, localDate, localMidnight, minutesDelta, needsRunners, parsePeriod, periodWindow, rate, rateDelta, splitMinutes,
 } from '@/modules/insights/domain/health';
+import { fullDaysWindow, healthAlerts } from '@/modules/insights/domain/health';
 
 describe('health: periods', () => {
   it('accepts only the presets', () => {
@@ -81,5 +82,32 @@ describe('health: series and areas', () => {
     expect(splitMinutes(14.6)).toEqual({ h: 0, m: 15 });
     expect(splitMinutes(125)).toEqual({ h: 2, m: 5 });
     expect(splitMinutes(-3)).toEqual({ h: 0, m: 0 });
+  });
+});
+
+describe('health alerts to ops (Q33)', () => {
+  const quiet = { current: { posted: 20, filled: 18, runnerWithdrawals: 0 }, previous: { posted: 20, filled: 18 }, areas: [] };
+  it('says nothing when things look fine, or when there is too little to judge', () => {
+    expect(healthAlerts(quiet)).toEqual([]);
+    expect(healthAlerts({ ...quiet, current: { posted: 9, filled: 0, runnerWithdrawals: 0 } })).toEqual([]);
+  });
+  it('a low fill rate; otherwise a fall of 15 points or more from the week before', () => {
+    expect(healthAlerts({ ...quiet, current: { posted: 10, filled: 5, runnerWithdrawals: 0 } })).toEqual([{ kind: 'low_fill', posted: 10, fillRate: 0.5 }]);
+    expect(healthAlerts({ ...quiet, current: { posted: 20, filled: 14, runnerWithdrawals: 0 } })).toEqual([{ kind: 'fill_drop', fillRate: 0.7, previousRate: 0.9 }]);
+    expect(healthAlerts({ ...quiet, current: { posted: 20, filled: 16, runnerWithdrawals: 0 } })).toEqual([]); // 80% vs 90%: under 15 points
+    expect(healthAlerts({ ...quiet, current: { posted: 20, filled: 14, runnerWithdrawals: 0 }, previous: { posted: 5, filled: 5 } })).toEqual([]); // too little before
+  });
+  it('areas short of Runners, and Runners backing out', () => {
+    const out = healthAlerts({ ...quiet, current: { ...quiet.current, runnerWithdrawals: 3 }, areas: [{ areaId: 'a', posted: 5, filled: 2 }, { areaId: 'b', posted: 4, filled: 0 }, { areaId: 'c', posted: 10, filled: 9 }] });
+    expect(out).toEqual([{ kind: 'areas', areaIds: ['a'] }, { kind: 'withdrawals', count: 3 }]);
+  });
+  it('looks at the last 7 full days, not today', () => {
+    const w = fullDaysWindow(new Date('2026-12-14T10:00:00Z'), 7, 'Africa/Lagos');
+    expect(w.from.toISOString()).toBe('2026-12-06T23:00:00.000Z');
+    expect(w.to.toISOString()).toBe('2026-12-13T23:00:00.000Z');
+    expect(w.prevFrom.toISOString()).toBe('2026-11-29T23:00:00.000Z');
+    expect(w.prevTo).toEqual(w.from);
+    expect(w.days[0]).toBe('2026-12-07');
+    expect(w.days[6]).toBe('2026-12-13');
   });
 });

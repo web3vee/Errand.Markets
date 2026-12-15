@@ -76,7 +76,7 @@ async function uncovered(tx: Tx, runnerId: string) {
       select t.errand_id, sum(e.amount_minor) as amt from ledger_entries e
         join ledger_transactions t on t.id = e.transaction_id join ledger_accounts a on a.id = e.account_id
       where a.purpose = 'runner_payable' and a.owner_key = ${runnerId} and e.side = 'credit'
-        and t.kind in ('escrow_released', 'cancellation_settled') and t.errand_id is not null
+        and t.kind in ('escrow_released', 'cancellation_settled', 'tip_released') and t.errand_id is not null
       group by t.errand_id),
     covered as (
       select pi.errand_id, sum(pi.amount_minor) as amt from payout_items pi join payouts p on p.id = pi.payout_id

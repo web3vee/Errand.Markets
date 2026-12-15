@@ -8,7 +8,7 @@ import { Input, Notice, Radio, Select, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { CompleteForm } from './complete-form';
 import {
-  cancelAction, completeAction, declineTopupAction, payTopupAction, requestTopupAction, confirmAction, disputeAction, rateAction, payAction, startAction, withdrawAction,
+  cancelAction, chargeToBusinessAction, chargeTopupToBusinessAction, completeAction, declineTopupAction, payTopupAction, requestTopupAction, confirmAction, disputeAction, rateAction, payAction, startAction, withdrawAction,
 } from './fulfil-actions';
 
 type Errand = typeof errands.$inferSelect;
@@ -22,7 +22,7 @@ export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
  * The "what happens next" block on the errand page, for the customer or the assigned Runner.
  * Forms post to server actions that re-check everything; this only decides what to offer.
  */
-export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups, askHandover }: {
+export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups, askHandover, onAccount = null }: {
   e: Errand; role: 'customer' | 'runner'; locale: string; slug: string; market: Market; sandbox: boolean; otherName: string;
   dispute: Dispute | null; myRating: Rating | null; theirRating: Rating | null; theirRatingHidden: boolean; now: Date;
   /** Customer total from the quote, formatted. */ payTotal: string;
@@ -31,6 +31,10 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
   /** The errand still holds the customer's money (e.g. reopened after a paid back-out). */ heldPayment: boolean;
   topups: { id: string; status: string; amount: string; note: string | null }[];
   /** Ask the Runner for the customer's handover code when they mark it done (docs/architecture/15). */ askHandover: boolean;
+  /**
+   * Business invoicing (22): the team it was posted for. `charged`: paid on the team's account (top-ups go
+   * there too); `only`: the team exists but can't be charged by this person (show nothing extra).
+   */ onAccount?: { name: string; charged: boolean; only?: boolean } | null;
 }) {
   const t = await getTranslations('fulfil');
   const tAll = await getTranslations();
@@ -45,6 +49,7 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
   if (isCustomer && s === 'open' && heldPayment) blocks.push(<Notice key="held" tone="success">{t('reopenedPaid')}</Notice>);
   if (s === 'offer_accepted') blocks.push(<Notice key="m">{isCustomer ? tAll('errands.awaitingPayment', { runner: otherName }) : tAll('runnerMarket.waitingPayment')}</Notice>);
   if (s === 'funded') blocks.push(<Notice key="m" tone="success">{isCustomer ? t('paidCustomer', { runner: otherName }) : t('runnerPaid')}</Notice>);
+  if (isCustomer && onAccount?.charged && s !== 'offer_accepted') blocks.push(<Notice key="acct">{t('chargedBusiness', { business: onAccount.name })}</Notice>);
   if (s === 'in_progress') blocks.push(<Notice key="m">{isCustomer ? t('inProgressCustomer', { runner: otherName }) : t('inProgressRunner')}</Notice>);
   if (s === 'completed_pending_confirmation' && e.autoReleaseAt) {
     blocks.push(<Notice key="m" tone={isCustomer ? 'success' : 'neutral'}>{isCustomer ? t('awaitingConfirmCustomer', { runner: otherName, time: when(e.autoReleaseAt) }) : t('awaitingConfirmRunner', { time: when(e.autoReleaseAt) })}</Notice>);
@@ -59,6 +64,9 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
     blocks.push(
       <div key="pay" className="flex flex-col gap-2">
         <form action={bind(payAction)}><SubmitButton size="lg">{t('pay', { amount: payTotal })}</SubmitButton></form>
+        {onAccount && !onAccount.only ? (
+          <form action={bind(chargeToBusinessAction)}><SubmitButton variant="secondary" data-testid="charge-business">{t('chargeBusiness', { business: onAccount.name, amount: payTotal })}</SubmitButton></form>
+        ) : null}
         <p className="text-small text-ink-3">{sandbox ? t('paySandboxNote') : t('payNote')}</p>
       </div>,
     );
@@ -75,7 +83,10 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
           <p className="font-medium">{t('topupAsk', a)}</p>
           {latestTopup.note ? <p className="text-small text-ink-2">“{latestTopup.note}”</p> : null}
           <div className="flex flex-wrap gap-3">
-            <form action={payTopupAction.bind(null, locale, slug, e.id, latestTopup.id)}><SubmitButton>{t('topupPay', a)}</SubmitButton></form>
+            {onAccount?.charged && !onAccount.only ? (
+              <form action={chargeTopupToBusinessAction.bind(null, locale, slug, e.id, latestTopup.id)}><SubmitButton data-testid="charge-topup-business">{t('topupChargeBusiness', { ...a, business: onAccount.name })}</SubmitButton></form>
+            ) : null}
+            <form action={payTopupAction.bind(null, locale, slug, e.id, latestTopup.id)}><SubmitButton variant={onAccount?.charged && !onAccount.only ? 'secondary' : undefined}>{t('topupPay', a)}</SubmitButton></form>
             <form action={declineTopupAction.bind(null, locale, slug, e.id, latestTopup.id)}><SubmitButton variant="secondary">{t('topupDecline')}</SubmitButton></form>
           </div>
           <p className="text-small text-ink-3">{t('topupDeclineHelp')}</p>

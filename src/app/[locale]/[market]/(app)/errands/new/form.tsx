@@ -23,29 +23,35 @@ type Props = {
   savedRunners: { id: string; name: string }[]; initialOfferTo: string | null; offerMinutes: number;
   /** Business accounts (18): teams this person may post for, with their limits (minor units as strings). */
   businesses: { id: string; name: string; capMinor: string | null; leftMinor: string | null }[]; initialBusiness: string | null;
+  /** "Post this again" (19): a finished errand's details to start from, and whether to repeat it weekly. */
+  copy?: FormCopy | null;
 };
-type Item = { name: string; qty: number; price: string };
+export type FormCopy = {
+  categoryKey: string; title: string; description: string; price: string; buying: boolean; items: Item[];
+  pickup: { kind: 'pickup' | 'purchase' | 'collect'; value: LocationValue } | null; dropoff: LocationValue; weekly: boolean;
+};
+export type Item = { name: string; qty: number; price: string };
 
 export function PostErrandForm(p: Props) {
   const t = useTranslations('post');
   const tp = useTranslations('pricing');
   const [state, formAction, pending] = useActionState(p.action, null);
-  const [priceInput, setPriceInput] = useState('');
-  const [categoryKey, setCategoryKey] = useState(p.initialCategory ?? '');
+  const [priceInput, setPriceInput] = useState(p.copy?.price ?? '');
+  const [categoryKey, setCategoryKey] = useState(p.copy?.categoryKey ?? p.initialCategory ?? '');
   const category = p.categories.find((c) => c.key === categoryKey);
-  const [buying, setBuying] = useState(false);
-  const [items, setItems] = useState<Item[]>([{ name: '', qty: 1, price: '' }]);
-  const [hasPickup, setHasPickup] = useState(false);
-  const [pickupKind, setPickupKind] = useState<'pickup' | 'purchase' | 'collect'>('pickup');
-  const [pickup, setPickup] = useState<LocationValue>(emptyLocation());
-  const [dropoff, setDropoff] = useState<LocationValue>(emptyLocation());
+  const [buying, setBuying] = useState(p.copy?.buying ?? false);
+  const [items, setItems] = useState<Item[]>(p.copy?.items.length ? p.copy.items : [{ name: '', qty: 1, price: '' }]);
+  const [hasPickup, setHasPickup] = useState(!!p.copy?.pickup);
+  const [pickupKind, setPickupKind] = useState<'pickup' | 'purchase' | 'collect'>(p.copy?.pickup?.kind ?? 'pickup');
+  const [pickup, setPickup] = useState<LocationValue>(p.copy?.pickup?.value ?? emptyLocation());
+  const [dropoff, setDropoff] = useState<LocationValue>(p.copy?.dropoff ?? emptyLocation());
   const [windowKind, setWindowKind] = useState<'asap' | 'by_time'>('asap');
   const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [publish, setPublish] = useState(true);
   // Scheduled errands (19): post now, once later, or every week on chosen days.
-  const [goLive, setGoLive] = useState<'now' | 'later' | 'weekly'>('now');
+  const [goLive, setGoLive] = useState<'now' | 'later' | 'weekly'>(p.copy?.weekly ? 'weekly' : 'now');
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const scheduling = goLive !== 'now';
   const locale = useLocale();
@@ -121,8 +127,8 @@ export function PostErrandForm(p: Props) {
       </fieldset>
 
       <div className="flex flex-col gap-5">
-        <Field id="title" label={t('titleLabel')} hint={t('titleHint')}><Input id="title" name="title" required minLength={3} maxLength={80} aria-describedby="title-hint" /></Field>
-        <Field id="description" label={t('description')} hint={t('descriptionHint')}><Textarea id="description" name="description" maxLength={2000} aria-describedby="description-hint" /></Field>
+        <Field id="title" label={t('titleLabel')} hint={t('titleHint')}><Input id="title" name="title" required minLength={3} maxLength={80} aria-describedby="title-hint" defaultValue={p.copy?.title} /></Field>
+        <Field id="description" label={t('description')} hint={t('descriptionHint')}><Textarea id="description" name="description" maxLength={2000} aria-describedby="description-hint" defaultValue={p.copy?.description} /></Field>
       </div>
 
       {category?.purchaseAllowed ? (

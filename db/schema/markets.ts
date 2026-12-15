@@ -128,6 +128,8 @@ export const marketFeeSchedules = pgTable(
     reminderOffsetsHours: integer('reminder_offsets_hours').array().notNull(),
     unfundedOfferTimeoutMinutes: integer('unfunded_offer_timeout_minutes').notNull(),
     errandDefaultExpiryHours: integer('errand_default_expiry_hours').notNull(),
+    /** Largest tip on one errand (20). NULL: up to the errand's price. */
+    tipMaxMinor: bigint('tip_max_minor', { mode: 'bigint' }),
     effectiveFrom: timestamp('effective_from', { withTimezone: true }).notNull().defaultNow(),
     effectiveTo: timestamp('effective_to', { withTimezone: true }),
     createdBy: uuid('created_by'),

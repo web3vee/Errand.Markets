@@ -10,7 +10,7 @@ import { ErrandError } from '@/modules/errands/service';
 import { participantNames } from '@/modules/messaging/service';
 import { declineTopup, PaymentError, requestTopup } from '@/modules/payments/service';
 import { defaultDb, requireAccount, requireVerifiedPhone } from '@/server/context';
-import { sendRefunds, startCheckout, startTopupCheckout } from '@/server/payments';
+import { chargeToBusiness, chargeTopupToBusiness, sendRefunds, startCheckout, startTopupCheckout } from '@/server/payments';
 import { payRunnerIfAutomated } from '@/server/payouts';
 import { onDispute, onFulfilment, onRated, onTopup } from '@/server/workflows';
 import { HANDOVER_MAX_ATTEMPTS } from '@/modules/safety/domain/safety';
@@ -52,6 +52,32 @@ export async function payAction(locale: string, slug: string, id: string) {
     redirect(errandPath({ locale, slug, id }, `?ferr=${encodeURIComponent(e.code)}`));
   }
   redirect(url);
+}
+
+/** Business invoicing (22): charge the errand to the team's account instead of paying by card. */
+export async function chargeToBusinessAction(locale: string, slug: string, id: string) {
+  const { account } = await requireVerifiedPhone(locale, slug, errandPath({ locale, slug, id }));
+  let q = '?f=paid';
+  try {
+    await chargeToBusiness(account.id, id);
+  } catch (e) {
+    if (!(e instanceof PaymentError)) throw e;
+    q = `?ferr=${encodeURIComponent(e.code)}`;
+  }
+  redirect(errandPath({ locale, slug, id }, q));
+}
+
+/** Business invoicing (22): a top-up on an errand charged to the team goes on the same account. */
+export async function chargeTopupToBusinessAction(locale: string, slug: string, id: string, topupId: string) {
+  const { account } = await requireVerifiedPhone(locale, slug, errandPath({ locale, slug, id }));
+  let q = '?f=topup_paid';
+  try {
+    await chargeTopupToBusiness(account.id, topupId);
+  } catch (e) {
+    if (!(e instanceof PaymentError)) throw e;
+    q = `?ferr=${encodeURIComponent(e.code)}`;
+  }
+  redirect(errandPath({ locale, slug, id }, q));
 }
 
 export async function startAction(locale: string, slug: string, id: string) {
