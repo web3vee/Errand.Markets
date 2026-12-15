@@ -11,6 +11,7 @@ import { REHIRE_FIRST_MINUTES, reservationActive } from '@/modules/rehire/domain
 import { defaultDb, getMarketById } from './context';
 import { deliverNotification } from './deliver-notification';
 import { enqueue, registerInline } from './jobs';
+import { reportError } from './observability';
 
 /** Side effects after state changes: notifications (and later: payments, timers). */
 async function send(userIds: string[], marketId: string, type: NotificationType, payload: Record<string, unknown>, coalesceKey?: string) {
@@ -125,7 +126,7 @@ export async function onFulfilment(step: 'paid' | 'started' | 'completed' | 'con
 }
 
 /**
- * Referrals (23): reward invites for confirmed errands and tell each person. `errandIds` null: the
+ * Referrals (24): reward invites for confirmed errands and tell each person. `errandIds` null: the
  * sweep's catch-up (auto-confirmed and dispute-released errands, and anything missed).
  */
 export async function runReferrals(errandIds: string[] | null, now = new Date()) {
@@ -147,7 +148,7 @@ export async function runReferrals(errandIds: string[] | null, now = new Date())
   return n;
 }
 
-/** Receipts (25): one notification per payment and per refund, in-app and by email (push for refunds). */
+/** Receipts (26): one notification per payment and per refund, in-app and by email (push for refunds). */
 export async function runReceipts(now = new Date()) {
   const { receiptsDue } = await import('@/modules/payments/receipts');
   const { formatMoney } = await import('@/lib/money');
@@ -251,10 +252,11 @@ export async function sweep(now = new Date()) {
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
-  const recon = await reconcileSweep(now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'reconcile.failed', error: String(e) })); return { reconciliationFindings: -1 }; });
-  const { eraseDeletedIdentities } = await import('./account-deletion');
+  const recon = await reconcileSweep(now).catch((e) => { reportError('reconcile.failed', e); return { reconciliationFindings: -1 }; });
+  const { eraseDeletedIdentities, removeDueMedia } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, referralRewards, receipts, refundsRetried, ...payoutsDone, ...recon, identitiesErased };
+  const mediaRemoved = await removeDueMedia(now);
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, referralRewards, receipts, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
 }
 
 /**
@@ -308,7 +310,7 @@ async function runInvoicing(now: Date) {
   for (const i of issued) await tell(i, 'business_invoice_issued', { due: i.dueAt.toISOString().slice(0, 10) });
   const overdue = await newlyOverdue(db, now);
   for (const i of overdue) await tell(i, 'business_invoice_overdue');
-  // A reminder a few days before it's due (25).
+  // A reminder a few days before it's due (26).
   const soon = await invoicesDueSoon(db, now);
   for (const i of soon) {
     const m = await getMarketById(i.marketId);
@@ -363,7 +365,7 @@ export async function runSchedules(now = new Date()) {
       continue;
     }
     const r = await postRun(db, run, now).catch((e) => {
-      console.error(JSON.stringify({ level: 'error', msg: 'schedules.post_failed', scheduleId: s.id, error: String(e) }));
+      reportError('schedules.post_failed', e, { market: m?.code ?? null, scheduleId: s.id });
       return { ok: false as const, reason: 'error', ended: false };
     });
     if (r.ok) {

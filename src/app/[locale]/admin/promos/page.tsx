@@ -88,7 +88,7 @@ async function program(locale: string, marketId: string, form: FormData) {
   redirect(back(locale, q));
 }
 
-/** Promo codes, referral rewards and what they cost (docs/architecture/23). Finance only, within their markets. */
+/** Promo codes, referral rewards and what they cost (docs/architecture/24). Finance only, within their markets. */
 export default async function AdminPromos({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ created?: string; saved?: string; error?: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);

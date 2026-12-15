@@ -25,7 +25,7 @@ export type ScheduleTemplate = {
   windowMinutes: number | null;
   /** Rehire (17): offered first to this saved Runner each time (to everyone if they can't be). */
   offerFirstTo: string | null;
-  /** Priority errands (26). Absent in templates saved before priority existed. */
+  /** Priority errands (27). Absent in templates saved before priority existed. */
   priority?: boolean;
 };
 export type TemplateInput = Omit<CreateErrandInput, 'customerId' | 'marketId' | 'windowKind' | 'windowEnd' | 'mediaIds' | 'publish' | 'businessAccountId' | 'scheduleId'> & { windowMinutes: number | null };

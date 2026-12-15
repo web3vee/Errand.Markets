@@ -301,7 +301,7 @@ erDiagram
     timestamptz cancelled_at
     uuid cancelled_by
     text cancel_reason_code
-    text priority "standard or priority (26)"
+    text priority "standard or priority (27)"
     uuid business_account_id "nullable, Phase 2"
   }
   errand_stops {
@@ -611,7 +611,7 @@ What we put in the MVP so these slot in without rewrites:
 | Driver accounts | Role enum value reserved. KYC tables are role-agnostic (`kyc_verifications.level`). |
 | Corporate accounts | **Built**: see [18](./18-business-accounts.md), with monthly invoice billing in [22](./22-business-invoicing.md). `errands.business_account_id` is now a foreign key; `business_members.role` is admin, poster or viewer. |
 | Subscriptions | Ledger and payment intent purposes are open enums (text + check), so adding `subscription_charge` is additive. |
-| Priority fulfilment | **Built**: see [26](./26-priority-errands.md). `errands.priority` is standard or priority; `market_fee_schedules.priority_fee_bps` sets the fee (NULL: not offered). |
+| Priority fulfilment | **Built**: see [26](./27-priority-errands.md). `errands.priority` is standard or priority; `market_fee_schedules.priority_fee_bps` sets the fee (NULL: not offered). |
 | Inter-island (SVG) | `service_areas.island`. Multi-stop `errand_stops`, each with its own `place.service_area_id`. Errands aren't tied to one area. |
 | New countries | New `markets` row + fee schedule + tax rules + runner rules + polygons + categories + translations. |
 

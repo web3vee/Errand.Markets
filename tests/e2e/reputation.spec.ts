@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { approveRunnerInDb, grantAdmin, MARKETS, newPage, rand, signIn } from './helpers';
 
-/** Runner profiles and the ops watchlist (docs/architecture/24). Ratings and badges are covered in reputation.test.ts. */
+/** Runner profiles and the ops watchlist (docs/architecture/25). Ratings and badges are covered in reputation.test.ts. */
 const m = MARKETS.ng;
 
 test('a customer opens their Runner’s profile; ops opens the watchlist — NG', async ({ browser }) => {

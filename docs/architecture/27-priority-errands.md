@@ -1,4 +1,4 @@
-# 26 — Priority errands
+# 27 — Priority errands
 
 A customer can mark an errand **Urgent** when they post it. Runners see urgent errands first, and the
 customer pays a priority fee on top of their price, all of which goes to the Runner.
@@ -8,7 +8,7 @@ customer pays a priority fee on top of their price, all of which goes to the Run
 - `market_fee_schedules.priority_fee_bps`: the fee as basis points of the errand price. NULL means the
   market doesn't offer priority, and the post form hides the option. A check keeps it between 1 and
   10,000.
-- Seeded at **20%** in every market (Q56), and set on the current schedules by migration 0046.
+- Seeded at **20%** in every market (Q57), and set on the current schedules by migration 0047.
 - The fee is worked out in the quote (`pricing/domain/quote.ts`) as its own `priority_fee` line, paid by
   the customer to the Runner, taxed like the errand price. The service fee is still a percentage of the
   price alone, not of the priority fee.

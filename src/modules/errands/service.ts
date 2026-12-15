@@ -44,7 +44,7 @@ export type CreateErrandInput = {
   businessAccountId?: string | null;
   /** Scheduled errands (19): posted by this schedule. */
   scheduleId?: string | null;
-  /** Priority errands (26): shown first to Runners, for the market's priority fee. */
+  /** Priority errands (27): shown first to Runners, for the market's priority fee. */
   priority?: boolean;
 };
 export type PublishOutcome = { errandId: string; status: 'draft' | 'open'; heldForReview: boolean };
@@ -183,7 +183,7 @@ async function publishInTx(tx: Tx, errandId: string, actorId: string, now: Date,
     }
   }
   const { fees } = await marketplaceConfig(tx, e.marketId);
-  // Priority (26): the market may have stopped offering it since the draft was made.
+  // Priority (27): the market may have stopped offering it since the draft was made.
   if (e.priority === 'priority' && !fees.priorityFeeBps) {
     if (opts.reviewCleared) return { errandId, status: 'draft', heldForReview: false };
     throw new ErrandError('priority_unavailable');
@@ -348,7 +348,7 @@ export async function getErrandForParticipant(db: Db, claims: JwtClaims, errandI
       .from(errandStops).where(eq(errandStops.errandId, errandId)).orderBy(asc(errandStops.seq));
     const visiblePlaces = stops.length ? await tx.select().from(places).where(inArray(places.id, stops.map((s) => s.placeId))) : [];
     const items = await tx.select().from(errandItems).where(eq(errandItems.errandId, errandId));
-    const photos = await tx.select({ id: media.id, width: media.width, height: media.height }).from(media).where(and(eq(media.errandId, errandId), eq(media.kind, 'errand_reference')));
+    const photos = await tx.select({ id: media.id, width: media.width, height: media.height }).from(media).where(and(eq(media.errandId, errandId), eq(media.kind, 'errand_reference'), isNull(media.removedAt)));
     const events = await tx.select().from(errandEvents).where(eq(errandEvents.errandId, errandId)).orderBy(asc(errandEvents.at));
     const [cat] = await tx.select({ key: errandCategories.key, nameKey: errandCategories.nameKey }).from(errandCategories).where(eq(errandCategories.id, e.categoryId));
     return { errand: e, category: cat!, stops, places: visiblePlaces, items, photos, events };
@@ -367,7 +367,7 @@ export type OpenErrandCard = {
   itemEstimateMinor: bigint; windowKind: string; windowEnd: Date | null; publishedAt: Date | null; expiresAt: Date | null; areaNames: LocalizedText[];
   /** Rehire (17): the customer asked for this Runner first, until `offeredUntil`. */
   offeredToMe: boolean; offeredUntil: Date | null;
-  /** Priority errands (26): urgent, and what the priority fee adds to the Runner's pay (0 if standard). */
+  /** Priority errands (27): urgent, and what the priority fee adds to the Runner's pay (0 if standard). */
   priority: boolean; priorityFeeMinor: bigint;
 };
 
@@ -378,7 +378,7 @@ export type OpenErrandCard = {
  */
 export async function browseOpenErrands(db: Db, runnerId: string, opts: {
   marketId: string; allAreas: boolean; categoryKey?: string | null; limit?: number; before?: Date | null;
-  /** Priority errands (26): only urgent ones, or only standard ones. Absent: both, urgent first. */
+  /** Priority errands (27): only urgent ones, or only standard ones. Absent: both, urgent first. */
   priority?: 'only' | 'exclude';
 }): Promise<OpenErrandCard[]> {
   return asSystem(db, 'errands.browse (safe projection for verified runner)', async (tx) => {
@@ -427,7 +427,7 @@ export async function openErrandForRunner(db: Db, runnerId: string, marketId: st
   return asSystem(db, 'errands.openForRunner (safe projection)', async (tx) => {
     const [e] = await tx.select({ description: errands.description, version: errands.version, feeScheduleId: errands.feeScheduleId }).from(errands).where(eq(errands.id, errandId));
     const items = await tx.select({ name: errandItems.name, qty: errandItems.qty, estUnitPriceMinor: errandItems.estUnitPriceMinor }).from(errandItems).where(eq(errandItems.errandId, errandId));
-    const photos = await tx.select({ id: media.id }).from(media).where(and(eq(media.errandId, errandId), eq(media.kind, 'errand_reference')));
+    const photos = await tx.select({ id: media.id }).from(media).where(and(eq(media.errandId, errandId), eq(media.kind, 'errand_reference'), isNull(media.removedAt)));
     const kinds = await tx.select({ kind: errandStops.kind, name: serviceAreas.name }).from(errandStops)
       .innerJoin(places, eq(places.id, errandStops.placeId)).innerJoin(serviceAreas, eq(serviceAreas.id, places.serviceAreaId))
       .where(eq(errandStops.errandId, errandId)).orderBy(asc(errandStops.seq));

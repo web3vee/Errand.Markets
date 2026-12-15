@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { quote, priorityFee, type FeeSchedule } from '@/modules/pricing/domain/quote';
 import { escrowReleased } from '@/modules/payments/domain/postings';
 
-// Priority errands (docs/architecture/26): 20% of the price on top, all of it to the Runner.
+// Priority errands (docs/architecture/27): 20% of the price on top, all of it to the Runner.
 const FEES: FeeSchedule = { id: 'fs1', commissionBps: 0, serviceFeeBps: 500, serviceFeeFixedMinor: null, serviceFeeMinMinor: null, serviceFeeMaxMinor: null, priorityFeeBps: 2000 };
 const base = { currency: 'NGN', minorUnit: 2, rounding: 'half_up' as const, fees: FEES, taxRules: [] };
 

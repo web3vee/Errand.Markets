@@ -15,6 +15,7 @@ import type { KycLaunch } from '@/providers/types';
 import { defaultDb, providersFor, requireVerifiedPhone } from '@/server/context';
 import { handleKycWebhook } from '@/server/webhooks';
 import type { FormState } from '../sign-in/actions';
+import { reportError } from '@/server/observability';
 
 export async function becomeRunnerAction(locale: string, marketSlug: string) {
   // Runners must be reachable: a Google account adds its phone first, then comes back here.
@@ -72,7 +73,7 @@ export async function startKycAction(locale: string, marketSlug: string, _prev: 
     }));
   } catch (e) {
     if (e instanceof KycError && ['already_approved', 'in_review', 'not_a_runner'].includes(e.code)) return { error: t(`runnerOnboarding.errors.${e.code}`) };
-    console.error('kyc start failed', e);
+    reportError('kyc.start_failed', e, { market: market.code });
     return { error: t('runnerOnboarding.launchUnavailable') };
   }
   if (launch.kind === 'url') redirect(launch.url);

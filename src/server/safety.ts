@@ -7,6 +7,7 @@ import { notify, type NotificationType } from '@/modules/notifications/service';
 import { defaultDb, getMarketById, providerDeps } from './context';
 import { enqueue } from './jobs';
 import { renderMessage } from './render-notification';
+import { reportError } from './observability';
 
 /**
  * Side effects of safety events (docs/architecture/15). Staff hear about every alert by push and SMS.
@@ -40,7 +41,7 @@ export async function raiseSosAndAlert(userId: string, errandId: string, input: 
         await markContactNotified(defaultDb(), r.alertId);
       } catch (e) {
         // Staff still have the alert (and the contact's number on it); don't fail the button press.
-        console.error(JSON.stringify({ level: 'error', msg: 'safety.contact_sms_failed', alertId: r.alertId, error: String(e) }));
+        reportError('safety.contact_sms_failed', e, { market: m.code, alertId: r.alertId });
       }
     }
   }

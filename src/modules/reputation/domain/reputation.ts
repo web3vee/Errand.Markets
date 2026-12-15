@@ -1,5 +1,5 @@
 /**
- * Runner reputation (docs/architecture/24). Pure: badges a customer sees on a Runner's profile, and why
+ * Runner reputation (docs/architecture/25). Pure: badges a customer sees on a Runner's profile, and why
  * ops should look at a Runner. Only revealed ratings count (both sides rated, or the window closed).
  */
 export type RunnerStats = {

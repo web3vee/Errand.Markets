@@ -1,4 +1,4 @@
-# 24 — Runner reputation and profiles
+# 26 — Runner reputation and profiles
 
 Customers can see who is doing their errand: rating, how many errands they've finished, how long they've
 been a Runner, a few badges, and what other customers said. Ops get a list of Runners who need a look.
@@ -17,7 +17,7 @@ and from "Your Runners". It shows:
 Only **revealed** customer ratings count: both sides rated, or the rating window closed (as everywhere
 else). Ratings Runners give customers are not shown here.
 
-**Who can open it** (Q52): a customer who has had an errand with the Runner (from acceptance on), the
+**Who can open it** (Q53): a customer who has had an errand with the Runner (from acceptance on), the
 Runner, and ops or support staff. Anyone else gets "not found". Profiles aren't public or searchable,
 so a Runner's name and areas never reach someone they haven't worked for.
 
@@ -44,7 +44,7 @@ Badges also show on "Your Runners".
 - they backed out of 3 or more errands in 30 days.
 
 Each row shows why, the numbers, strikes (Q6) and links to the admin Runner page and their profile.
-**Nothing happens automatically** (Q53): ops contact the Runner or suspend them from the admin page.
+**Nothing happens automatically** (Q54): ops contact the Runner or suspend them from the admin page.
 The Runner is never told they're on the list.
 
 Rules live in `src/modules/reputation/domain/reputation.ts` (`BADGE_RULES`, `WATCH_RULES`).

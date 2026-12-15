@@ -220,6 +220,8 @@ export function Thread({
                   ) : m.mediaId ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <a href={`/api/media/${m.mediaId}`} target="_blank" rel="noopener"><img src={`/api/media/${m.mediaId}`} alt={t('photo')} loading="lazy" className="mt-1 max-h-60 rounded-md" /></a>
+                  ) : m.mediaRemoved ? (
+                    <p className="mt-1 text-small italic text-ink-3" data-testid="media-removed">{t(m.mediaKind === 'audio' ? 'voiceNoteRemoved' : 'photoRemoved')}</p>
                   ) : null}
                   <span className="mt-0.5 block text-end text-micro text-ink-3">{timeFmt.format(new Date(m.createdAt))}</span>
                 </div>

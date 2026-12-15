@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /**
- * A Runner's profile (docs/architecture/24): rating, finished errands, time on the platform, badges and
+ * A Runner's profile (docs/architecture/25): rating, finished errands, time on the platform, badges and
  * recent comments. Only for customers who've had an errand with them, the Runner, and staff.
  */
 export default async function RunnerProfilePage({ params }: { params: Promise<{ locale: string; market: string; id: string }> }) {

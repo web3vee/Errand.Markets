@@ -1,4 +1,4 @@
-# 23 — Promo codes and invites
+# 25 — Promo codes and invites
 
 Two ways to bring people in, both **paid by the platform**. A discount never changes what the Runner
 earns: the card pays less, and the platform tops the errand's escrow up to its full price.
@@ -21,12 +21,12 @@ Items are never discounted, and there is always a real payment to refund against
 
 Codes are case-insensitive; spaces and hyphens are ignored. Limits are checked when checkout starts. If
 two customers pay at the same moment, a code with a total limit can go one or two over: we honour the
-price the customer saw (Q50).
+price the customer saw (Q51).
 
 ## Credit
 
 Credit comes from invites (below). It's used **automatically** at checkout, after any promo code, up to
-the same limit. It can't be cashed out and is lost if the account is deleted (Q51).
+the same limit. It can't be cashed out and is lost if the account is deleted (Q52).
 
 If the credit was spent on another errand before the provider confirmed this payment, or the code was
 used on another errand in the meantime, the payment is **refunded in full** (`discount_unavailable`) and

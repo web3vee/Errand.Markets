@@ -150,7 +150,7 @@ describe.each(['NG', 'VC'] as const)('invoice billing — %s', (code) => {
     await expectDbError(db().delete(businessInvoiceItems).where(eq(businessInvoiceItems.invoiceId, inv!.invoiceId)), /./);
     await expectDbError(asUser(db(), ada.claims, (tx) => tx.update(businessInvoices).set({ status: 'paid' }).where(eq(businessInvoices.id, inv!.invoiceId))), /permission denied/);
 
-    // A reminder a few days before it's due (25), once; not earlier than that.
+    // A reminder a few days before it's due (26), once; not earlier than that.
     expect((await invoicesDueSoon(db(), next)).filter((x) => x.businessId === businessId)).toHaveLength(0);
     const soon = new Date(next.getTime() + 5 * DAY);
     expect((await invoicesDueSoon(db(), soon)).filter((x) => x.businessId === businessId)).toHaveLength(1);

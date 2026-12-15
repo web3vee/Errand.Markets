@@ -6,7 +6,7 @@ import { errands } from './marketplace';
 import { paymentIntents } from './money';
 
 /**
- * Promo codes and referrals (docs/architecture/23). Discounts are paid by the platform: the customer's
+ * Promo codes and referrals (docs/architecture/24). Discounts are paid by the platform: the customer's
  * card pays less, and marketing_expense (or the customer's credit) tops escrow up to the full price, so
  * the Runner's earnings never change.
  */

@@ -1,5 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { SWEEP_CRON } from '@/jobs/functions';
+import { monitored } from '@/server/observability';
 import { sweep } from '@/server/workflows';
 
 export const runtime = 'nodejs';
@@ -13,5 +15,5 @@ export async function GET(req: Request) {
   if (!secret || got.length !== want.length || !timingSafeEqual(Buffer.from(got), Buffer.from(want))) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
-  return NextResponse.json(await sweep());
+  return NextResponse.json(await monitored('errands-sweeper', SWEEP_CRON, () => sweep()));
 }

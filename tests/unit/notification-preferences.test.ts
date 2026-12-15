@@ -16,7 +16,7 @@ describe('notification settings', () => {
     expect(channelsFor(payment, p({ pushOff: ['money'], smsOff: ['money'] }))).toEqual({ push: true, sms: true, email: false });
     expect(channelsFor(nearby, p({ jobsMode: 'digest' }))).toEqual({ push: false, sms: false, email: false });
     expect(channelsFor(nearby, p({ jobsMode: 'off' })).push).toBe(false);
-    // Email (25): receipts and invoices; only 'money' email can be switched off.
+    // Email (26): receipts and invoices; only 'money' email can be switched off.
     const receipt: TypeSpec = { push: false, sms: false, email: true, category: 'money', urgent: false };
     expect(channelsFor(receipt, DEFAULT_PREFS)).toEqual({ push: false, sms: false, email: true });
     expect(channelsFor(receipt, p({ emailOff: ['money'] })).email).toBe(false);

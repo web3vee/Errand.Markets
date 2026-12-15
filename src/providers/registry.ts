@@ -184,7 +184,7 @@ export function pushProvider(writeOutbox: (m: { to: string; body: string; market
 }
 
 /**
- * Email (docs/architecture/25): one sender for the whole platform. Sandbox markets write to the outbox.
+ * Email (docs/architecture/26): one sender for the whole platform. Sandbox markets write to the outbox.
  * Live: EMAIL_PROVIDER=resend with RESEND_API_KEY and EMAIL_FROM; null (email skipped) when not set up.
  */
 export function emailFor(m: MarketLike, deps: Deps): EmailProvider | null {

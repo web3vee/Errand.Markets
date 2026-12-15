@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/money';
 import { payoutFor, providerContext } from '@/providers/registry';
 import { defaultDb, getMarketById } from './context';
 import { enqueue } from './jobs';
+import { reportError } from './observability';
 
 type Market = MarketRecord & { id: string };
 
@@ -23,7 +24,7 @@ export async function payRunnerIfAutomated(runnerId: string | null, marketId: st
     if (r && (r.status === 'paid' || r.status === 'failed')) await notifyPayout(r.id, runnerId, market, r.status);
     return r;
   } catch (e) {
-    console.error(JSON.stringify({ level: 'error', msg: 'payout.failed_to_start', runnerId, market: market.code, error: String(e) }));
+    reportError('payout.failed_to_start', e, { market: market.code, runnerId });
     return null;
   }
 }

@@ -35,7 +35,7 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
    * Business invoicing (22): the team it was posted for. `charged`: paid on the team's account (top-ups go
    * there too); `only`: the team exists but can't be charged by this person (show nothing extra).
    */ onAccount?: { name: string; charged: boolean; only?: boolean } | null;
-  /** Promo code and credit (23): the full price, what was taken off, and why a typed code didn't work. */
+  /** Promo code and credit (24): the full price, what was taken off, and why a typed code didn't work. */
   discount?: { code: string; problem: string | null; total: string; promo: string | null; credit: string | null } | null;
 }) {
   const t = await getTranslations('fulfil');

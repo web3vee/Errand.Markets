@@ -14,9 +14,9 @@ export const ACCOUNT_TYPES = {
   service_fee_revenue: 'revenue',
   provider_fees: 'expense',
   chargeback_losses: 'expense',
-  /** Promo discounts, referral credit and bonuses (23): paid by the platform. */
+  /** Promo discounts, referral credit and bonuses (24): paid by the platform. */
   marketing_expense: 'expense',
-  /** Credit a customer can spend on errands (23). Never paid out in cash. */
+  /** Credit a customer can spend on errands (24). Never paid out in cash. */
   customer_credit: 'liability',
 } as const;
 export type AccountPurpose = keyof typeof ACCOUNT_TYPES;
@@ -140,7 +140,7 @@ export const payoutReversed = (p: { runnerId: string; amountMinor: bigint; sourc
     C('runner_payable', { type: 'user', id: p.runnerId }, p.amountMinor),
   ]);
 
-// ── Promo codes and referrals (docs/architecture/23) ───────────────────────────
+// ── Promo codes and referrals (docs/architecture/24) ───────────────────────────
 /** The rest of the price, when a promo code or credit paid part of it: escrow still holds the full total. */
 export const discountApplied = (p: { errandId: string; customerId: string; promoMinor: bigint; creditMinor: bigint }) =>
   balanced([

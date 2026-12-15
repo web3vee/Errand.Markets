@@ -124,7 +124,7 @@ export async function applyPayoutOutcome(tx: Tx, input: { payoutId: string; outc
     const items = await tx.select({ errandId: payoutItems.errandId }).from(payoutItems).where(eq(payoutItems.payoutId, p.id));
     if (items.length) {
       const done = await tx.update(errands).set({ status: 'paid_out', version: sql`${errands.version} + 1` })
-        // Only this Runner's errands: a referral bonus (23) is tied to the errand of the Runner they invited.
+        // Only this Runner's errands: a referral bonus (24) is tied to the errand of the Runner they invited.
         .where(and(inArray(errands.id, items.map((i) => i.errandId)), eq(errands.status, 'confirmed'), eq(errands.runnerId, p.runnerId))).returning({ id: errands.id });
       for (const d of done) await recordEvent(tx, d.id, 'confirmed', 'paid_out', 'paid_out', 'provider', null, { payoutId: p.id });
     }

@@ -26,10 +26,11 @@
 | 20 | [Tips](./20-tips.md) | Tip the Runner after a finished errand: suggested amounts, paid through checkout, released whole to the Runner's earnings with no commission, paid out with their next payout |
 | 21 | [Notification settings](./21-notification-settings.md) | Switch push and SMS off by category (payments, disputes, safety and account stay on), quiet hours that hold what can wait, and a daily summary of new errands for Runners |
 | 22 | [Monthly invoicing](./22-business-invoicing.md) | Finance turns invoice billing on for a business with a credit limit and terms; the team charges errands to its account, gets one invoice a month and pays by bank transfer; overdue invoices stop new charges |
-| 23 | [Promo codes and invites](./23-promos-and-referrals.md) | Finance makes promo codes; everyone gets an invite link; both people get credit when an invited customer's first errand is done, and Runners get a bonus for inviting Runners. Discounts are paid by the platform, never by the Runner |
-| 24 | [Runner reputation](./24-runner-reputation.md) | Runner profiles (rating, errands done, tenure, badges, recent comments) for customers who've worked with them; an ops watchlist for low ratings and back-outs |
-| 25 | [Receipts and email](./25-receipts-and-email.md) | A printable receipt per errand from what was actually paid and refunded; receipts, invoices and payouts by email; bank details on invoices and a reminder before they're due |
-| 26 | [Priority errands](./26-priority-errands.md) | Customers mark an errand urgent for a fee that goes to the Runner; urgent errands are listed first |
+| 23 | [Error monitoring](./23-error-monitoring.md) | Sentry: what's reported, alerts, the sweeper monitor, personal-data scrubbing, setup |
+| 24 | [Promo codes and invites](./24-promos-and-referrals.md) | Finance makes promo codes; everyone gets an invite link; both people get credit when an invited customer's first errand is done, and Runners get a bonus for inviting Runners. Discounts are paid by the platform, never by the Runner |
+| 25 | [Runner reputation](./25-runner-reputation.md) | Runner profiles (rating, errands done, tenure, badges, recent comments) for customers who've worked with them; an ops watchlist for low ratings and back-outs |
+| 26 | [Receipts and email](./26-receipts-and-email.md) | A printable receipt per errand from what was actually paid and refunded; receipts, invoices and payouts by email; bank details on invoices and a reminder before they're due |
+| 27 | [Priority errands](./27-priority-errands.md) | Customers mark an errand urgent for a fee that goes to the Runner; urgent errands are listed first |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

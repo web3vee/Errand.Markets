@@ -87,7 +87,7 @@ An admin of an active team can **confirm** or **cancel** an errand another membe
 as the poster could (say the poster is away). `actsAsCustomer` in `errands/fulfilment.ts` checks it; the
 errand event records the admin as the actor, with `onBehalfOf` the poster. Money is unchanged: refunds
 still go back to whoever paid. On the errand page the admin sees a "As the team's admin" panel and the
-proof photos (`media_team_admin_read`, migration 0047). Admins also get the "errand done, please
+proof photos (`media_team_admin_read`, migration 0048). Admins also get the "errand done, please
 confirm" notification, and the poster is told when an admin confirmed or cancelled (`team_errand_handled`).
 Paying, chatting, tips, ratings and disputes stay with the poster. Posters and viewers can only look.
 
@@ -95,7 +95,7 @@ Paying, chatting, tips, ratings and disputes stay with the poster. Posters and v
 
 When a team's errands this month (price + items, as for the budget) reach **80%** of its monthly budget,
 its admins get `business_budget_warning` once that month: the sweep checks teams with a budget and
-records the month in `business_accounts.budget_warned_month` (migration 0048).
+records the month in `business_accounts.budget_warned_month` (migration 0049).
 
 ## Account deletion and export
 

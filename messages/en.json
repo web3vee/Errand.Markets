@@ -1072,6 +1072,8 @@
       "contact_details": "For your safety, contact details can't be shared until the errand is paid for (found: {kinds}). Keep chatting and paying on Errand.markets. After payment, the Runner sees the address and contact details."
     },
     "photo": "Photo",
+    "photoRemoved": "Photo removed",
+    "voiceNoteRemoved": "Voice note removed",
     "emptyHint": "When a Runner asks about your errand, or you take one, your conversation shows up here.",
     "noMessages": "No messages yet",
     "unreadSummary": "{count, plural, one {# unread conversation} other {# unread conversations}}",
@@ -1741,7 +1743,7 @@
       },
       "share": {
         "title": "Who sees it",
-        "body": "The other people on your errand. Before payment, Runners can see the errand's description, price, items, photos and the area it's in, but not the exact places or contact numbers. After payment, the Runner you chose sees the exact places and contact numbers they need. The people you deal with see your name, and your rating once it's revealed.\n\nCompanies that work for us: hosting and storage, text-message delivery, payments and payouts, identity verification and notifications. They may only use your data to provide their service to us.\n\nAuthorities, when the law requires it, and our staff, only as far as their job needs."
+        "body": "The other people on your errand. Before payment, Runners can see the errand's description, price, items, photos and the area it's in, but not the exact places or contact numbers. After payment, the Runner you chose sees the exact places and contact numbers they need. The people you deal with see your name, and your rating once it's revealed.\n\nCompanies that work for us: hosting and storage, text-message delivery, payments and payouts, identity verification, notifications, and error monitoring (error reports have phone numbers, email addresses and similar details removed before they are sent). They may only use your data to provide their service to us.\n\nAuthorities, when the law requires it, and our staff, only as far as their job needs."
       },
       "where": {
         "title": "Where it's stored",
@@ -1749,7 +1751,7 @@
       },
       "keep": {
         "title": "How long we keep it",
-        "body": "We keep your data while your account is open.\n\nWhen you delete your account we clear your name, mobile number, email address, sign-in, the contact details and notes on your saved places, your full bank account number and your notifications straight away.\n\nSome records stay, without your name or contact details: payments, refunds, payouts and our accounting records; errands you posted or ran, with their ratings, disputes and reports; messages you sent, which the other person still sees; and the result of any identity check. We keep these only as long as the law, tax rules or resolving disputes requires. [Retention periods to be confirmed with legal advice.]"
+        "body": "We keep your data while your account is open.\n\nWhen you delete your account we clear your name, mobile number, email address, sign-in, the contact details and notes on your saved places, your full bank account number and your notifications straight away. Your profile photo and any photos you uploaded but never used are deleted too.\n\nOther photos and voice notes you added to errands, chats or support (including proof and receipt photos) are kept for 180 days in case of a dispute or a card chargeback, or until any dispute or chargeback that is still open is settled, and are then deleted.\n\nSome records stay, without your name or contact details: payments, refunds, payouts and our accounting records; errands you posted or ran, with their ratings, disputes and reports; messages you sent, which the other person still sees; and the result of any identity check. We keep these only as long as the law, tax rules or resolving disputes requires. [Retention periods to be confirmed with legal advice.]"
       },
       "rights": {
         "title": "Your choices and rights",

@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize, sep } from 'node:path';
 import type { ObjectStore } from '../types';
 
@@ -28,5 +28,10 @@ export class LocalObjectStore implements ObjectStore {
     } catch {
       return null;
     }
+  }
+  async delete(path: string) {
+    const full = this.resolve(path);
+    await rm(full, { force: true });
+    await rm(`${full}.type`, { force: true });
   }
 }

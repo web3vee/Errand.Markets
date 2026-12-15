@@ -134,6 +134,8 @@ export default async function ReportDetail({ params, searchParams }: { params: P
                     ) : m.mediaId ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <a href={`/api/media/${m.mediaId}`} target="_blank" rel="noopener"><img src={`/api/media/${m.mediaId}`} alt={t('chat.photo')} loading="lazy" className="mt-1 max-h-48 rounded-md" /></a>
+                    ) : m.mediaRemoved ? (
+                      <p className="mt-1 text-small italic text-ink-3">{t(m.mediaKind === 'message_audio' ? 'chat.voiceNoteRemoved' : 'chat.photoRemoved')}</p>
                     ) : null}
                   </li>
                 );

@@ -1,5 +1,5 @@
 /**
- * Promo codes (docs/architecture/23). Finance makes codes per market; a customer types one when paying
+ * Promo codes (docs/architecture/24). Finance makes codes per market; a customer types one when paying
  * for an accepted errand. The discount is frozen on the payment intent and posted when the payment
  * succeeds, together with any credit the customer has.
  */

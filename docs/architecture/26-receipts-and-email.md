@@ -1,4 +1,4 @@
-# 25 — Receipts, email and invoice reminders
+# 27 — Receipts, email and invoice reminders
 
 ## Receipts
 
@@ -8,13 +8,13 @@ from the errand page ("Receipt"). It is built from what actually happened, not f
 - each successful payment (the errand, item top-ups, a tip), with its receipt number (`R-` and the last
   10 characters of the payment's id) and time;
 - for the errand payment, the frozen breakdown: errand price, service fee, item estimate, tax, then any
-  promo code and credit (23), and what the card paid (or "charged to the team's account", 22);
+  promo code and credit (24), and what the card paid (or "charged to the team's account", 22);
 - every settled refund with its reason;
 - the total paid after refunds.
 
 Only the errand's customer and staff (ops, support, finance) can open it. "Print or save as PDF" uses the
 browser's print dialog; the app header and links are hidden when printing. Receipts are not tax invoices
-(Q55).
+(Q56).
 
 ### Receipt notifications
 
@@ -32,7 +32,7 @@ people who signed in with Google; phone-only accounts get the same notifications
 - **Settings:** "Email me receipts and invoices" on Notification settings (`email_off = {money}`). It's the
   only email switch; the database refuses anything else. Email never waits for quiet hours.
 - **Provider:** sandbox markets write emails to the outbox (`/dev/outbox`). Live, `EMAIL_PROVIDER=resend`
-  with `RESEND_API_KEY` and `EMAIL_FROM` (Q54). Without it, email deliveries are skipped
+  with `RESEND_API_KEY` and `EMAIL_FROM` (Q55). Without it, email deliveries are skipped
   (`email_not_configured`), nothing else changes.
 - **Content:** the notification's title as the subject, its text, a link to the page in the person's
   language, and a line saying why they got it and where to change it. Plain text and simple HTML.

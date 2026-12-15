@@ -131,7 +131,7 @@ export const notificationPreferences = pgTable('notification_preferences', {
   userId: uuid('user_id').primaryKey().references(() => users.id),
   /** Categories with push or SMS switched off (never the locked ones). */
   pushOff: text('push_off').array().notNull().default(sql`'{}'::text[]`),
-  /** Email (25): only 'money' (receipts, invoices) can be switched off; nothing else is emailed. */
+  /** Email (26): only 'money' (receipts, invoices) can be switched off; nothing else is emailed. */
   emailOff: text('email_off').array().notNull().default(sql`'{}'::text[]`),
   smsOff: text('sms_off').array().notNull().default(sql`'{}'::text[]`),
   /** Quiet hours, HH:MM in the person's market time; both or neither. */

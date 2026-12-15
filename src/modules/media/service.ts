@@ -75,9 +75,9 @@ export async function storeAudio(db: Db, store: ObjectStore, input: { ownerId: s
  */
 export async function resolveMediaForViewer(db: Db, claims: JwtClaims, mediaId: string) {
   const [viaRls] = await asUser(db, claims, (tx) => tx.select().from(media).where(eq(media.id, mediaId)));
-  if (viaRls) return viaRls;
+  if (viaRls) return viaRls.removedAt ? null : viaRls;
   return asSystem(db, 'media.view open-errand reference for verified runner', async (tx) => {
-    const [m] = await tx.select().from(media).where(and(eq(media.id, mediaId), eq(media.kind, 'errand_reference')));
+    const [m] = await tx.select().from(media).where(and(eq(media.id, mediaId), eq(media.kind, 'errand_reference'), isNull(media.removedAt)));
     if (!m?.errandId) return null;
     const [e] = await tx.select({ status: errands.status, marketId: errands.marketId }).from(errands).where(eq(errands.id, m.errandId));
     const [rp] = await tx.select({ kyc: runnerProfiles.kycStatus, marketId: runnerProfiles.marketId }).from(runnerProfiles).where(eq(runnerProfiles.userId, claims.sub));

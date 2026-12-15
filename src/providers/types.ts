@@ -22,7 +22,7 @@ export interface SmsProvider {
   send(ctx: ProviderContext, m: { toE164: string; body: string; purpose: 'otp' | 'transactional' }): Promise<{ providerRef: string }>;
 }
 
-// ── Email (docs/architecture/25) ──────────────────────────────────────────────
+// ── Email (docs/architecture/26) ──────────────────────────────────────────────
 export interface EmailProvider {
   readonly key: string;
   readonly sandbox: boolean;
@@ -73,6 +73,8 @@ export interface ObjectStore {
   readonly sandbox: boolean;
   put(path: string, bytes: Uint8Array, contentType: string): Promise<void>;
   get(path: string): Promise<{ bytes: Uint8Array; contentType: string } | null>;
+  /** Delete an object. Deleting one that isn't there is not an error. */
+  delete(path: string): Promise<void>;
   /** Short-lived URL for direct download, when the backend supports it. */
   signedUrl?(path: string, ttlSeconds: number): Promise<string | null>;
 }

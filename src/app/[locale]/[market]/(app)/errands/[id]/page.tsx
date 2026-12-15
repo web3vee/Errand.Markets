@@ -88,7 +88,7 @@ export default async function ErrandDetail({ params, searchParams }: {
   // Stage 6: what the customer pays, the cancellation fee (if set), and refunds.
   const totalMinor = quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode,
     errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor, fees, taxRules: [], priority: e.priority === 'priority' }).customerTotalMinor;
-  // Promo code and credit (23): what the card would pay now. Nothing is reserved until checkout.
+  // Promo code and credit (24): what the card would pay now. Nothing is reserved until checkout.
   const promoInput = (sp.promo ?? '').slice(0, 30);
   const preview = isCustomer && e.status === 'offer_accepted' ? await checkoutPreview(db, { customerId: account.id, errandId: e.id, totalMinor, code: promoInput || null }) : null;
   const payTotal = money(market, preview?.payMinor ?? totalMinor);
