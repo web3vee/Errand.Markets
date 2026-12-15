@@ -7,6 +7,7 @@ import { FULL_DETAIL_STATUSES } from '../errands/domain/state-machine';
 import { contactGuardApplies, findContactDetails, type ContactKind } from './domain/contact-guard';
 import { MESSAGE_MAX } from './domain/limits';
 import { flagRepeatedContactAttempts } from './reports';
+import { attachmentCols } from './attachment';
 
 export class MessagingError extends Error {
   constructor(
@@ -164,7 +165,7 @@ export async function getThread(db: Db, claims: JwtClaims, conversationId: strin
     if (opts.afterId) conds.push(gt(messages.id, opts.afterId));
     if (opts.beforeId) conds.push(lt(messages.id, opts.beforeId));
     // Fetch one extra row to know whether older history exists.
-    const cols = { id: messages.id, senderId: messages.senderId, body: messages.body, mediaId: messages.mediaId, createdAt: messages.createdAt, mediaKind: media.kind, durationMs: media.durationMs };
+    const cols = { id: messages.id, senderId: messages.senderId, body: messages.body, createdAt: messages.createdAt, ...attachmentCols(messages.mediaId) };
     const q = () => tx.select(cols).from(messages).leftJoin(media, eq(media.id, messages.mediaId)).where(and(...conds));
     const raw = opts.afterId
       ? await q().orderBy(asc(messages.id)).limit(limit)

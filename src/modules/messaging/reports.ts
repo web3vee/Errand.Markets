@@ -4,6 +4,7 @@ import { adminAuditLog, conversations, errands, media, messages, reports, runner
 import { uuidv7 } from '@/lib/ids';
 import { hitRateLimit } from '../platform/rate-limit';
 import type { ContactKind } from './domain/contact-guard';
+import { attachmentCols } from './attachment';
 
 /**
  * Trust & safety review. People report each other from chats; the system also files a report when
@@ -69,7 +70,7 @@ export async function getReport(db: Db, claims: JwtClaims, reportId: string) {
         .from(conversations).innerJoin(errands, eq(errands.id, conversations.errandId)).where(eq(conversations.id, r.conversationId))
       : [];
     const transcript = conv
-      ? await tx.select({ id: messages.id, senderId: messages.senderId, body: messages.body, mediaId: messages.mediaId, mediaKind: media.kind, durationMs: media.durationMs, createdAt: messages.createdAt })
+      ? await tx.select({ id: messages.id, senderId: messages.senderId, body: messages.body, createdAt: messages.createdAt, ...attachmentCols(messages.mediaId) })
         .from(messages).leftJoin(media, eq(media.id, messages.mediaId)).where(eq(messages.conversationId, conv.id)).orderBy(asc(messages.id)).limit(500)
       : [];
     return { report: r, subject, history, conversation: conv ?? null, transcript };

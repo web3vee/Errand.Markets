@@ -7,6 +7,7 @@ import {
 import { ACTIVE_RUNNER_STATUSES } from '@/modules/errands/domain/state-machine';
 import { leaveAllBusinesses } from '@/modules/business/service';
 import { endSchedulesFor } from '@/modules/schedules/service';
+import { scheduleOwnerMediaRemoval } from '@/modules/media/removal';
 
 /**
  * Self-service account deletion (docs/architecture/14).
@@ -93,6 +94,8 @@ export async function deleteAccount(db: Db, userId: string, now = new Date()): P
     await tx.delete(notificationDeliveries).where(inArray(notificationDeliveries.notificationId, mine));
     await tx.delete(notifications).where(eq(notifications.userId, userId));
     await tx.delete(blocks).where(eq(blocks.blockerId, userId));
+    // Uploaded files (photos, voice notes): see media/removal.ts for what goes now and what is kept a while as evidence.
+    await scheduleOwnerMediaRemoval(tx, userId, now);
     if (u.phone) await tx.delete(sandboxOutbox).where(eq(sandboxOutbox.toAddress, u.phone)); // sandbox only; empty in live mode
     return { ok: true as const };
   });
