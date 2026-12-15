@@ -20,6 +20,7 @@ export const TEST_MARKETS: MarketConfig[] = [
     runnerIdRequirement: { en: 'A national ID card or passport, and a quick selfie check', fr: "Une carte d'identité nationale ou un passeport, et un selfie" },
     kycDocuments: ['national_id', 'passport'],
     currency: { code: 'XOF', minorUnit: 0, displaySymbol: null },
+    tips: { presetsMinor: [500, 1_000, 2_000, 5_000], maxMinor: 100_000 },
     timezone: 'Africa/Dakar',
     phoneRegions: ['SN', 'CI'],
     emergencyNumbers: ['17', '112'],

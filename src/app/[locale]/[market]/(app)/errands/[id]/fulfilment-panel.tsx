@@ -2,13 +2,14 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { currencySymbol } from '@/lib/money';
 import type { MarketRecord } from '@/modules/markets/source';
 import { DISPUTABLE_STATUSES, DISPUTE_REASONS, itemDifferenceMinor, ratingWindowEnds, ratingWindowOpen } from '@/modules/errands/domain/fulfilment';
+import { TIP_NOTE_MAX, tipWindowEnds, tipWindowOpen } from '@/modules/payments/domain/tips';
 import type { errands, disputes, ratings } from '../../../../../../../db/schema';
 import { money } from '@/server/format';
 import { Input, Notice, Radio, Select, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { CompleteForm } from './complete-form';
 import {
-  cancelAction, completeAction, declineTopupAction, payTopupAction, requestTopupAction, confirmAction, disputeAction, rateAction, payAction, startAction, withdrawAction,
+  cancelAction, completeAction, declineTopupAction, payTopupAction, requestTopupAction, confirmAction, disputeAction, rateAction, payAction, startAction, tipAction, withdrawAction,
 } from './fulfil-actions';
 
 type Errand = typeof errands.$inferSelect;
@@ -22,7 +23,7 @@ export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
  * The "what happens next" block on the errand page, for the customer or the assigned Runner.
  * Forms post to server actions that re-check everything; this only decides what to offer.
  */
-export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups, askHandover }: {
+export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups, askHandover, tip = null }: {
   e: Errand; role: 'customer' | 'runner'; locale: string; slug: string; market: Market; sandbox: boolean; otherName: string;
   dispute: Dispute | null; myRating: Rating | null; theirRating: Rating | null; theirRatingHidden: boolean; now: Date;
   /** Customer total from the quote, formatted. */ payTotal: string;
@@ -31,6 +32,7 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
   /** The errand still holds the customer's money (e.g. reopened after a paid back-out). */ heldPayment: boolean;
   topups: { id: string; status: string; amount: string; note: string | null }[];
   /** Ask the Runner for the customer's handover code when they mark it done (docs/architecture/15). */ askHandover: boolean;
+  /** The tip on this errand that is paid or waiting at checkout (docs/architecture/20). */ tip?: { status: string; amount: string; note: string | null } | null;
 }) {
   const t = await getTranslations('fulfil');
   const tAll = await getTranslations();
@@ -137,6 +139,45 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
         ) : theirRatingHidden ? <p className="text-small text-ink-3">{t('ratingHidden', { name: otherName })}</p> : null}
       </section>,
     );
+  }
+
+  // ── Tips (docs/architecture/20), after confirmation ──
+  if ((s === 'confirmed' || s === 'paid_out') && e.confirmedAt) {
+    const paid = tip?.status === 'paid';
+    if (!isCustomer && paid) {
+      blocks.push(
+        <Notice key="tip" tone="success">
+          <span data-testid="tip-received">{t('tipReceived', { name: otherName, amount: tip.amount })}</span>
+          {tip.note ? <span className="mt-1 block text-ink-2">“{tip.note}”</span> : null}
+        </Notice>,
+      );
+    } else if (isCustomer && paid) {
+      blocks.push(<Notice key="tip" tone="success"><span data-testid="tip-given">{t('tipGiven', { name: otherName, amount: tip.amount })}</span></Notice>);
+    } else if (isCustomer && market.tips && tipWindowOpen(e.confirmedAt, now)) {
+      const cur = currencySymbol(market.currency, market.formatLocale);
+      blocks.push(
+        <section key="tip" aria-labelledby="tip-h" className="flex flex-col gap-3 rounded-md border border-line p-4" data-testid="tip-form">
+          <h3 id="tip-h" className="text-h3">{t('tipTitle', { name: otherName })}</h3>
+          <p className="text-small text-ink-3">{t('tipLead', { name: otherName, time: when(tipWindowEnds(e.confirmedAt)) })}</p>
+          {tip?.status === 'pending' ? <p className="text-small text-ink-2" data-testid="tip-pending">{t('tipPending', { amount: tip.amount })}</p> : null}
+          <form action={bind(tipAction)} className="flex flex-col gap-3">
+            <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
+              <legend className="sr-only">{t('tipAmount')}</legend>
+              {market.tips.presetsMinor.map((p, i) => (
+                <Radio key={p} name="preset" value={p} defaultChecked={i === 0} label={<span className="tabular-nums">{money(market, BigInt(p))}</span>} />
+              ))}
+            </fieldset>
+            <label className="flex flex-col gap-1.5 text-small font-medium">{t('tipOther')} ({cur})
+              <Input name="custom" inputMode="decimal" dir="ltr" className="w-44 text-start tabular-nums" aria-describedby="tip-max" />
+              <span id="tip-max" className="font-normal text-ink-3">{t('tipMax', { amount: money(market, BigInt(market.tips.maxMinor)) })}</span>
+            </label>
+            <label className="flex flex-col gap-1.5 text-small font-medium">{t('tipNote', { name: otherName })}<Textarea name="note" maxLength={TIP_NOTE_MAX} rows={2} /></label>
+            <SubmitButton className="self-start">{t('tipSubmit')}</SubmitButton>
+            <p className="text-small text-ink-3">{t('tipAllToRunner', { name: otherName })}{sandbox ? ` ${t('paySandboxNote')}` : ''}</p>
+          </form>
+        </section>,
+      );
+    }
   }
 
   // ── Refunds (customer) ──

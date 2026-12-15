@@ -42,6 +42,9 @@ export type PeriodMetrics = {
   paidIn: bigint;
   refunded: bigint;
   paidOut: bigint;
+  /** Tips paid in the period (docs/architecture/20): their total (also counted in paidIn) and how many. */
+  tips: bigint;
+  tipCount: number;
 };
 
 export type AreaRow = { areaId: string; name: Record<string, string>; posted: number; filled: number; expiredUnfilled: number; medianAcceptMin: number | null; runners: number };
@@ -111,7 +114,11 @@ async function periodMetrics(tx: Tx, marketId: string, from: Date, to: Date): Pr
       (select coalesce(sum(amount_minor), 0)::text from refunds where market_id = ${marketId} and status = 'succeeded'
         and settled_at >= ${ts(from)} and settled_at < ${ts(to)}) as refunded,
       (select coalesce(sum(amount_minor), 0)::text from payouts where market_id = ${marketId} and status = 'paid'
-        and paid_at >= ${ts(from)} and paid_at < ${ts(to)}) as paid_out`);
+        and paid_at >= ${ts(from)} and paid_at < ${ts(to)}) as paid_out,
+      (select coalesce(sum(amount_minor), 0)::text from tips where market_id = ${marketId} and status = 'paid'
+        and paid_at >= ${ts(from)} and paid_at < ${ts(to)}) as tips,
+      (select count(*)::int from tips where market_id = ${marketId} and status = 'paid'
+        and paid_at >= ${ts(from)} and paid_at < ${ts(to)}) as tip_count`);
   return {
     posted: Number(m.posted ?? 0), filled: Number(m.filled ?? 0), expiredUnfilled: Number(m.expired_unfilled ?? 0),
     medianAcceptMin: num(m.median_min), p90AcceptMin: num(m.p90_min),
@@ -119,6 +126,7 @@ async function periodMetrics(tx: Tx, marketId: string, from: Date, to: Date): Pr
     runnerWithdrawals: Number(r.runner_withdrawals ?? 0), activeRunners: Number(r.active_runners ?? 0), newRunners: Number(r.new_runners ?? 0),
     customers: Number(m.customers ?? 0), returningCustomers: Number(m.returning_customers ?? 0), safetyAlerts: Number(r.safety_alerts ?? 0),
     paidIn: BigInt(String(r.paid_in ?? '0')), refunded: BigInt(String(r.refunded ?? '0')), paidOut: BigInt(String(r.paid_out ?? '0')),
+    tips: BigInt(String(r.tips ?? '0')), tipCount: Number(r.tip_count ?? 0),
   };
 }
 

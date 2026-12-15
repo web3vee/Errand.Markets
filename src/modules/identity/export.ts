@@ -7,7 +7,7 @@ import { asSystem, type Db, type Tx } from '../../../db/client';
  * What's included is what is *about them or theirs*: their profile, the errands they posted (in full),
  * the errands they ran (without the customer's addresses or contact numbers, which are the customer's),
  * messages they sent, their support conversations, ratings they gave and the ones they received once
- * revealed (blind ratings stay blind), payments, refunds, payouts, bank details (last 4 digits only),
+ * revealed (blind ratings stay blind), payments, refunds, payouts, tips given and received, bank details (last 4 digits only),
  * identity checks (status only), notifications, the files they uploaded (details, not the files), the
  * live locations they shared as a Runner and the safety alerts they raised (docs/architecture/15).
  * Staff notes and other people's personal details are left out. Money is in minor units, as text.
@@ -71,6 +71,8 @@ export async function exportAccountData(db: Db, userId: string, now = new Date()
       refunds: await rows(tx, sql`select r.id, r.errand_id, r.amount_minor::text, r.currency, r.reason_code, r.status, r.created_at, r.settled_at
         from refunds r join errands e on e.id = r.errand_id where e.customer_id = ${uid} order by r.created_at`),
       payouts: await rows(tx, sql`select id, amount_minor::text, currency, provider, status, created_at, paid_at from payouts where runner_id = ${uid} order by created_at`),
+      tipsGiven: await rows(tx, sql`select errand_id, amount_minor::text, currency, note, status, created_at, paid_at from tips where customer_id = ${uid} order by created_at`),
+      tipsReceived: await rows(tx, sql`select errand_id, amount_minor::text, currency, note, paid_at from tips where runner_id = ${uid} and status = 'paid' order by paid_at`),
       bankAccounts: await rows(tx, sql`select bank_name, account_name, account_number_last4, status, created_at from payout_accounts where user_id = ${uid} order by created_at`),
       notifications: await rows(tx, sql`select type, payload, read_at, created_at from notifications where user_id = ${uid} order by created_at`),
       uploads: await rows(tx, sql`select id, kind, errand_id, content_type, bytes, created_at from media where owner_id = ${uid} order by created_at`),

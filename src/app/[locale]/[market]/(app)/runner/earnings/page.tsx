@@ -1,5 +1,7 @@
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
+import Link from 'next/link';
 import { activeAccount, DEFAULT_BATCH_SCHEDULE, earningsFor } from '@/modules/payments/payouts';
+import { tipsForRunner } from '@/modules/payments/tips';
 import { payoutFor, providerContext } from '@/providers/registry';
 import { defaultDb } from '@/server/context';
 import { money } from '@/server/format';
@@ -25,10 +27,11 @@ export default async function Earnings({ params, searchParams }: { params: Promi
   const format = await getFormatter();
   const db = defaultDb();
   const provider = payoutFor(market);
-  const [e, bank, banks] = await Promise.all([
+  const [e, bank, banks, tips] = await Promise.all([
     earningsFor(db, account.id, { id: market.id, currency: market.currency.code }),
     activeAccount(db, account.id),
     provider.listBanks(providerContext(market, locale)).catch(() => []),
+    tipsForRunner(db, account.id, market.id),
   ]);
   const when = (d: Date) => format.dateTime(d, { dateStyle: 'medium', timeZone: market.timezone });
   return (
@@ -40,6 +43,29 @@ export default async function Earnings({ params, searchParams }: { params: Promi
         <div><dt className="text-small text-ink-3">{t('inTransit')}</dt><dd className="text-h2 tabular-nums" data-testid="earnings-in-transit">{money(market, e.inTransitMinor)}</dd></div>
       </dl>
       <p className="mt-3 text-small text-ink-3">{provider.mode === 'automated' ? t('howNG') : t('howBatch', { days: weekdayList((market.payoutBatchSchedule ?? DEFAULT_BATCH_SCHEDULE).weekdays, locale) })}</p>
+
+      <section className="mt-10" aria-labelledby="tips-h" data-testid="earnings-tips">
+        <h2 id="tips-h" className="text-h3">{t('tipsTitle')}</h2>
+        {tips.count === 0 ? <p className="mt-2 text-ink-2">{t('tipsEmpty')}</p> : (
+          <>
+            <p className="mt-2"><span className="text-h2 tabular-nums" data-testid="tips-total">{money(market, tips.totalMinor)}</span>{' '}
+              <span className="text-small text-ink-3">{t('tipsCount', { count: tips.count })}</span></p>
+            <p className="mt-1 text-small text-ink-3">{t('tipsLead')}</p>
+            <ul className="mt-3 border-t border-line">
+              {tips.recent.map((x) => (
+                <li key={x.id} className="border-b border-line py-3">
+                  <span className="flex items-center justify-between gap-3">
+                    <Link href={`/${locale}/${slug}/errands/${x.errandId}`} className="min-w-0 truncate underline">{x.title}</Link>
+                    <span className="tabular-nums font-medium">{money(market, x.amountMinor)}</span>
+                  </span>
+                  {x.note ? <span className="mt-1 block text-small text-ink-2">“{x.note}”</span> : null}
+                  {x.paidAt ? <span className="block text-small text-ink-3">{when(x.paidAt)}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <section className="mt-10" aria-labelledby="bank-h">
         <h2 id="bank-h" className="text-h3">{t('accountTitle')}</h2>

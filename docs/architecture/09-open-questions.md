@@ -41,6 +41,9 @@
 | Q43 | **Team limits for scheduled errands.** Check the budget when scheduling, or at each run? | At each run, as for any errand; a run over budget is skipped and the customer told. | Built with default |
 | Q44 | **A saved Runner offered first is no longer available** at run time. | Post to everyone instead of skipping the run. | Built with default |
 | Q45 | **Reminders** before a run: when and how? | One push an hour before, not for a run less than an hour after the schedule was made. | Built with default |
+| Q46 | **Tip amounts** (20). The presets offered and the most one tip can be, per market. | NG ₦500 / ₦1,000 / ₦2,000, at most ₦50,000. VC EC$5 / EC$10 / EC$20, at most EC$500. Customers can type any amount up to the maximum. | Built with default |
+| Q47 | **Tip window** (20). How long after confirming can a customer tip? | 7 days, the same as the rating window. | Built with default |
+| Q48 | **Tips on team errands** (20). Do they count against the business's monthly budget? | No: the budget counts price and items. The poster pays the tip personally; the statement shows it as paid on that errand. | Built with default |
 
 ## Blocking Stage 3 (auth)
 

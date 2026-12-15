@@ -16,6 +16,7 @@ import { Container } from '@/ui/primitives/container';
 import { fulfilmentMedia, hasRated, latestDispute, ratingsForErrand, ratingSummary } from '@/modules/errands/fulfilment';
 import { providerMode } from '@/providers/registry';
 import { paymentsForErrand, topupsForErrand } from '@/modules/payments/service';
+import { tipForErrand } from '@/modules/payments/tips';
 import { quote } from '@/modules/pricing/domain/quote';
 import { editPriceAction, publishDraftAction } from './actions';
 import { FulfilmentPanel, ProofSection } from './fulfilment-panel';
@@ -87,6 +88,9 @@ export default async function ErrandDetail({ params, searchParams }: {
     role ? handoverVerified(db, id) : Promise.resolve(null),
     role ? myActiveAlert(db, session.claims, id) : Promise.resolve(null),
   ]);
+  const tipRow = role && e.runnerId && (e.status === 'confirmed' || e.status === 'paid_out') ? await tipForErrand(db, session.claims, id) : null;
+  // A Runner only sees a tip once it's paid.
+  const tip = tipRow && (isCustomer || tipRow.status === 'paid') ? { status: tipRow.status, amount: money(market, tipRow.amountMinor), note: tipRow.note } : null;
   const refundRows = isCustomer ? (await paymentsForErrand(db, session.claims, id)).refunds.map((r) => ({ id: r.id, amount: money(market, r.amountMinor), status: r.status })) : [];
 
   return (
@@ -117,6 +121,7 @@ export default async function ErrandDetail({ params, searchParams }: {
         {sp.error ? <Notice tone="danger">{t.has(`post.errors.${sp.error}`) ? t(`post.errors.${sp.error}` as never, { amount: '', labels: '' } as never) : t('common.error')}</Notice> : null}
         {sp.f === 'cancelled' ? <Notice tone="success">{t('fulfil.cancelled')}</Notice> : null}
         {sp.f === 'rated' ? <Notice tone="success">{t('fulfil.rated')}</Notice> : null}
+        {sp.f === 'tipped' ? <Notice tone="success">{t('fulfil.tipped')}</Notice> : null}
         {sp.f === 'checked_in' ? <Notice tone="success">{t('safety.checkedIn')}</Notice> : null}
         {sp.f === 'runner_saved' ? <Notice tone="success">{t('rehire.saved')}</Notice> : null}
         {sp.f === 'opened' ? <Notice tone="success">{t('rehire.opened')}</Notice> : null}
@@ -126,7 +131,7 @@ export default async function ErrandDetail({ params, searchParams }: {
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
           dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
-          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} />
+          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} tip={tip} />
       ) : null}
 
       {isCustomer ? (

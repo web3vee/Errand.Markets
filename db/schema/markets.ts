@@ -26,6 +26,8 @@ export const markets = pgTable('markets', {
   kycDocuments: text('kyc_documents').array().notNull(),
   /** Bank-payout batch schedule ({ weekdays, hour } in market time); NULL = Monday and Thursday from 09:00. */
   payoutBatchSchedule: jsonb('payout_batch_schedule').$type<{ weekdays: number[]; hour: number }>(),
+  /** Tips (docs/architecture/20): preset amounts and the most one tip can be, in minor units. NULL = tips are off. */
+  tipSettings: jsonb('tip_settings').$type<{ presetsMinor: number[]; maxMinor: number }>(),
   /** Countries whose numbers can sign up here, primary first (ISO 3166-1 alpha-2). */
   phoneRegions: text('phone_regions').array().notNull(),
   /** Public emergency numbers shown next to the "Get help" button (e.g. {112}). */

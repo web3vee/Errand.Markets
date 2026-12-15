@@ -122,6 +122,13 @@ export async function onTopup(step: 'requested' | 'declined' | 'paid', f: { erra
   if (step === 'paid' && f.runnerId) await send([f.runnerId], f.marketId, 'topup_paid', { title: f.title, errandId: f.errandId, amount, url });
 }
 
+/** A tip was paid (docs/architecture/20): tell the Runner, with the customer's note. */
+export async function onTipPaid(f: { tipId: string; errandId: string; marketId: string; runnerId: string; title: string; amountMinor: bigint }) {
+  const m = await getMarketById(f.marketId);
+  const amount = m ? (await import('@/lib/money')).formatMoney(f.amountMinor, m.currency, m.formatLocale) : '';
+  await send([f.runnerId], f.marketId, 'tip_received', { title: f.title, errandId: f.errandId, amount, url: path(m?.slug, `/errands/${f.errandId}`) });
+}
+
 export async function onDispute(f: Fulfilment & { raisedRole: 'customer' | 'runner' }) {
   const other = f.raisedRole === 'customer' ? f.runnerId : f.customerId;
   if (other) await send([other], f.marketId, 'errand_disputed', { title: f.title, errandId: f.errandId, url: await errandUrl(f) });

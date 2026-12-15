@@ -70,6 +70,15 @@ const MarketConfigShape = z.object({
     weekdays: z.array(z.number().int().min(0).max(6)).min(1).refine((d) => new Set(d).size === d.length, 'duplicate weekday'),
     hour: z.number().int().min(0).max(23),
   }).optional(),
+  /**
+   * Tips (docs/architecture/20): the amounts offered on the rating screen (1–4, ascending) and the most
+   * one tip can be, in the currency's minor units. Omitted = tips are off in this market.
+   */
+  tips: z.object({
+    presetsMinor: z.array(z.number().int().positive()).min(1).max(4)
+      .refine((p) => p.every((v, i) => i === 0 || v > p[i - 1]!), 'presets must be ascending'),
+    maxMinor: z.number().int().positive(),
+  }).refine((t) => t.presetsMinor.every((p) => p <= t.maxMinor), 'a preset is above the maximum').optional(),
   currency: z.object({
     code: z.string().regex(/^[A-Z]{3}$/),
     /** digits after the decimal point; NEVER assumed (JPY 0, XCD 2, KWD 3) */

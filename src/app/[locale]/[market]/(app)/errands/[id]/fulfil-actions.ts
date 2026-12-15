@@ -10,7 +10,7 @@ import { ErrandError } from '@/modules/errands/service';
 import { participantNames } from '@/modules/messaging/service';
 import { declineTopup, PaymentError, requestTopup } from '@/modules/payments/service';
 import { defaultDb, requireAccount, requireVerifiedPhone } from '@/server/context';
-import { sendRefunds, startCheckout, startTopupCheckout } from '@/server/payments';
+import { sendRefunds, startCheckout, startTipCheckout, startTopupCheckout } from '@/server/payments';
 import { payRunnerIfAutomated } from '@/server/payouts';
 import { onDispute, onFulfilment, onRated, onTopup } from '@/server/workflows';
 import { HANDOVER_MAX_ATTEMPTS } from '@/modules/safety/domain/safety';
@@ -185,4 +185,22 @@ export async function declineTopupAction(locale: string, slug: string, id: strin
     q = `?ferr=${encodeURIComponent(e.code)}`;
   }
   redirect(errandPath({ locale, slug, id }, q));
+}
+
+// ── Tips (docs/architecture/20) ──────────────────────────────────────────────
+/** Customer tips their Runner after confirming: a typed amount wins over the chosen preset; then off to checkout. */
+export async function tipAction(locale: string, slug: string, id: string, form: FormData) {
+  const { account, market } = await requireVerifiedPhone(locale, slug, errandPath({ locale, slug, id }));
+  const custom = String(form.get('custom') ?? '').trim();
+  const preset = String(form.get('preset') ?? '');
+  const amountMinor = custom ? parseAmountToMinor(custom, market.currency.minorUnit, market.formatLocale)
+    : market.tips?.presetsMinor.some((p) => String(p) === preset) ? BigInt(preset) : null;
+  let url: string;
+  try {
+    url = await startTipCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164, email: account.email }, id, { amountMinor, note: String(form.get('note') ?? '') });
+  } catch (e) {
+    if (!(e instanceof PaymentError)) throw e;
+    redirect(errandPath({ locale, slug, id }, `?ferr=${encodeURIComponent(e.code)}`));
+  }
+  redirect(url);
 }

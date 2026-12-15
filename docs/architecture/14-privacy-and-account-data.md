@@ -66,7 +66,8 @@ The checks and the changes run in one transaction, under `FOR UPDATE` on the use
 | Their places: contact name, phone, address text and landmark cleared; pin rounded to 2 decimals (~1 km) | KYC verification rows, including the ID-number hash, so a banned person can't return with the same ID |
 | Payout accounts: full encrypted number and provider recipient removed (last 4 and bank name kept) | Uploaded files (proof, receipts, chat photos and voice notes) |
 | Push subscriptions, notifications and their deliveries, blocks they made, sandbox SMS outbox rows | Safety alerts they raised (evidence, like disputes) |
-| Live locations they shared as a Runner ([15](./15-safety.md)) | |
+| Live locations they shared as a Runner ([15](./15-safety.md)) | Tips given and received (amounts; [20](./20-tips.md)) |
+| Notes on tips they gave | |
 
 Then:
 

@@ -26,6 +26,8 @@ export const MARKET_SEED: MarketConfig[] = [
     runnerIdRequirement: { en: 'Your NIN and a quick selfie check' },
     kycDocuments: ['nin'],
     currency: { code: 'NGN', minorUnit: 2, displaySymbol: null },
+    // Q46 default: ₦500 / ₦1,000 / ₦2,000, at most ₦50,000 (docs/architecture/20).
+    tips: { presetsMinor: [50_000, 100_000, 200_000], maxMinor: 5_000_000 },
     timezone: 'Africa/Lagos',
     phoneRegions: ['NG'],
     emergencyNumbers: ['112'],
@@ -52,6 +54,8 @@ export const MARKET_SEED: MarketConfig[] = [
     runnerIdRequirement: { en: "A national ID card, passport or driver's licence, and a quick selfie check" },
     kycDocuments: ['national_id', 'passport', 'drivers_licence'],
     currency: { code: 'XCD', minorUnit: 2, displaySymbol: 'EC$' },
+    // Q46 default: EC$5 / EC$10 / EC$20, at most EC$500.
+    tips: { presetsMinor: [500, 1_000, 2_000], maxMinor: 50_000 },
     timezone: 'America/St_Vincent',
     phoneRegions: ['VC'],
     emergencyNumbers: ['911', '999'],

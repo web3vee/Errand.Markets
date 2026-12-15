@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { bigint, bigserial, boolean, char, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { jsonb } from './json';
-import { chargebackStatus, ledgerAccountType, ledgerSide, payoutAccountStatus, reconIssueStatus, topupStatus, payoutBatchStatus, payoutStatus, paymentPurpose, paymentStatus, refundStatus } from './enums';
+import { chargebackStatus, ledgerAccountType, ledgerSide, payoutAccountStatus, reconIssueStatus, topupStatus, payoutBatchStatus, payoutStatus, paymentPurpose, paymentStatus, refundStatus, tipStatus } from './enums';
 import { users } from './identity';
 import { markets } from './markets';
 import { errands } from './marketplace';
@@ -257,4 +257,35 @@ export const reconciliationIssues = pgTable(
     resolvedAt: timestamp('resolved_at', { withTimezone: true }),
   },
   (t) => [uniqueIndex('recon_issue_open_subject').on(t.kind, t.subjectKey).where(sql`status = 'open'`)],
+);
+
+// ── Tips (docs/architecture/20) ──────────────────────────────────────────────
+/**
+ * A customer thanks their Runner with money after confirming an errand. All of it goes to the Runner
+ * (no service fee; the platform absorbs the processing fee, as for any payment). At most one tip is
+ * paid per errand, and at most one is waiting at checkout.
+ */
+export const tips = pgTable(
+  'tips',
+  {
+    id: uuid('id').primaryKey(),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    errandId: uuid('errand_id').notNull().references(() => errands.id),
+    customerId: uuid('customer_id').notNull().references(() => users.id),
+    runnerId: uuid('runner_id').notNull().references(() => users.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    /** A short thank-you shown to the Runner once the tip is paid. */
+    note: text('note'),
+    status: tipStatus('status').notNull().default('pending'),
+    paymentIntentId: uuid('payment_intent_id').references(() => paymentIntents.id),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    createdAt,
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('tips_runner').on(t.runnerId, t.paidAt),
+    index('tips_payment_intent').on(t.paymentIntentId),
+    uniqueIndex('tips_one_live_per_errand').on(t.errandId).where(sql`status in ('pending', 'paid')`),
+  ],
 );

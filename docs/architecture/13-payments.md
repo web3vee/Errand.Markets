@@ -120,6 +120,8 @@ This added three state transitions (`funded → open`, `in_progress → open`, `
 3. One request can be open at a time. It closes when the errand is completed, disputed or backed out of, and a payment arriving after that is refunded.
 4. At release, the Runner is reimbursed up to the estimate plus paid top-ups. Any unspent amount goes back to the customer.
 
+**Tips.** After confirming, the customer can tip the Runner through the same checkout (`purpose = 'tip'`). Ledger `tip_funded` then `tip_released`: the whole tip passes through the errand's escrow to `runner_payable` and is paid out with the Runner's earnings. See [20](./20-tips.md).
+
 **Chargebacks.** A provider chargeback (Paystack `charge.dispute.create`, field names UNVERIFIED) is recorded once.
 - If the errand isn't finished, it's frozen as a dispute (reason "card payment disputed with the bank").
 - A finance admin settles it as **won** (nothing moves) or **lost**:

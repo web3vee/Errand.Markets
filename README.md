@@ -47,7 +47,8 @@ FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIREBASE_PROJECT_ID=demo-errand FIREB
 
 A market is configuration, not code: add an entry to `db/seed/markets.ts` (currency, timezone, phone countries,
 providers, the identity documents Runners may verify with (`kycDocuments`), for bank-file payouts the
-batch days and hour (`payoutBatchSchedule`, default Monday and Thursday from 09:00), service areas, and its name /
+batch days and hour (`payoutBatchSchedule`, default Monday and Thursday from 09:00), the tip presets and maximum
+(`tips`; leave it out to turn tips off), service areas, and its name /
 launch region / ID requirement / area names per UI language) and run
 `pnpm db:migrate`. Nothing in `messages/*.json` is market-specific. A market can span several countries: list
 them all in `phoneRegions` and `geoCountries`. Providers are chosen by

@@ -86,6 +86,14 @@ export function cancellationSettled(p: { errandId: string; runnerId: string; tot
   return { legs, runnerMinor: fee, refundMinor: refund };
 }
 
+/**
+ * A paid tip (docs/architecture/20) passes straight through the errand's escrow to the Runner: all of it,
+ * no service fee or commission. Posted in the same transaction as the tip's escrow funding, so the
+ * errand's escrow is back to zero at commit.
+ */
+export const tipReleased = (p: { errandId: string; runnerId: string; amountMinor: bigint }) =>
+  balanced([D('customer_escrow', { type: 'errand', id: p.errandId }, p.amountMinor), C('runner_payable', { type: 'user', id: p.runnerId }, p.amountMinor)]);
+
 /** Everything held goes back to the customer (dispute refund, late or mismatched payment). */
 export const fullRefundInitiated = (p: { errandId: string; amountMinor: bigint }) =>
   balanced([D('customer_escrow', { type: 'errand', id: p.errandId }, p.amountMinor), C('refunds_payable', platform, p.amountMinor)]);

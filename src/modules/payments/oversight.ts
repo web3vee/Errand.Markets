@@ -3,7 +3,7 @@
  */
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { asSystem, type Db, type Tx } from '../../../db/client';
-import { chargebacks, disputes, errands, paymentIntents, payouts, reconciliationIssues, refunds } from '../../../db/schema';
+import { chargebacks, disputes, errands, paymentIntents, payouts, reconciliationIssues, refunds, tips } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import type { Money } from '@/providers/types';
 import { recordEvent } from '../errands/service';
@@ -73,6 +73,8 @@ export async function resolveChargeback(db: Db, input: { adminId: string; scope:
             legs: [{ purpose: 'runner_payable', owner: { type: 'user', id: e.runnerId }, side: 'debit', amountMinor: recovered }, { purpose: 'chargeback_losses', owner: { type: 'platform' }, side: 'credit', amountMinor: recovered }] });
         }
       }
+      // A tip the bank took back no longer counts as paid (its money was already the Runner's: see againstRunner).
+      if (intent!.purpose === 'tip') await tx.update(tips).set({ status: 'refunded' }).where(and(eq(tips.paymentIntentId, intent!.id), eq(tips.status, 'paid')));
       // The bank gave the customer their money back: a frozen errand ends as refunded.
       if (e?.status === 'disputed') {
         await tx.update(disputes).set({ status: 'resolved', outcome: 'refund_customer', resolvedBy: input.adminId, resolvedAt: now, resolutionNote: 'chargeback lost' })

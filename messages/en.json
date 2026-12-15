@@ -732,6 +732,10 @@
     "schedule_skipped": {
       "title": "“{title}” wasn't posted",
       "body": "We skipped it this time: {reason, select, missed {we couldn't post it on time} business_over_budget {it would have gone over the team's monthly budget} business_over_cap {it's worth more than the team allows per errand} business_not_allowed {you can no longer post for that team} account_not_allowed {your account can't post errands right now} prohibited {it mentions something we can't carry} price_below_minimum {the price is now below the market's minimum} invalid_category {that kind of errand isn't offered any more} invalid_area {one of its areas isn't served any more} other {something went wrong}}."
+    },
+    "tip_received": {
+      "title": "You got a tip",
+      "body": "The customer tipped you {amount} for “{title}”."
     }
   },
   "errandStatus": {
@@ -929,7 +933,8 @@
       "chargeback_lost": "Chargeback lost — customer refunded by their bank",
       "offer_passed": "Your Runner couldn’t take it: open to all",
       "offer_opened": "Opened to all Runners",
-      "offer_lapsed": "Open to all Runners"
+      "offer_lapsed": "Open to all Runners",
+      "tip_paid": "Tip added"
     },
     "contact": "Contact"
   },
@@ -1189,7 +1194,11 @@
       "withdraw_after_purchase": "You've started a shopping errand and may have bought items. Report a problem instead.",
       "price_locked": "The price can't change after you've paid.",
       "topup_pending": "You've already asked. Wait for the customer's answer.",
-      "invalid_amount": "Enter an amount above zero."
+      "invalid_amount": "Enter an amount above zero.",
+      "tips_off": "Tips aren’t available in this market.",
+      "tip_too_large": "That’s more than a tip can be here. Choose a smaller amount.",
+      "tip_closed": "The time to add a tip has passed.",
+      "already_tipped": "You’ve already tipped for this errand."
     },
     "panelLabel": "Next steps",
     "pay": "Pay {amount}",
@@ -1221,7 +1230,19 @@
     "topupDecline": "Decline",
     "topupDeclineHelp": "If you decline, agree with your Runner in chat what to buy within the budget, or cancel.",
     "topupPaidCustomer": "You added {amount} for items.",
-    "topupDeclinedCustomer": "You declined the extra {amount}."
+    "topupDeclinedCustomer": "You declined the extra {amount}.",
+    "tipTitle": "Thank {name} with a tip",
+    "tipLead": "Optional. You can add a tip until {time}.",
+    "tipAmount": "Tip amount",
+    "tipOther": "Or another amount",
+    "tipMax": "Up to {amount}.",
+    "tipNote": "A note for {name} (optional)",
+    "tipSubmit": "Add tip",
+    "tipAllToRunner": "All of your tip goes to {name}. We take no fee from it.",
+    "tipPending": "Your tip of {amount} hasn’t been paid yet. Add it again to go back to the payment page.",
+    "tipGiven": "You tipped {name} {amount}. Thank you!",
+    "tipReceived": "{name} tipped you {amount}.",
+    "tipped": "Thank you! Your tip is on its way to your Runner."
   },
   "adminDisputes": {
     "nav": "Disputes",
@@ -1314,7 +1335,11 @@
       "bank_required": "Choose your bank.",
       "unavailable": "Payouts aren't available in this market yet."
     },
-    "nav": "Earnings"
+    "nav": "Earnings",
+    "tipsTitle": "Tips",
+    "tipsEmpty": "No tips yet. Customers can add one after they confirm an errand.",
+    "tipsCount": "({count, plural, one {# tip} other {# tips}})",
+    "tipsLead": "Tips are yours in full and are paid out with your earnings."
   },
   "adminPayouts": {
     "nav": "Payouts",
@@ -1880,7 +1905,7 @@
     "runnerWithdrawals": "Runners who backed out after payment",
     "safetyAlerts": "Safety alerts",
     "money": "Money ({currency})",
-    "moneyLead": "Settled in the period: card and mobile money payments in, refunds back to customers, and payouts to Runners.",
+    "moneyLead": "Settled in the period: card and mobile money payments in (tips included), refunds back to customers, payouts to Runners, and tips.",
     "paidIn": "Paid in",
     "refunded": "Refunded",
     "paidOut": "Paid out to Runners",
@@ -1898,7 +1923,9 @@
       "change": "{change} vs the previous {days} days",
       "points": "{change} pts vs the previous {days} days",
       "minutes": "{change} min vs the previous {days} days"
-    }
+    },
+    "tips": "Tips to Runners",
+    "tipCount": "{count, plural, one {# tip} other {# tips}}"
   },
   "rehire": {
     "heldTitle": "Offered to {name} first",

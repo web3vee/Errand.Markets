@@ -43,6 +43,8 @@ export const NOTIFICATION_TYPES = {
   topup_requested: { push: true, sms: true },
   topup_declined: { push: true, sms: false },
   topup_paid: { push: true, sms: true },
+  // Tips (docs/architecture/20): good news, not urgent.
+  tip_received: { push: true, sms: false },
   // Safety (docs/architecture/15): alerts reach staff by SMS too; a missed check-in costs someone their safety.
   safety_alert: { push: true, sms: true },
   safety_check_in: { push: true, sms: true },

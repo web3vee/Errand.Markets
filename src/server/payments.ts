@@ -6,6 +6,7 @@ import {
   abandonIntent, applyPaymentFailed, applyVerifiedPayment, attachCheckout, beginFunding, beginTopupFunding, executeRefund, ingestPaymentWebhook, intentForRecheck,
   PaymentError, refundsToSend, reopenRefund, type ApplyResult,
 } from '@/modules/payments/service';
+import { beginTip } from '@/modules/payments/tips';
 import type { MarketRecord } from '@/modules/markets/source';
 import { participantNames } from '@/modules/messaging/service';
 import { paymentWebhookKey, ProviderUnavailableError } from '@/providers/registry';
@@ -23,6 +24,11 @@ export async function startCheckout(market: Market, locale: string, customer: Cu
 /** Customer approved a top-up (Q17): pay it through the same checkout. */
 export async function startTopupCheckout(market: Market, locale: string, customer: Customer, topupId: string) {
   return checkout(market, locale, customer, (provider) => beginTopupFunding(defaultDb(), { customerId: customer.id, topupId, provider }), `Item top-up ${topupId}`);
+}
+
+/** After confirming, the customer tips their Runner (docs/architecture/20) through the same checkout. */
+export async function startTipCheckout(market: Market, locale: string, customer: Customer, errandId: string, tip: { amountMinor: bigint | null; note: string | null }) {
+  return checkout(market, locale, customer, (provider) => beginTip(defaultDb(), { customerId: customer.id, errandId, provider, settings: market.tips, ...tip }), `Tip ${errandId}`);
 }
 
 /** Who pays. Email (Google accounts have one) goes to the provider; Paystack needs one per payment. */
@@ -55,7 +61,7 @@ async function checkout(market: Market, locale: string, customer: Customer, begi
   }
 }
 
-/** After any money change: tell the Runner it's paid, and send refunds to the provider. */
+/** After any money change: tell the Runner it's paid (or tipped, and pay the tip out), and send refunds to the provider. */
 async function afterApply(results: ApplyResult[]) {
   for (const r of results) {
     if (r.funded) {
@@ -67,6 +73,12 @@ async function afterApply(results: ApplyResult[]) {
     if (r.topup?.runnerId) {
       const { onTopup } = await import('./workflows');
       await onTopup('paid', { ...r.topup, runnerId: r.topup.runnerId });
+    }
+    if (r.tip) {
+      const { onTipPaid } = await import('./workflows');
+      await onTipPaid(r.tip);
+      const { payRunnerIfAutomated } = await import('./payouts');
+      await payRunnerIfAutomated(r.tip.runnerId, r.tip.marketId);
     }
     if (r.payout && r.payout.outcome !== 'reversed') {
       const { notifyPayout } = await import('./payouts');
