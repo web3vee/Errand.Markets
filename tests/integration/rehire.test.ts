@@ -90,6 +90,10 @@ describe.each(ALL_MARKET_CODES)('rehire — %s', (code) => {
     expect(e!.reservedFor).toBe(rita.id);
     expect(e!.reservedUntil!.getTime()).toBeGreaterThanOrEqual(before + REHIRE_FIRST_MINUTES * MIN - 1000);
     expect(e!.reservedUntil!.getTime()).toBeLessThanOrEqual(Date.now() + REHIRE_FIRST_MINUTES * MIN);
+    // It comes first on her list, however many other errands are open (a page holds 20).
+    const crowd = await makeUser(code, 'Busy');
+    for (let i = 0; i < 21; i++) await post(code, crowd);
+    expect((await browseOpenErrands(db(), rita.id, { marketId: customer.marketId, allAreas: false }))[0]).toMatchObject({ id: held, offeredToMe: true });
     expect(await sees(sam.id, customer.marketId, held)).toBeUndefined();
     expect(await sees(rita.id, customer.marketId, held)).toMatchObject({ offeredToMe: true });
     await rejects(acceptErrand(db(), sam.id, held, 250000n), ErrandError, 'reserved');
