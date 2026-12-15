@@ -20,6 +20,7 @@
     "db:local": "tsx --env-file-if-exists=.env.local scripts/db/setup.ts local",
     "db:local:reset": "tsx --env-file-if-exists=.env.local scripts/db/setup.ts local --reset",
     "admin:grant": "tsx --env-file-if-exists=.env.local scripts/admin-grant.ts",
+    "providers:check": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/provider-check.ts",
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "test:e2e": "playwright test --trace off"
   },

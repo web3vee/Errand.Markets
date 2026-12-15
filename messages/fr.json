@@ -1444,6 +1444,139 @@
       "reference_required": "Saisissez une référence de 3 à 100 caractères."
     }
   },
+  "adminSetup": {
+    "nav": "Vérification",
+    "title": "Vérification de la configuration",
+    "intro": "Vérifie que chaque service externe (paiements, SMS, vérification d’identité, connexion, stockage) accepte nos réglages, sans déplacer d’argent ni rien envoyer. Lancez-la après un changement de clés et avant d’ouvrir un marché.",
+    "run": "Lancer la vérification",
+    "runAgain": "Relancer",
+    "notRun": "Rien n’a encore été vérifié. La vérification appelle chaque fournisseur une fois et prend quelques secondes.",
+    "ranAt": "Vérifié le {at}",
+    "deploy": "Ce déploiement : {env}",
+    "deployProduction": "production",
+    "deployOther": "hors production (préproduction, aperçu ou local)",
+    "overall": {
+      "ok": "Tout ce qui a été vérifié fonctionne.",
+      "info": "Tout ce qui a été vérifié fonctionne. Lisez les remarques.",
+      "warn": "Fonctionne, avec des avertissements à traiter avant le lancement.",
+      "fail": "Il faut corriger quelque chose avant de passer en production."
+    },
+    "status": {
+      "ok": "OK",
+      "info": "Remarque",
+      "warn": "Avertissement",
+      "fail": "À corriger"
+    },
+    "platform": "Toute la plateforme",
+    "platformHidden": "Les réglages de la plateforme sont visibles par les admins de tous les marchés.",
+    "market": "Marché {code}",
+    "groups": {
+      "app": "Secrets de l’application",
+      "storage": "Stockage des fichiers",
+      "firebase": "Firebase (connexion Google)",
+      "jobs": "Tâches de fond",
+      "push": "Notifications push",
+      "monitoring": "Suivi des erreurs",
+      "mode": "Mode",
+      "sms": "SMS ({provider})",
+      "kyc": "Vérification d’identité ({provider})",
+      "payment": "Paiements par carte ({provider})",
+      "payout": "Versements aux Runners ({provider})"
+    },
+    "webhooks": "Adresses de webhook à saisir dans le tableau de bord de chaque fournisseur",
+    "webhookKinds": {
+      "payment": "Paiements",
+      "kyc": "Vérification d’identité"
+    },
+    "results": {
+      "unreachable": "Impossible de joindre {provider} ({reason}). Vérifiez le réseau et la page d’état du fournisseur.",
+      "provider_error": "{provider} a répondu par une erreur ({status}). Réessayez ; si cela persiste, consultez la page d’état du fournisseur.",
+      "check_crashed": "La vérification elle-même a échoué. Consultez le journal du serveur.",
+      "config": {
+        "missing": "Non défini : {names}",
+        "present": "Défini : {names}"
+      },
+      "encryption": {
+        "ok": "La clé de chiffrement des numéros bancaires est valide.",
+        "bad_key": "FIELD_ENCRYPTION_KEY doit contenir 32 octets aléatoires en base64 (celle-ci en a {bytes})."
+      },
+      "paystack": {
+        "ok": "Clé acceptée (mode {mode}) ; le compte accepte {currency}.",
+        "test_key_in_production": "Une clé de test est utilisée en production. Utilisez la clé secrète live.",
+        "live_key_outside_production": "Une clé live est utilisée hors production. De vraies cartes seraient débitées ; utilisez la clé de test ici.",
+        "key_rejected": "Paystack a refusé la clé secrète ({status}). Copiez-la à nouveau depuis Settings → API Keys.",
+        "currency_missing": "Le compte Paystack ne gère pas {currency} (il gère : {found})."
+      },
+      "paystackTransfers": {
+        "ok": "Les virements vers les banques ({country}) sont disponibles.",
+        "no_banks": "Paystack ne liste aucune banque ({country}) pour {currency}. Vérifiez PAYSTACK_BANK_COUNTRY et les réglages de virement du compte.",
+        "otp_reminder": "Vérifiez que l’OTP des virements est désactivé dans Paystack (Settings → Preferences) ; les versements automatiques échouent tant qu’il est actif."
+      },
+      "termii": {
+        "balance": "Clé acceptée ; solde {balance} {currency}.",
+        "balance_unknown": "Clé acceptée, mais le solde n’a pas pu être lu.",
+        "no_balance": "Le solde Termii est vide ({currency}). Rechargez-le, sinon les codes ne partent pas.",
+        "key_rejected": "Termii a refusé la clé API ({status}).",
+        "sender_ok": "L’identifiant d’expéditeur {sender} est approuvé.",
+        "sender_unknown": "L’identifiant d’expéditeur {sender} n’existe pas sur le compte Termii. Demandez-le dans le tableau de bord Termii.",
+        "sender_not_approved": "L’identifiant d’expéditeur {sender} n’est pas encore approuvé (statut : {status}).",
+        "sender_unchecked": "Impossible de vérifier l’identifiant d’expéditeur {sender}. Consultez le tableau de bord Termii."
+      },
+      "twilio": {
+        "ok": "Le compte est actif.",
+        "trial": "C’est un compte d’essai : il n’envoie qu’aux numéros vérifiés. Passez à un compte payant avant le lancement.",
+        "credentials_rejected": "Twilio a refusé l’Account SID ou l’Auth Token ({status}).",
+        "account_inactive": "Le compte Twilio n’est pas actif (statut : {status}).",
+        "service_ok": "Messaging Service trouvé.",
+        "service_missing": "TWILIO_MESSAGING_SERVICE_SID ne correspond à aucun Messaging Service de ce compte."
+      },
+      "dojah": {
+        "ok": "App ID et clé secrète acceptés.",
+        "key_rejected": "Dojah a refusé l’App ID ou la clé secrète ({status}).",
+        "unexpected": "Réponse inattendue de Dojah ({status}). Vérifiez les clés dans le tableau de bord Dojah.",
+        "webhook_reminder": "Saisissez ci-dessous l’adresse du webhook de vérification d’identité dans le tableau de bord Dojah."
+      },
+      "sumsub": {
+        "ok": "Clés acceptées ; le niveau {level} existe.",
+        "key_rejected": "Sumsub a refusé le jeton d’application ou la clé secrète ({status}).",
+        "level_missing": "Sumsub n’a aucun niveau de vérification nommé {level}. Vérifiez SUMSUB_LEVEL_NAME.",
+        "levels_unknown": "Clés acceptées, mais la liste des niveaux n’a pas pu être lue. Vérifiez que le niveau {level} existe."
+      },
+      "storage": {
+        "ok": "Un fichier de test a été écrit, relu et supprimé ({backend}).",
+        "local": "Les fichiers sont stockés sur le disque de ce serveur (sandbox). Configurez le stockage Firebase avant le lancement.",
+        "write_failed": "Impossible d’écrire un fichier de test ({backend}). Vérifiez le nom du bucket et les droits Storage du compte de service.",
+        "read_failed": "Fichier de test écrit, mais impossible de le relire ({backend}).",
+        "signed_url_failed": "Impossible de créer un lien de téléchargement ({backend}). Le compte de service a besoin du rôle Service Account Token Creator.",
+        "delete_failed": "Impossible de supprimer le fichier de test ({backend}). La suppression des fichiers des comptes supprimés en a besoin.",
+        "not_configured": "Aucun stockage de fichiers n’est configuré pour ce déploiement."
+      },
+      "firebaseAuth": {
+        "ok": "Le compte de service peut lire les utilisateurs de connexion.",
+        "failed": "Firebase a refusé le compte de service ({code}). Vérifiez FIREBASE_SERVICE_ACCOUNT_JSON et l’ID du projet.",
+        "unexpected": "Réponse inattendue de Firebase. Vérifiez l’ID du projet."
+      },
+      "firebase": {
+        "google_off": "La connexion Google est désactivée (AUTH_GOOGLE_ENABLED).",
+        "admin_missing": "La connexion Google est activée, mais les identifiants serveur Firebase ne sont pas définis.",
+        "off": "Firebase n’est pas configuré : pas de connexion Google, et les fichiers sont stockés localement."
+      },
+      "mode": {
+        "live": "Live : vrais fournisseurs.",
+        "sandbox": "Sandbox : aucun fournisseur n’est appelé. Passez PROVIDER_MODE_{code} à live (avec des clés de test en préproduction) pour les vérifier.",
+        "sandbox_in_production": "Mode sandbox sur le déploiement de production. Passez PROVIDER_MODE_{code} à live."
+      },
+      "provider": {
+        "unknown": "Fournisseur inconnu « {provider} » dans les réglages du marché."
+      },
+      "payment": {
+        "not_built": "Les paiements par carte via {provider} ne sont pas encore développés ; en mode live, les clients ne peuvent pas payer par carte."
+      },
+      "payout": {
+        "bank_batch": "Les versements se font par fichier de virements groupés ; rien à vérifier en ligne."
+      }
+    }
+  },
   "support": {
     "title": "Aide",
     "intro": "Contactez l’équipe Errand.markets au sujet d’une mission, d’un paiement, de votre compte ou de votre sécurité. Nous répondons ici et nous vous prévenons.",

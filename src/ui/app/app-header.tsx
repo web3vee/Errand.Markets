@@ -16,7 +16,7 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
   const t = await getTranslations();
   const base = `/${locale}/${marketSlug}`;
   const can = (p: AdminPermission) => { if (!account) return false; const s = adminScope(account.roles, account.adminGrants, p); return s === 'all' || s.length > 0; };
-  const isOps = can('ops'), isFinance = can('finance'), isSupport = can('support');
+  const isOps = can('ops'), isFinance = can('finance'), isSupport = can('support'), isConfig = can('config');
   const isRunner = account ? hasActiveRole(account.roles, 'runner') : false;
   const link = 'inline-flex min-h-11 items-center rounded-md px-3 text-small font-medium text-ink-2 hover:bg-sunken hover:text-ink';
   const approved = account?.runner?.kycStatus === 'approved';
@@ -37,6 +37,7 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
     ...(isOps || isSupport ? [{ href: `/${locale}/admin/safety`, label: t('adminSafety.nav') }] : []),
     ...(isOps || isFinance ? [{ href: `/${locale}/admin/health`, label: t('adminHealth.nav') }] : []),
     ...(isFinance ? [{ href: `/${locale}/admin/payouts`, label: t('adminPayouts.nav') }, { href: `/${locale}/admin/refunds`, label: t('adminRefunds.nav') }] : []),
+    ...(isConfig ? [{ href: `/${locale}/admin/setup`, label: t('adminSetup.nav') }] : []),
   ] : [];
   return (
     <header className="border-b border-line">

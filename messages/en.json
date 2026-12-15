@@ -1444,6 +1444,139 @@
       "reference_required": "Enter a reference of 3 to 100 characters."
     }
   },
+  "adminSetup": {
+    "nav": "Setup check",
+    "title": "Setup check",
+    "intro": "Checks that each outside service (payments, text messages, identity checks, sign-in, storage) accepts our settings, without moving money or sending anything. Run it after changing keys, and before taking a market live.",
+    "run": "Run the check",
+    "runAgain": "Run again",
+    "notRun": "Nothing has been checked yet. The check calls each provider once and takes a few seconds.",
+    "ranAt": "Checked {at}",
+    "deploy": "This deploy: {env}",
+    "deployProduction": "production",
+    "deployOther": "not production (staging, preview or local)",
+    "overall": {
+      "ok": "Everything checked is working.",
+      "info": "Everything checked is working. Read the notes.",
+      "warn": "Working, with warnings to look at before launch.",
+      "fail": "Something needs fixing before this can go live."
+    },
+    "status": {
+      "ok": "OK",
+      "info": "Note",
+      "warn": "Warning",
+      "fail": "Fix"
+    },
+    "platform": "Whole platform",
+    "platformHidden": "Platform-wide settings are shown to admins for all markets.",
+    "market": "Market {code}",
+    "groups": {
+      "app": "App secrets",
+      "storage": "File storage",
+      "firebase": "Firebase (Google sign-in)",
+      "jobs": "Background jobs",
+      "push": "Push notifications",
+      "monitoring": "Error monitoring",
+      "mode": "Mode",
+      "sms": "Text messages ({provider})",
+      "kyc": "Identity checks ({provider})",
+      "payment": "Card payments ({provider})",
+      "payout": "Runner payouts ({provider})"
+    },
+    "webhooks": "Webhook addresses to enter in each provider's dashboard",
+    "webhookKinds": {
+      "payment": "Payments",
+      "kyc": "Identity checks"
+    },
+    "results": {
+      "unreachable": "Couldn't reach {provider} ({reason}). Check the network and the provider's status page.",
+      "provider_error": "{provider} answered with an error ({status}). Try again; if it keeps happening, check the provider's status page.",
+      "check_crashed": "The check itself failed. See the server log.",
+      "config": {
+        "missing": "Not set: {names}",
+        "present": "Set: {names}"
+      },
+      "encryption": {
+        "ok": "Bank-number encryption key is valid.",
+        "bad_key": "FIELD_ENCRYPTION_KEY must be 32 random bytes in base64 (this one is {bytes} bytes)."
+      },
+      "paystack": {
+        "ok": "Key accepted ({mode} mode); the account takes {currency}.",
+        "test_key_in_production": "A test key is set on the production deploy. Use the live secret key.",
+        "live_key_outside_production": "A live key is set outside production. Real cards would be charged; use the test key here.",
+        "key_rejected": "Paystack refused the secret key ({status}). Copy it again from Settings → API Keys.",
+        "currency_missing": "The Paystack account doesn't hold {currency} (it has: {found})."
+      },
+      "paystackTransfers": {
+        "ok": "Transfers to {country} banks are available.",
+        "no_banks": "Paystack lists no {country} banks for {currency}. Check PAYSTACK_BANK_COUNTRY and the account's transfer settings.",
+        "otp_reminder": "Make sure transfer OTP is turned off in Paystack (Settings → Preferences); automatic payouts fail while it is on."
+      },
+      "termii": {
+        "balance": "Key accepted; balance {balance} {currency}.",
+        "balance_unknown": "Key accepted, but the balance couldn't be read.",
+        "no_balance": "The Termii balance is empty ({currency}). Top it up or codes won't send.",
+        "key_rejected": "Termii refused the API key ({status}).",
+        "sender_ok": "Sender ID {sender} is approved.",
+        "sender_unknown": "Sender ID {sender} isn't on the Termii account. Request it in the Termii dashboard.",
+        "sender_not_approved": "Sender ID {sender} isn't approved yet (status: {status}).",
+        "sender_unchecked": "Couldn't check sender ID {sender}. Look it up in the Termii dashboard."
+      },
+      "twilio": {
+        "ok": "Account is active.",
+        "trial": "This is a trial account: it only texts verified numbers. Upgrade before launch.",
+        "credentials_rejected": "Twilio refused the account SID or auth token ({status}).",
+        "account_inactive": "The Twilio account isn't active (status: {status}).",
+        "service_ok": "Messaging Service found.",
+        "service_missing": "TWILIO_MESSAGING_SERVICE_SID doesn't match a Messaging Service on this account."
+      },
+      "dojah": {
+        "ok": "App ID and secret key accepted.",
+        "key_rejected": "Dojah refused the app ID or secret key ({status}).",
+        "unexpected": "Dojah answered unexpectedly ({status}). Check the keys in the Dojah dashboard.",
+        "webhook_reminder": "Enter the identity-check webhook address below in the Dojah dashboard."
+      },
+      "sumsub": {
+        "ok": "Keys accepted; level {level} exists.",
+        "key_rejected": "Sumsub refused the app token or secret key ({status}).",
+        "level_missing": "Sumsub has no verification level named {level}. Check SUMSUB_LEVEL_NAME.",
+        "levels_unknown": "Keys accepted, but the list of levels couldn't be read. Check that level {level} exists."
+      },
+      "storage": {
+        "ok": "A test file was written, read back and deleted ({backend}).",
+        "local": "Files are stored on this server's disk (sandbox). Set up Firebase storage before launch.",
+        "write_failed": "Couldn't write a test file ({backend}). Check the bucket name and the service account's Storage permissions.",
+        "read_failed": "Wrote a test file but couldn't read it back ({backend}).",
+        "signed_url_failed": "Couldn't make a download link ({backend}). The service account needs the Service Account Token Creator role.",
+        "delete_failed": "Couldn't delete the test file ({backend}). Deleting accounts' files needs delete permission.",
+        "not_configured": "No file storage is set up for this deploy."
+      },
+      "firebaseAuth": {
+        "ok": "The service account can read sign-in users.",
+        "failed": "Firebase refused the service account ({code}). Check FIREBASE_SERVICE_ACCOUNT_JSON and the project ID.",
+        "unexpected": "Firebase answered unexpectedly. Check the project ID."
+      },
+      "firebase": {
+        "google_off": "Google sign-in is turned off (AUTH_GOOGLE_ENABLED).",
+        "admin_missing": "Google sign-in is on, but Firebase's server credentials aren't set.",
+        "off": "Firebase isn't set up: no Google sign-in, and files are stored locally."
+      },
+      "mode": {
+        "live": "Live: real providers.",
+        "sandbox": "Sandbox: no provider is called. Set PROVIDER_MODE_{code} to live (with test keys on staging) to check them.",
+        "sandbox_in_production": "Sandbox mode on the production deploy. Set PROVIDER_MODE_{code} to live."
+      },
+      "provider": {
+        "unknown": "Unknown provider \"{provider}\" in the market's settings."
+      },
+      "payment": {
+        "not_built": "Card payments through {provider} aren't built yet; customers can't pay by card in live mode."
+      },
+      "payout": {
+        "bank_batch": "Payouts are paid by bank batch file; nothing to check online."
+      }
+    }
+  },
   "support": {
     "title": "Help",
     "intro": "Talk to the Errand.markets team about an errand, a payment, your account or your safety. We reply here, and we'll notify you.",
