@@ -137,10 +137,11 @@ export default async function Health({ params, searchParams }: { params: Promise
         <Tile testId="tile-safety" label={t('adminHealth.safetyAlerts')} value={n(c.safetyAlerts)} delta={vs(countDelta(c.safetyAlerts, p.safetyAlerts))} />
       </Section>
 
-      <Section title={t('adminHealth.money', { currency: m.currency.code })} lead={t('adminHealth.moneyLead')} cols={3}>
+      <Section title={t('adminHealth.money', { currency: m.currency.code })} lead={t('adminHealth.moneyLead')}>
         <Tile testId="tile-paid-in" label={t('adminHealth.paidIn')} value={money(c.paidIn)} delta={vs(countDelta(Number(c.paidIn), Number(p.paidIn)))} />
         <Tile testId="tile-refunded" label={t('adminHealth.refunded')} value={money(c.refunded)} delta={vs(countDelta(Number(c.refunded), Number(p.refunded)))} />
         <Tile testId="tile-paid-out" label={t('adminHealth.paidOut')} value={money(c.paidOut)} delta={vs(countDelta(Number(c.paidOut), Number(p.paidOut)))} />
+        <Tile testId="tile-tips" label={t('adminHealth.tips')} value={money(c.tips)} note={t('adminHealth.tipCount', { count: c.tipCount })} delta={vs(countDelta(Number(c.tips), Number(p.tips)))} />
       </Section>
 
       <section className="mt-10" data-testid="health-areas">

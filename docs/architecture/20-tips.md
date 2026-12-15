@@ -38,7 +38,7 @@ A business's monthly statement (18) counts a tip in "Paid" for its errand: it's 
 ## Data
 
 - `errand_tips (id, market_id, errand_id, customer_id, runner_id, amount_minor, currency, status
-  pending|paid|cancelled, payment_intent_id, paid_at, created_at)`. At most one pending or paid tip per
+  pending|paid|cancelled|refunded, note, payment_intent_id, paid_at, created_at)`. At most one pending or paid tip per
   errand (partial unique index).
 - `payment_intents.purpose` gains `tip`.
 - `market_fee_schedules.tip_max_minor`.
@@ -49,17 +49,35 @@ A business's monthly statement (18) counts a tip in "Paid" for its errand: it's 
   the Runner and staff. Team members of a business errand don't see it.
 - Trigger `app.enforce_tip_rules`: only the errand's customer can tip its Runner (and never themselves);
   only for errands `confirmed` or `paid_out` within 14 days of confirmation; never above the limit; a
-  tip starts unpaid; its errand, people and amount never change; paid and cancelled are final. Rows
+  tip starts unpaid; its errand, people and amount never change; paid and cancelled are final, except that a paid tip can become refunded after a lost chargeback; the note can only be cleared. Rows
   are never deleted.
 - Money only moves on verified provider truth, as for every payment (13).
 
+## Note
+
+The customer can add an optional note with the tip (up to 200 characters; trimmed and single-spaced).
+The Runner sees it on the errand page and in the tips list on their Earnings page, once the tip is
+paid. A different note before paying replaces the unpaid tip, as a different amount does. The note can
+never be rewritten, only cleared (trigger), and a DB check caps its length.
+
+## Bank chargebacks
+
+A tip's errand is already done, so a chargeback on a tip doesn't freeze anything: it's recorded on the
+errand's timeline. If finance marks it **lost**, the tip becomes `refunded` (the only change a paid tip
+allows). The loss is the platform's unless finance chooses "against the Runner", which recovers it from
+the Runner's unpaid earnings, never below zero (Q12). The books stay balanced either way.
+
+## Health dashboard
+
+`/admin/health` has a "Tips to Runners" tile: the total and number of tips paid in the period. Tips are
+also inside "Paid in".
+
 ## Account data
 
-The data export lists tips given and received (`tipsGiven`, `tipsReceived`). Tips are financial records
-and are kept when an account is deleted, like payments.
+The data export lists tips given and received (`tipsGiven`, `tipsReceived`), with their notes. Tips are
+financial records and are kept when an account is deleted, like payments; the notes the person wrote
+are cleared.
 
 ## Not built yet
 
-- A note with the tip.
 - Tipping from the "rate your Runner" step in one go.
-- Tips in the admin health dashboard.

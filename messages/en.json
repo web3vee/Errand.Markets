@@ -1943,7 +1943,9 @@
       "change": "{change} vs the previous {days} days",
       "points": "{change} pts vs the previous {days} days",
       "minutes": "{change} min vs the previous {days} days"
-    }
+    },
+    "tips": "Tips to Runners",
+    "tipCount": "{count, plural, one {# tip} other {# tips}}"
   },
   "rehire": {
     "heldTitle": "Offered to {name} first",
@@ -2050,7 +2052,8 @@
     "youTipped": "You tipped {name} {amount}",
     "thanks": "Thank you. All of it goes to them.",
     "youWereTipped": "The customer tipped you {amount}",
-    "runnerNote": "It's added to your earnings, with no commission taken."
+    "runnerNote": "It's added to your earnings, with no commission taken.",
+    "noteLabel": "A note for {name} (optional)"
   },
   "notifySettings": {
     "title": "Notification settings",

@@ -1943,7 +1943,9 @@
       "change": "{change} par rapport aux {days} jours précédents",
       "points": "{change} pts par rapport aux {days} jours précédents",
       "minutes": "{change} min par rapport aux {days} jours précédents"
-    }
+    },
+    "tips": "Pourboires aux Runners",
+    "tipCount": "{count, plural, one {# pourboire} other {# pourboires}}"
   },
   "rehire": {
     "heldTitle": "Proposée d’abord à {name}",
@@ -2050,7 +2052,8 @@
     "youTipped": "Vous avez laissé {amount} de pourboire à {name}",
     "thanks": "Merci. Tout lui revient.",
     "youWereTipped": "Le client vous a laissé {amount} de pourboire",
-    "runnerNote": "Il est ajouté à vos gains, sans commission."
+    "runnerNote": "Il est ajouté à vos gains, sans commission.",
+    "noteLabel": "Un mot pour {name} (facultatif)"
   },
   "notifySettings": {
     "title": "Réglages des notifications",

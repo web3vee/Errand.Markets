@@ -70,8 +70,8 @@ export async function exportAccountData(db: Db, userId: string, now = new Date()
         from payment_intents where customer_id = ${uid} order by created_at`),
       refunds: await rows(tx, sql`select r.id, r.errand_id, r.amount_minor::text, r.currency, r.reason_code, r.status, r.created_at, r.settled_at
         from refunds r join errands e on e.id = r.errand_id where e.customer_id = ${uid} order by r.created_at`),
-      tipsGiven: await rows(tx, sql`select errand_id, amount_minor::text, currency, status, created_at, paid_at from errand_tips where customer_id = ${uid} order by created_at`),
-      tipsReceived: await rows(tx, sql`select errand_id, amount_minor::text, currency, paid_at from errand_tips where runner_id = ${uid} and status = 'paid' order by paid_at`),
+      tipsGiven: await rows(tx, sql`select errand_id, amount_minor::text, currency, note, status, created_at, paid_at from errand_tips where customer_id = ${uid} order by created_at`),
+      tipsReceived: await rows(tx, sql`select errand_id, amount_minor::text, currency, note, paid_at from errand_tips where runner_id = ${uid} and status = 'paid' order by paid_at`),
       payouts: await rows(tx, sql`select id, amount_minor::text, currency, provider, status, created_at, paid_at from payouts where runner_id = ${uid} order by created_at`),
       bankAccounts: await rows(tx, sql`select bank_name, account_name, account_number_last4, status, created_at from payout_accounts where user_id = ${uid} order by created_at`),
       notifications: await rows(tx, sql`select type, payload, read_at, created_at from notifications where user_id = ${uid} order by created_at`),

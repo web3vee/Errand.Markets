@@ -17,7 +17,7 @@ export async function tipAction(locale: string, slug: string, id: string, form: 
   if (!amountMinor || amountMinor <= 0n) redirect(`${back}?ferr=tip_invalid#tip`);
   let url: string;
   try {
-    url = await startTipCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164, email: account.email }, id, amountMinor);
+    url = await startTipCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164, email: account.email }, id, amountMinor, String(form.get('tipNote') ?? ''));
   } catch (e) {
     if (!(e instanceof PaymentError)) throw e;
     redirect(`${back}?ferr=${encodeURIComponent(e.code)}#tip`);

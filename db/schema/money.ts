@@ -235,6 +235,8 @@ export const errandTips = pgTable(
     amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
     currency: char('currency', { length: 3 }).notNull(),
     status: tipStatus('status').notNull().default('pending'),
+    /** An optional thank-you shown to the Runner (up to 200 characters). Cleared if the customer deletes their account. */
+    note: text('note'),
     paymentIntentId: uuid('payment_intent_id').references(() => paymentIntents.id),
     paidAt: timestamp('paid_at', { withTimezone: true }),
     createdAt,

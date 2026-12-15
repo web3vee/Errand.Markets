@@ -163,3 +163,68 @@ describe('tips are paid out with earnings', () => {
     await books(m);
   });
 });
+
+// ── Notes, chargebacks, account deletion and the health dashboard (docs/architecture/20) ──
+describe('tip notes', () => {
+  it('a note goes with the tip to the Runner; changing it replaces the unpaid tip; it can only be cleared', async () => {
+    const { m, c, r, errandId } = await confirmed('NG');
+    const first = await beginTipFunding(db(), { customerId: c.id, errandId, amountMinor: 1000n, note: '  Thanks   a lot ', provider: 'sandbox-pay' });
+    await attachCheckout(db(), first.intent.id, { providerRef: `sandbox-${first.intent.id}`, checkoutUrl: `/pay/sandbox?i=${first.intent.id}` });
+    const same = await beginTipFunding(db(), { customerId: c.id, errandId, amountMinor: 1000n, note: 'Thanks a lot', provider: 'sandbox-pay' });
+    expect(same.reuse).toBe(true);
+    const changed = await beginTipFunding(db(), { customerId: c.id, errandId, amountMinor: 1000n, note: 'You were quick', provider: 'sandbox-pay' });
+    expect(changed.reuse).toBe(false);
+    await pay(changed.intent);
+    const seen = await tipForErrand(db(), r.claims, errandId);
+    expect([seen?.status, seen?.note]).toEqual(['paid', 'You were quick']);
+    expect((await tipsReceived(db(), r.id)).recent.find((x) => x.errandId === errandId)?.note).toBe('You were quick');
+    await expectDbError(db().update(errandTips).set({ note: 'Rewritten' }).where(eq(errandTips.id, seen!.id)), /can only be cleared/);
+    await expectDbError(db().update(errandTips).set({ note: 'x'.repeat(201) }).where(eq(errandTips.id, seen!.id)), /./);
+    await books(m);
+  });
+
+  it('account deletion clears the notes a customer wrote, and keeps the tip', async () => {
+    const { c, errandId } = await confirmed('VC');
+    const intent = (await beginTipFunding(db(), { customerId: c.id, errandId, amountMinor: 500n, note: 'Cheers', provider: 'sandbox-pay' })).intent;
+    await pay(intent);
+    const { deleteAccount } = await import('@/modules/identity/deletion');
+    const out = await deleteAccount(db(), c.id);
+    expect(out.ok).toBe(true);
+    const [t] = await db().select().from(errandTips).where(eq(errandTips.paymentIntentId, intent.id));
+    expect([t!.status, t!.note, t!.amountMinor]).toEqual(['paid', null, 500n]);
+  });
+});
+
+describe('a tip the bank takes back', () => {
+  it('a lost chargeback marks the tip refunded; finance can recover it from the Runner; books stay balanced', async () => {
+    const { m, c, r, errandId } = await confirmed('NG');
+    const intent = await tip(c.id, errandId, 2000n);
+    await pay(intent);
+    const { openChargeback, resolveChargeback } = await import('@/modules/payments/oversight');
+    const cb = await asSystem(db(), 't', (tx) => openChargeback(tx, { chargebackRef: `cb-${intent.id}`, paymentRef: `sandbox-${intent.id}`, amount: { amountMinor: 2000n, currency: intent.currency } }));
+    expect((await db().select().from(errands).where(eq(errands.id, errandId)))[0]!.status).toBe('confirmed'); // a done errand isn't frozen
+    const { makeAdmin } = await import('./helpers');
+    const fin = await makeAdmin('NG', ['finance']);
+    const before = await payable(m, r.id);
+    const res = await resolveChargeback(db(), { adminId: fin.id, scope: [m.id], chargebackId: cb!.chargebackId, outcome: 'lost', againstRunner: true, note: null });
+    expect(res.recoveredMinor).toBe(2000n);
+    expect(await payable(m, r.id)).toBe(before - 2000n);
+    const [t] = await db().select().from(errandTips).where(eq(errandTips.paymentIntentId, intent.id));
+    expect([t!.status, t!.paidAt !== null]).toEqual(['refunded', true]);
+    await expectDbError(db().update(errandTips).set({ status: 'paid' }).where(eq(errandTips.id, t!.id)), /final/);
+    await books(m);
+  });
+});
+
+describe('health dashboard', () => {
+  it('counts tips paid in the period', async () => {
+    const { m, c, errandId } = await confirmed('VC');
+    const { marketHealth } = await import('@/modules/insights/service');
+    const now = Date.now();
+    const window = { from: new Date(now - 86_400_000), to: new Date(now + 60_000), prevFrom: new Date(now - 2 * 86_400_000), prevTo: new Date(now - 86_400_000), days: [] };
+    const before = (await marketHealth(db(), { marketId: m.id, timezone: m.timezone, scope: 'all', window })).current;
+    await pay(await tip(c.id, errandId, 700n));
+    const after = (await marketHealth(db(), { marketId: m.id, timezone: m.timezone, scope: 'all', window })).current;
+    expect([after.tips - before.tips, after.tipCount - before.tipCount]).toEqual([700n, 1]);
+  });
+});

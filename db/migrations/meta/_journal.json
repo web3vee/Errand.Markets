@@ -302,6 +302,20 @@
       "when": 1797332224458,
       "tag": "0042_media_removal",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797353965934,
+      "tag": "0043_tip_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797353966980,
+      "tag": "0044_tip_notes_security",
+      "breakpoints": true
     }
   ]
 }
