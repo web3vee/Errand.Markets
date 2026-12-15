@@ -117,7 +117,7 @@ export async function newlyOverdue(db: Db, now = new Date()) {
     .returning({ invoiceId: businessInvoices.id, businessId: businessInvoices.businessId, marketId: businessInvoices.marketId, number: businessInvoices.number, amountMinor: businessInvoices.amountMinor }));
 }
 
-/** Days before the due date that a reminder goes out (26). */
+/** Days before the due date that a reminder goes out (27). */
 export const DUE_REMINDER_DAYS = 3;
 
 /** Open invoices due within the next few days that haven't been reminded about; marks them (once). */
@@ -128,7 +128,7 @@ export async function invoicesDueSoon(db: Db, now = new Date()) {
     .returning({ invoiceId: businessInvoices.id, businessId: businessInvoices.businessId, marketId: businessInvoices.marketId, number: businessInvoices.number, amountMinor: businessInvoices.amountMinor, dueAt: businessInvoices.dueAt }));
 }
 
-/** Bank details printed on invoices for a market (26). Null until finance sets them. */
+/** Bank details printed on invoices for a market (27). Null until finance sets them. */
 export async function billingDetails(db: Db, marketId: string) {
   return asSystem(db, 'business.billingDetails', async (tx) => (await tx.select().from(marketBilling).where(eq(marketBilling.marketId, marketId)))[0] ?? null);
 }

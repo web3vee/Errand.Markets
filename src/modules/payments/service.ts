@@ -42,7 +42,7 @@ export async function beginFunding(db: Db, input: { customerId: string; errandId
     const current = live[0];
     if (current?.status === 'succeeded') throw new PaymentError('already_paid');
     const q = await errandQuote(tx, e);
-    // Promo code and credit (24): worked out afresh; the card pays the rest.
+    // Promo code and credit (25): worked out afresh; the card pays the rest.
     const [m] = await tx.select({ minorUnit: markets.currencyMinorUnit }).from(markets).where(eq(markets.id, e.marketId));
     let d;
     try {
@@ -351,7 +351,7 @@ async function refundAll(tx: Tx, intent: IntentRow, amountMinor: bigint, reason:
 }
 
 /**
- * Money in refunds_payable goes back to the customer. On a discounted payment (24) only what the card
+ * Money in refunds_payable goes back to the customer. On a discounted payment (25) only what the card
  * paid goes back to the card; the rest returns to their credit, then to marketing. Returns the card
  * refund's id, or null when nothing goes back to the card.
  */

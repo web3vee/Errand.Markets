@@ -1,4 +1,4 @@
-# 26 — Runner reputation and profiles
+# 28 — Runner reputation and profiles
 
 Customers can see who is doing their errand: rating, how many errands they've finished, how long they've
 been a Runner, a few badges, and what other customers said. Ops get a list of Runners who need a look.

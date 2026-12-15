@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t('receipt.title') };
 }
 
-/** An errand's receipt (docs/architecture/26): every payment, discount and refund. Print or save as PDF. */
+/** An errand's receipt (docs/architecture/27): every payment, discount and refund. Print or save as PDF. */
 export default async function ReceiptPage({ params }: { params: Promise<{ locale: string; market: string; id: string }> }) {
   const { locale, market: slug, id } = await params;
   setRequestLocale(locale);

@@ -50,7 +50,7 @@ export function PostErrandForm(p: Props) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [publish, setPublish] = useState(true);
-  // Priority errands (27): only offered when the market's fee schedule has a priority fee.
+  // Priority errands (28): only offered when the market's fee schedule has a priority fee.
   const [priority, setPriority] = useState(false);
   const priorityOffered = !!p.fees.priorityFeeBps;
   // Scheduled errands (19): post now, once later, or every week on chosen days.

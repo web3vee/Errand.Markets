@@ -1,4 +1,4 @@
-# 27 — Priority errands
+# 28 — Priority errands
 
 A customer can mark an errand **Urgent** when they post it. Runners see urgent errands first, and the
 customer pays a priority fee on top of their price, all of which goes to the Runner.

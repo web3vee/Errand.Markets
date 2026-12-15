@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t('invite.title') };
 }
 
-/** Invite friends (docs/architecture/24): my link, my credit, who I invited; and claiming someone's code. */
+/** Invite friends (docs/architecture/25): my link, my credit, who I invited; and claiming someone's code. */
 export default async function InvitePage({ params, searchParams }: { params: Promise<{ locale: string; market: string }>; searchParams: Promise<{ code?: string; claimed?: string; error?: string }> }) {
   const { locale, market: slug } = await params;
   setRequestLocale(locale);

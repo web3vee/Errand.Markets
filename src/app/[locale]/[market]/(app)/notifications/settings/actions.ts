@@ -16,7 +16,7 @@ export async function savePreferencesAction(locale: string, slug: string, form: 
   try {
     await savePreferences(defaultDb(), account.id, {
       pushOff: off('push'), smsOff: off('sms'),
-      // Email (26): receipts and invoices; only shown (and so only changed) for accounts with an email.
+      // Email (27): receipts and invoices; only shown (and so only changed) for accounts with an email.
       emailOff: form.has('email_shown') ? (form.has('email_money') ? [] : ['money']) : undefined,
       quietStart: quiet ? String(form.get('quietStart') ?? '') : null, quietEnd: quiet ? String(form.get('quietEnd') ?? '') : null,
       jobsMode: String(form.get('jobsMode') ?? 'instant'),

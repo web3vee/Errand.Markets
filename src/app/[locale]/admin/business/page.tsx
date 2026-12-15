@@ -57,7 +57,7 @@ async function markPaid(locale: string, businessId: string, invoiceId: string, f
   redirect(back(locale, q));
 }
 
-/** Finance: the bank details printed on a market's invoices (26). */
+/** Finance: the bank details printed on a market's invoices (27). */
 async function saveBank(locale: string, marketId: string, form: FormData) {
   'use server';
   const { account, scope } = await requireAdmin('finance');

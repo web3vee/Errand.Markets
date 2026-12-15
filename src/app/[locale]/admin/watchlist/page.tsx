@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t('watchlist.title') };
 }
 
-/** Ops: Runners whose recent ratings or back-outs need a look (docs/architecture/25). Nothing is automatic. */
+/** Ops: Runners whose recent ratings or back-outs need a look (docs/architecture/26). Nothing is automatic. */
 export default async function Watchlist({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);

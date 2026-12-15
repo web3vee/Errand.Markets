@@ -1,5 +1,5 @@
 /**
- * Runner profiles and the ops watchlist (docs/architecture/25). Profiles are shown to people who have
+ * Runner profiles and the ops watchlist (docs/architecture/26). Profiles are shown to people who have
  * had an errand with the Runner (from acceptance on), to the Runner, and to staff; never to the public.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';

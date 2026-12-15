@@ -26,7 +26,7 @@ export type FeeSchedule = {
   serviceFeeFixedMinor: bigint | null;
   serviceFeeMinMinor: bigint | null;
   serviceFeeMaxMinor: bigint | null;
-  /** Priority errands (27): surcharge as a % of the errand price, all of it to the Runner. NULL/absent: not offered. */
+  /** Priority errands (28): surcharge as a % of the errand price, all of it to the Runner. NULL/absent: not offered. */
   priorityFeeBps?: number | null;
 };
 export type TaxRule = { id: string; appliesTo: 'service_fee' | 'commission' | 'cancellation_fee' | 'errand_fee'; rateBps: number; inclusive: boolean };
@@ -73,7 +73,7 @@ export function quote(input: {
   const commission = bps(input.errandFeeMinor, fees.commissionBps, mode);
   const commissionTax = taxFor(commission, input.taxRules, 'commission', mode);
 
-  // Priority fee (27): on top of the errand price, taxed like it, paid on to the Runner in full.
+  // Priority fee (28): on top of the errand price, taxed like it, paid on to the Runner in full.
   const priority = input.priority ? priorityFee(input.errandFeeMinor, fees, mode) : 0n;
   const priorityTax = taxFor(priority, input.taxRules, 'errand_fee', mode);
 

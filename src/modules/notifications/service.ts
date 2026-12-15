@@ -74,9 +74,9 @@ export const NOTIFICATION_TYPES = {
   business_invoice_overdue: { push: true, sms: true, email: true, category: 'money', urgent: false },
   // Marketplace health (16, Q33): the daily check found something; to the market's ops admins.
   health_alert: { push: true, sms: false, category: 'account', urgent: false },
-  // Referrals (24): credit or a bonus for an invite.
+  // Referrals (25): credit or a bonus for an invite.
   referral_reward: { push: true, sms: false, category: 'money', urgent: false },
-  // Receipts (26): in-app and by email; a refund is worth a push too.
+  // Receipts (27): in-app and by email; a refund is worth a push too.
   payment_receipt: { push: false, sms: false, email: true, category: 'money', urgent: false },
   refund_receipt: { push: true, sms: false, email: true, category: 'money', urgent: false },
   business_invoice_due_soon: { push: true, sms: false, email: true, category: 'money', urgent: false },
@@ -115,7 +115,7 @@ export async function notify(db: Db, input: { userIds: string[]; marketId: strin
       return [
         ...(ch.push ? [{ id: uuidv7(), notificationId: n.id, channel: 'push' as const, notBefore }] : []),
         ...(ch.sms ? [{ id: uuidv7(), notificationId: n.id, channel: 'sms' as const, notBefore }] : []),
-        // Email (26) never waits for quiet hours: nobody is woken by one.
+        // Email (27) never waits for quiet hours: nobody is woken by one.
         ...(ch.email && emails.has(n.userId) ? [{ id: uuidv7(), notificationId: n.id, channel: 'email' as const, notBefore: null }] : []),
       ];
     });

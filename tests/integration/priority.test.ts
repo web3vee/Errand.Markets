@@ -7,7 +7,7 @@ import { errandReceipt } from '@/modules/payments/receipts';
 import { db, expectDbError, makeUser, market } from './helpers';
 import { acceptedErrand, approvedRunner, finishErrand, payFor, wuse2 } from './errand-helpers';
 
-// Priority errands (docs/architecture/27).
+// Priority errands (docs/architecture/28).
 async function post(customerId: string, opts: { priority?: boolean; publish?: boolean; title?: string } = {}) {
   const m = await market('NG');
   return createErrand(db(), {

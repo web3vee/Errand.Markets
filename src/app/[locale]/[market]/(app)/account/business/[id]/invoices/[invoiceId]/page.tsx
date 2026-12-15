@@ -54,7 +54,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
           : <Notice tone={i.overdue ? 'danger' : 'neutral'}>{t(i.overdue ? 'invoicing.payOverdue' : 'invoicing.howToPay', { number: i.number })}</Notice>}
       </div>
 
-      {/* Bank details (26): where to send the transfer, as finance set them for the market. */}
+      {/* Bank details (27): where to send the transfer, as finance set them for the market. */}
       {i.status !== 'paid' ? (
         <section className="mt-6 rounded-md border border-line p-4 text-small" data-testid="bank-details">
           <h2 className="font-medium">{t('invoicing.bankTitle')}</h2>

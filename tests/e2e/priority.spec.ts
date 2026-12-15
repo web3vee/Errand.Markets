@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { approveRunnerInDb, MARKETS, newPage, rand, signIn } from './helpers';
 
-/** Priority errands (docs/architecture/27). Money flows are covered in priority.test.ts. */
+/** Priority errands (docs/architecture/28). Money flows are covered in priority.test.ts. */
 const m = MARKETS.ng;
 
 test('a customer posts an urgent errand; Runners see it at the top with the fee included — NG', async ({ browser }) => {

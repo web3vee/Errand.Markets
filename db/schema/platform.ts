@@ -81,7 +81,7 @@ export const opsHealthChecks = pgTable(
 );
 
 /**
- * Receipts sent (docs/architecture/26): one row per payment or refund we sent a receipt for, so each
+ * Receipts sent (docs/architecture/27): one row per payment or refund we sent a receipt for, so each
  * goes out once whatever path settled the money. `kind`: 'payment' (payment_intents.id) or 'refund' (refunds.id).
  */
 export const receiptsSent = pgTable('receipts_sent', {

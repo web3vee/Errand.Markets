@@ -35,7 +35,7 @@ export default async function FindErrands({ params, searchParams }: { params: Pr
   const allAreas = sp.areas === 'all';
   const category = market.categories.find((c) => c.key === sp.category)?.key ?? null;
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? new Date(sp.before) : null;
-  // Priority errands (27): urgent ones in their own list on the first page; the main list pages through the rest.
+  // Priority errands (28): urgent ones in their own list on the first page; the main list pages through the rest.
   const [urgent, rows] = await Promise.all([
     before ? Promise.resolve([]) : browseOpenErrands(defaultDb(), account.id, { marketId: market.id, allAreas, categoryKey: category, priority: 'only' }),
     browseOpenErrands(defaultDb(), account.id, { marketId: market.id, allAreas, categoryKey: category, before, priority: 'exclude' }),

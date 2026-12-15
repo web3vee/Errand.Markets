@@ -130,7 +130,7 @@ export const marketFeeSchedules = pgTable(
     errandDefaultExpiryHours: integer('errand_default_expiry_hours').notNull(),
     /** Largest tip on one errand (20). NULL: up to the errand's price. */
     tipMaxMinor: bigint('tip_max_minor', { mode: 'bigint' }),
-    /** Priority errands (27): surcharge as basis points of the errand price, paid on to the Runner. NULL: not offered. */
+    /** Priority errands (28): surcharge as basis points of the errand price, paid on to the Runner. NULL: not offered. */
     priorityFeeBps: integer('priority_fee_bps'),
     effectiveFrom: timestamp('effective_from', { withTimezone: true }).notNull().defaultNow(),
     effectiveTo: timestamp('effective_to', { withTimezone: true }),

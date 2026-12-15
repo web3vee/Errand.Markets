@@ -72,7 +72,7 @@ export async function exportAccountData(db: Db, userId: string, now = new Date()
         from refunds r join errands e on e.id = r.errand_id where e.customer_id = ${uid} order by r.created_at`),
       tipsGiven: await rows(tx, sql`select errand_id, amount_minor::text, currency, status, created_at, paid_at from errand_tips where customer_id = ${uid} order by created_at`),
       tipsReceived: await rows(tx, sql`select errand_id, amount_minor::text, currency, paid_at from errand_tips where runner_id = ${uid} and status = 'paid' order by paid_at`),
-      // Promo codes and invites (docs/architecture/24). Other people are referred to by id only.
+      // Promo codes and invites (docs/architecture/25). Other people are referred to by id only.
       inviteCode: await rows(tx, sql`select code, created_at from referral_codes where user_id = ${uid}`),
       invitedBy: await rows(tx, sql`select referrer_id, created_at, customer_rewarded_at from referrals where referred_id = ${uid}`),
       invited: await rows(tx, sql`select referred_id, created_at, customer_rewarded_at, runner_rewarded_at from referrals where referrer_id = ${uid} order by created_at`),

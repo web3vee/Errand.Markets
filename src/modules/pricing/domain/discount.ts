@@ -1,5 +1,5 @@
 /**
- * Promo codes and credit (docs/architecture/24). Pure: what a code takes off, and how much of a price
+ * Promo codes and credit (docs/architecture/25). Pure: what a code takes off, and how much of a price
  * discounts may cover. The card always pays at least the shopping estimate and one major unit, so items
  * are never discounted and there is always a real payment to refund against.
  */

@@ -17,7 +17,7 @@ export const DEFAULT_PREFS: Prefs = { pushOff: [], smsOff: [], quietStart: null,
 /** When the daily summary goes out if there are no quiet hours (market time). */
 export const DIGEST_DEFAULT_TIME = '08:00';
 
-/** `email` (26): receipts and invoices, to people with an email address. Only 'money' can be switched off. */
+/** `email` (27): receipts and invoices, to people with an email address. Only 'money' can be switched off. */
 export type TypeSpec = { push: boolean; sms: boolean; email?: boolean; category: Category; urgent: boolean };
 
 export const isHHMM = (s: unknown): s is string => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);

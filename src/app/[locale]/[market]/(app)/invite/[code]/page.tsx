@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t('invite.landingTitle'), robots: { index: false } };
 }
 
-/** Someone shared their invite link (docs/architecture/24). Sign in, then claim the code on the invite page. */
+/** Someone shared their invite link (docs/architecture/25). Sign in, then claim the code on the invite page. */
 export default async function InviteLanding({ params }: { params: Promise<{ locale: string; market: string; code: string }> }) {
   const { locale, market: slug, code: raw } = await params;
   setRequestLocale(locale);

@@ -44,7 +44,7 @@ export type CreateErrandInput = {
   businessAccountId?: string | null;
   /** Scheduled errands (19): posted by this schedule. */
   scheduleId?: string | null;
-  /** Priority errands (27): shown first to Runners, for the market's priority fee. */
+  /** Priority errands (28): shown first to Runners, for the market's priority fee. */
   priority?: boolean;
 };
 export type PublishOutcome = { errandId: string; status: 'draft' | 'open'; heldForReview: boolean };
@@ -183,7 +183,7 @@ async function publishInTx(tx: Tx, errandId: string, actorId: string, now: Date,
     }
   }
   const { fees } = await marketplaceConfig(tx, e.marketId);
-  // Priority (27): the market may have stopped offering it since the draft was made.
+  // Priority (28): the market may have stopped offering it since the draft was made.
   if (e.priority === 'priority' && !fees.priorityFeeBps) {
     if (opts.reviewCleared) return { errandId, status: 'draft', heldForReview: false };
     throw new ErrandError('priority_unavailable');
@@ -367,7 +367,7 @@ export type OpenErrandCard = {
   itemEstimateMinor: bigint; windowKind: string; windowEnd: Date | null; publishedAt: Date | null; expiresAt: Date | null; areaNames: LocalizedText[];
   /** Rehire (17): the customer asked for this Runner first, until `offeredUntil`. */
   offeredToMe: boolean; offeredUntil: Date | null;
-  /** Priority errands (27): urgent, and what the priority fee adds to the Runner's pay (0 if standard). */
+  /** Priority errands (28): urgent, and what the priority fee adds to the Runner's pay (0 if standard). */
   priority: boolean; priorityFeeMinor: bigint;
 };
 
@@ -378,7 +378,7 @@ export type OpenErrandCard = {
  */
 export async function browseOpenErrands(db: Db, runnerId: string, opts: {
   marketId: string; allAreas: boolean; categoryKey?: string | null; limit?: number; before?: Date | null;
-  /** Priority errands (27): only urgent ones, or only standard ones. Absent: both, urgent first. */
+  /** Priority errands (28): only urgent ones, or only standard ones. Absent: both, urgent first. */
   priority?: 'only' | 'exclude';
 }): Promise<OpenErrandCard[]> {
   return asSystem(db, 'errands.browse (safe projection for verified runner)', async (tx) => {

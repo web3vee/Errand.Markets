@@ -36,7 +36,7 @@ export function renderMessage(locale: string, key: string, values: Record<string
 
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** A notification as an email (26): the same words, a link to the page, and why they got it. */
+/** A notification as an email (27): the same words, a link to the page, and why they got it. */
 export function renderEmail(locale: string, text: { title: string; body: string }, link: string) {
   const lang = CATALOGS[new Intl.Locale(locale).language] ? new Intl.Locale(locale).language : 'en';
   const t = createTranslator({ locale: lang, messages: CATALOGS[lang]! });

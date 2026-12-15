@@ -1,5 +1,5 @@
 /**
- * Receipts (docs/architecture/26). A receipt page per errand for its customer, built from what was
+ * Receipts (docs/architecture/27). A receipt page per errand for its customer, built from what was
  * actually paid (frozen quotes, discounts, top-ups, tips, refunds); and the sweep's list of payments and
  * refunds that still need their receipt notification (each once, by `receipts_sent`).
  */
@@ -55,7 +55,7 @@ export async function errandReceipt(db: Db, p: { viewerId: string; errandId: str
       const lines: ReceiptLine[] = [];
       if (i.purpose === 'escrow_funding') {
         const q = thawQuote(i.quote);
-        // Priority (27): the Runner's share above the price is the priority fee (no tax on it at launch).
+        // Priority (28): the Runner's share above the price is the priority fee (no tax on it at launch).
         const priority = e.priority === 'priority' ? q.runnerEarningsMinor + q.commissionMinor - e.priceMinor : 0n;
         lines.push({ key: 'price', amountMinor: e.priceMinor });
         if (priority > 0n) lines.push({ key: 'priority', amountMinor: priority });

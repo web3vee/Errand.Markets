@@ -1,4 +1,4 @@
-# 25 — Promo codes and invites
+# 27 — Promo codes and invites
 
 Two ways to bring people in, both **paid by the platform**. A discount never changes what the Runner
 earns: the card pays less, and the platform tops the errand's escrow up to its full price.

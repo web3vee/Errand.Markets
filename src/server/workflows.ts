@@ -126,7 +126,7 @@ export async function onFulfilment(step: 'paid' | 'started' | 'completed' | 'con
 }
 
 /**
- * Referrals (24): reward invites for confirmed errands and tell each person. `errandIds` null: the
+ * Referrals (25): reward invites for confirmed errands and tell each person. `errandIds` null: the
  * sweep's catch-up (auto-confirmed and dispute-released errands, and anything missed).
  */
 export async function runReferrals(errandIds: string[] | null, now = new Date()) {
@@ -148,7 +148,7 @@ export async function runReferrals(errandIds: string[] | null, now = new Date())
   return n;
 }
 
-/** Receipts (26): one notification per payment and per refund, in-app and by email (push for refunds). */
+/** Receipts (27): one notification per payment and per refund, in-app and by email (push for refunds). */
 export async function runReceipts(now = new Date()) {
   const { receiptsDue } = await import('@/modules/payments/receipts');
   const { formatMoney } = await import('@/lib/money');
@@ -310,7 +310,7 @@ async function runInvoicing(now: Date) {
   for (const i of issued) await tell(i, 'business_invoice_issued', { due: i.dueAt.toISOString().slice(0, 10) });
   const overdue = await newlyOverdue(db, now);
   for (const i of overdue) await tell(i, 'business_invoice_overdue');
-  // A reminder a few days before it's due (26).
+  // A reminder a few days before it's due (27).
   const soon = await invoicesDueSoon(db, now);
   for (const i of soon) {
     const m = await getMarketById(i.marketId);

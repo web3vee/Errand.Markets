@@ -17,6 +17,7 @@ import { SandboxPush, WebPushProvider } from './push/web-push';
 import { LocalObjectStore } from './storage/local';
 import { FirebaseObjectStore } from './storage/firebase';
 import { firebaseAdminConfigured } from './firebase';
+import { checkDojah, checkPaystack, checkPaystackTransfers, checkSumsub, checkTermii, checkTwilio, type CheckResult } from './checks';
 import type { EmailProvider, KycProvider, ObjectStore, PaymentProvider, PayoutProvider, ProviderContext, ProviderMode, PushProvider, SmsProvider } from './types';
 
 type MarketLike = {
@@ -39,13 +40,20 @@ export function providerMode(code: string): ProviderMode {
   return mode;
 }
 
+/** A provider's settings are missing or malformed. `names` are the variable names (never values). */
+export class MissingCredentialsError extends Error {
+  constructor(prefix: string, code: string, readonly names: string[]) {
+    super(`Missing/invalid credentials for ${prefix} in ${code}: ${names.join(', ')}`);
+  }
+}
+
 /** Reads <PREFIX>_<NAME>_<MARKET> variables, failing fast with the exact missing names. */
 function creds<T extends z.ZodRawShape>(prefix: string, code: string, shape: T): z.infer<z.ZodObject<T>> {
   const raw = Object.fromEntries(Object.keys(shape).map((k) => [k, process.env[`${prefix}_${k}_${code}`]]));
   const parsed = z.object(shape).safeParse(raw);
   if (!parsed.success) {
     const missing = parsed.error.issues.map((i) => `${prefix}_${String(i.path[0])}_${code}`);
-    throw new Error(`Missing/invalid credentials for ${prefix} in ${code}: ${missing.join(', ')}`);
+    throw new MissingCredentialsError(prefix, code, missing);
   }
   return parsed.data;
 }
@@ -184,7 +192,7 @@ export function pushProvider(writeOutbox: (m: { to: string; body: string; market
 }
 
 /**
- * Email (docs/architecture/26): one sender for the whole platform. Sandbox markets write to the outbox.
+ * Email (docs/architecture/27): one sender for the whole platform. Sandbox markets write to the outbox.
  * Live: EMAIL_PROVIDER=resend with RESEND_API_KEY and EMAIL_FROM; null (email skipped) when not set up.
  */
 export function emailFor(m: MarketLike, deps: Deps): EmailProvider | null {
@@ -194,4 +202,80 @@ export function emailFor(m: MarketLike, deps: Deps): EmailProvider | null {
   const from = process.env.EMAIL_FROM;
   if (!key || !from) throw new Error('Missing email credentials: RESEND_API_KEY, EMAIL_FROM');
   return new ResendEmail({ apiKey: key, from, replyTo: process.env.EMAIL_REPLY_TO ?? null });
+}
+
+// ── Provider checks (docs/architecture/24) ───────────────────────────────────
+export type CheckGroup = { key: 'mode' | 'sms' | 'kyc' | 'payment' | 'payout'; provider: string; results: CheckResult[] };
+
+/** Run one provider's check, turning missing settings into a result that names them. */
+async function guarded(run: () => Promise<CheckResult[]>): Promise<CheckResult[]> {
+  try {
+    return await run();
+  } catch (e) {
+    if (e instanceof MissingCredentialsError) return [{ status: 'fail', code: 'config.missing', params: { names: e.names.join(', ') } }];
+    return [{ status: 'fail', code: 'check_crashed' }];
+  }
+}
+
+/**
+ * A market's provider checks, using the same settings (and the same parsing) as the providers themselves.
+ * Sandbox mode calls no provider: it reports the mode only (refused on a production deploy).
+ */
+export async function marketProviderChecks(m: MarketLike, f: typeof fetch = fetch): Promise<CheckGroup[]> {
+  const production = isProductionDeploy();
+  const live = process.env[`PROVIDER_MODE_${m.code}`] === 'live';
+  if (!live) return [{ key: 'mode', provider: 'sandbox', results: [{ status: production ? 'fail' : 'info', code: production ? 'mode.sandbox_in_production' : 'mode.sandbox', params: { code: m.code } }] }];
+
+  const groups: CheckGroup[] = [{ key: 'mode', provider: 'live', results: [{ status: 'ok', code: 'mode.live' }] }];
+  const sms = m.providers.sms;
+  groups.push({ key: 'sms', provider: sms, results: await guarded(async () => {
+    if (sms === 'termii') {
+      const c = creds('TERMII', m.code, { API_KEY: z.string().min(1), SENDER_ID: z.string().min(1).max(11), BASE_URL: z.string().url().default('https://api.ng.termii.com') });
+      return checkTermii({ apiKey: c.API_KEY, senderId: c.SENDER_ID, baseUrl: c.BASE_URL }, f);
+    }
+    if (sms === 'twilio') {
+      const c = creds('TWILIO', m.code, { ACCOUNT_SID: z.string().startsWith('AC'), AUTH_TOKEN: z.string().min(1), MESSAGING_SERVICE_SID: z.string().startsWith('MG') });
+      return checkTwilio({ accountSid: c.ACCOUNT_SID, authToken: c.AUTH_TOKEN, messagingServiceSid: c.MESSAGING_SERVICE_SID }, f);
+    }
+    return [{ status: 'fail', code: 'provider.unknown', params: { provider: sms } }];
+  }) });
+
+  const kyc = m.providers.kyc;
+  groups.push({ key: 'kyc', provider: kyc, results: await guarded(async () => {
+    if (kyc === 'dojah') {
+      const c = creds('DOJAH', m.code, {
+        APP_ID: z.string().min(1), PUBLIC_KEY: z.string().min(1), SECRET_KEY: z.string().min(1), WIDGET_ID: z.string().min(1),
+        BASE_URL: z.string().url().default('https://api.dojah.io'),
+      });
+      return checkDojah({ appId: c.APP_ID, secretKey: c.SECRET_KEY, baseUrl: c.BASE_URL }, f);
+    }
+    if (kyc === 'sumsub') {
+      const c = creds('SUMSUB', m.code, {
+        APP_TOKEN: z.string().min(1), SECRET_KEY: z.string().min(1), WEBHOOK_SECRET: z.string().min(1),
+        LEVEL_NAME: z.string().min(1), BASE_URL: z.string().url().default('https://api.sumsub.com'),
+      });
+      return checkSumsub({ appToken: c.APP_TOKEN, secretKey: c.SECRET_KEY, levelName: c.LEVEL_NAME, baseUrl: c.BASE_URL }, f);
+    }
+    return [{ status: 'fail', code: 'provider.unknown', params: { provider: kyc } }];
+  }) });
+
+  const pay = m.providers.payment;
+  groups.push({ key: 'payment', provider: pay, results: await guarded(async () => {
+    if (pay === 'paystack') {
+      const c = creds('PAYSTACK', m.code, { SECRET_KEY: z.string().startsWith('sk_'), CUSTOMER_EMAIL_DOMAIN: z.string().min(3) });
+      return checkPaystack({ secretKey: c.SECRET_KEY, currency: m.currency.code, production }, f);
+    }
+    return [{ status: 'fail', code: 'payment.not_built', params: { provider: pay } }];
+  }) });
+
+  const payout = m.providers.payout;
+  groups.push({ key: 'payout', provider: payout, results: await guarded(async () => {
+    if (payout === 'bank_batch') return [{ status: 'info', code: 'payout.bank_batch' }];
+    if (payout === 'paystack_transfers') {
+      const c = creds('PAYSTACK', m.code, { SECRET_KEY: z.string().startsWith('sk_'), ...paystackCountryShape(m) });
+      return checkPaystackTransfers({ secretKey: c.SECRET_KEY, currency: m.currency.code, bankCountry: c.BANK_COUNTRY }, f);
+    }
+    return [{ status: 'fail', code: 'provider.unknown', params: { provider: payout } }];
+  }) });
+  return groups;
 }

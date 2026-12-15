@@ -22,7 +22,7 @@ export interface SmsProvider {
   send(ctx: ProviderContext, m: { toE164: string; body: string; purpose: 'otp' | 'transactional' }): Promise<{ providerRef: string }>;
 }
 
-// ── Email (docs/architecture/26) ──────────────────────────────────────────────
+// ── Email (docs/architecture/27) ──────────────────────────────────────────────
 export interface EmailProvider {
   readonly key: string;
   readonly sandbox: boolean;

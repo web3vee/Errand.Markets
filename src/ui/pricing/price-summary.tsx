@@ -22,7 +22,7 @@ export const rateLabel = (bpsValue: number | null, locale: string) =>
 export function PriceSummary({ errandFeeMinor, itemEstimateMinor, fees, currency, formatLocale, rounding, labels, testId, priority = false }: {
   errandFeeMinor: bigint; itemEstimateMinor: bigint; fees: FeeSchedule; currency: CurrencySpec & { code: string }; formatLocale: string; rounding: RoundingMode;
   labels: { title: string; errandFee: string; serviceFee: string; items: string; total: string; note?: string; priorityFee?: string }; testId?: string;
-  /** Priority errands (27): include the priority fee line. */
+  /** Priority errands (28): include the priority fee line. */
   priority?: boolean;
 }) {
   if (errandFeeMinor <= 0n) return null;

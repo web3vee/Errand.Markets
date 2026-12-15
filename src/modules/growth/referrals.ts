@@ -1,5 +1,5 @@
 /**
- * Referrals (docs/architecture/24). Everyone has an invite code. A new person claims one within their
+ * Referrals (docs/architecture/25). Everyone has an invite code. A new person claims one within their
  * first 30 days, before their first paid errand. When their first errand as a customer is confirmed,
  * both get credit; when they complete enough errands as a Runner, the person who invited them gets a
  * bonus (paid out with their earnings if they're a Runner, as credit if not).

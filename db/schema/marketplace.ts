@@ -74,7 +74,7 @@ export const errands = pgTable(
     reservedUntil: timestamp('reserved_until', { withTimezone: true }),
     /** When the hold ended: accepted, passed, opened early by the customer, or lapsed (sweep). */
     reservationEndedAt: timestamp('reservation_ended_at', { withTimezone: true }),
-    priority: text('priority').notNull().default('standard'), // 'standard' | 'priority' (27)
+    priority: text('priority').notNull().default('standard'), // 'standard' | 'priority' (28)
     /** Business accounts (docs/architecture/18): posted for this team. Fixed at creation. */
     businessAccountId: uuid('business_account_id'),
     /** Scheduled errands (docs/architecture/19): posted by this schedule. */

@@ -1,4 +1,4 @@
-# 27 — Receipts, email and invoice reminders
+# 28 — Receipts, email and invoice reminders
 
 ## Receipts
 
@@ -8,7 +8,7 @@ from the errand page ("Receipt"). It is built from what actually happened, not f
 - each successful payment (the errand, item top-ups, a tip), with its receipt number (`R-` and the last
   10 characters of the payment's id) and time;
 - for the errand payment, the frozen breakdown: errand price, service fee, item estimate, tax, then any
-  promo code and credit (24), and what the card paid (or "charged to the team's account", 22);
+  promo code and credit (25), and what the card paid (or "charged to the team's account", 22);
 - every settled refund with its reason;
 - the total paid after refunds.
 
