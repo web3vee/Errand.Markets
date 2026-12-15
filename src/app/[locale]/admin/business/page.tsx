@@ -1,7 +1,8 @@
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { BILLING_MODES, TERMS_CHOICES } from '@/modules/business/domain/billing';
-import { businessesForFinance, invoicesForFinance, markInvoicePaid, setBilling } from '@/modules/business/invoicing';
+import { billingDetails, businessesForFinance, invoicesForFinance, markInvoicePaid, saveBillingDetails, setBilling } from '@/modules/business/invoicing';
+import { Textarea } from '@/ui/forms/fields';
 import { BusinessError } from '@/modules/business/service';
 import { minorToInput, parseAmountToMinor } from '@/modules/errands/domain/amount';
 import { marketSource } from '@/modules/markets/source';
@@ -56,8 +57,21 @@ async function markPaid(locale: string, businessId: string, invoiceId: string, f
   redirect(back(locale, q));
 }
 
+/** Finance: the bank details printed on a market's invoices (27). */
+async function saveBank(locale: string, marketId: string, form: FormData) {
+  'use server';
+  const { account, scope } = await requireAdmin('finance');
+  let q = `bank=1#bank-${marketId}`;
+  try {
+    await saveBillingDetails(defaultDb(), { adminId: account.id, scope, marketId, payeeName: String(form.get('payee') ?? ''), bankDetails: String(form.get('details') ?? '') });
+  } catch (e) {
+    q = `${errorQuery(e)}#bank-${marketId}`;
+  }
+  redirect(back(locale, q));
+}
+
 /** Business accounts and their invoices (docs/architecture/22). Finance only, within their markets. */
-export default async function AdminBusiness({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; paid?: string; error?: string }> }) {
+export default async function AdminBusiness({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; paid?: string; bank?: string; error?: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const { scope } = await requireAdmin('finance');
@@ -67,6 +81,8 @@ export default async function AdminBusiness({ params, searchParams }: { params: 
   const db = defaultDb();
   const [list, markets] = await Promise.all([businessesForFinance(db, scope), marketSource().list()]);
   const byId = new Map(markets.map((m) => [m.id, m]));
+  const mine = markets.filter((m) => m.id && (scope === 'all' || scope.includes(m.id)));
+  const banks = new Map(await Promise.all(mine.map(async (m) => [m.id!, await billingDetails(db, m.id!)] as const)));
   // Invoices only for businesses that have ever been on account (most never are).
   const invoices = new Map(await Promise.all(list.filter((b) => b.billing === 'invoice' || b.owedMinor !== 0n || b.overdue)
     .map(async (b) => [b.id, await invoicesForFinance(db, scope, b.id)] as const)));
@@ -76,6 +92,27 @@ export default async function AdminBusiness({ params, searchParams }: { params: 
       <p className="mt-2 text-ink-2">{t('adminBusiness.intro')}</p>
       {sp.saved ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.saved')}</Notice></div> : null}
       {sp.paid ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.paid')}</Notice></div> : null}
+      {sp.bank ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.bankSaved')}</Notice></div> : null}
+
+      <section className="mt-8" aria-labelledby="bank-h">
+        <h2 id="bank-h" className="text-h3">{t('adminBusiness.bankTitle')}</h2>
+        <p className="mt-1 text-small text-ink-2">{t('adminBusiness.bankHelp')}</p>
+        <ul className="mt-3 border-t border-line">
+          {mine.map((m) => {
+            const b = banks.get(m.id!);
+            return (
+              <li key={m.id} id={`bank-${m.id}`} className="border-b border-line py-4 text-small" data-testid="bank-form">
+                <form action={saveBank.bind(null, locale, m.id!)} className="grid gap-3">
+                  <span className="font-medium">{localized(m.name, locale)}</span>
+                  <label className="flex flex-col gap-1">{t('adminBusiness.payee')}<Input name="payee" required minLength={2} maxLength={100} defaultValue={b?.payeeName ?? ''} autoComplete="off" /></label>
+                  <label className="flex flex-col gap-1">{t('adminBusiness.bankDetails')}<Textarea name="details" required minLength={5} maxLength={500} rows={4} defaultValue={b?.bankDetails ?? ''} /></label>
+                  <span><SubmitButton variant="secondary">{t('adminBusiness.saveBank')}</SubmitButton></span>
+                </form>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       {sp.error ? <div className="mt-4"><Notice tone="danger">{t.has(`adminBusiness.errors.${sp.error}`) ? t(`adminBusiness.errors.${sp.error}` as never) : t('common.error')}</Notice></div> : null}
 
       {list.length === 0 ? <p className="mt-8 text-ink-2">{t('adminBusiness.none')}</p> : (

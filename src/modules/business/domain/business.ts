@@ -110,3 +110,9 @@ export function csvCell(v: string | number | bigint | null | undefined): string 
 export function toCsv(rows: (string | number | bigint | null | undefined)[][]): string {
   return '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
+
+/** Admins are warned once a month when the team's errands reach this share of its budget. */
+export const BUDGET_WARN_PERCENT = 80n;
+export function budgetNearlyUsed(monthlyBudgetMinor: bigint | null, spentMinor: bigint): boolean {
+  return monthlyBudgetMinor !== null && monthlyBudgetMinor > 0n && spentMinor * 100n >= monthlyBudgetMinor * BUDGET_WARN_PERCENT;
+}

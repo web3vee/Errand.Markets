@@ -12,7 +12,7 @@ import { declineTopup, PaymentError, requestTopup } from '@/modules/payments/ser
 import { defaultDb, requireAccount, requireVerifiedPhone } from '@/server/context';
 import { chargeToBusiness, chargeTopupToBusiness, sendRefunds, startCheckout, startTopupCheckout } from '@/server/payments';
 import { payRunnerIfAutomated } from '@/server/payouts';
-import { onDispute, onFulfilment, onRated, onTopup } from '@/server/workflows';
+import { onDispute, onFulfilment, onRated, onTeamAdminActed, onTopup } from '@/server/workflows';
 import { HANDOVER_MAX_ATTEMPTS } from '@/modules/safety/domain/safety';
 import { handoverVerified, SafetyError, verifyHandover } from '@/modules/safety/service';
 
@@ -35,18 +35,20 @@ async function run(c: Ctx, step: (accountId: string) => Promise<string>) {
   redirect(errandPath(c, q));
 }
 
+const nameOf = async (id: string) => (await participantNames(defaultDb(), [id])).get(id) ?? '';
 async function names(f: { customerId: string; runnerId: string | null }) {
   const n = await participantNames(defaultDb(), [f.customerId, ...(f.runnerId ? [f.runnerId] : [])]);
   return { customer: n.get(f.customerId) ?? '', runner: f.runnerId ? n.get(f.runnerId) ?? '' : '' };
 }
 
 /** Customer pays: create/resume the payment intent and go to the provider's checkout page. */
-export async function payAction(locale: string, slug: string, id: string) {
+export async function payAction(locale: string, slug: string, id: string, form?: FormData) {
   // Only the errand's customer can pay, and posting already required a verified phone.
   const { account, market } = await requireVerifiedPhone(locale, slug, errandPath({ locale, slug, id }));
   let url: string;
   try {
-    url = await startCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164, email: account.email }, id);
+    const promo = String(form?.get('promo') ?? '').slice(0, 30) || null;
+    url = await startCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164, email: account.email }, id, promo);
   } catch (e) {
     if (!(e instanceof PaymentError)) throw e;
     redirect(errandPath({ locale, slug, id }, `?ferr=${encodeURIComponent(e.code)}`));
@@ -128,6 +130,7 @@ export async function confirmAction(locale: string, slug: string, id: string) {
     const f = await confirmErrand(defaultDb(), me, id);
     await sendRefunds(f.refundIds);
     await onFulfilment('confirmed', f, await names(f));
+    if (f.byTeamAdmin) await onTeamAdminActed('confirmed', f, await nameOf(me));
     await payRunnerIfAutomated(f.runnerId, f.marketId);
     return 'confirmed';
   });
@@ -138,6 +141,7 @@ export async function cancelAction(locale: string, slug: string, id: string) {
     const f = await cancelByCustomer(defaultDb(), me, id, null);
     await sendRefunds(f.refundIds);
     if (f.wasAccepted) await onFulfilment('cancelled', f, await names(f));
+    if (f.byTeamAdmin) await onTeamAdminActed('cancelled', f, await nameOf(me));
     if (f.feeMinor > 0n) await payRunnerIfAutomated(f.runnerId, f.marketId);
     return 'cancelled';
   });

@@ -130,11 +130,13 @@ export default async function Health({ params, searchParams }: { params: Promise
         <Tile testId="tile-disputes" label={t('adminHealth.disputeRate')} value={pct(rate(c.disputed, c.paid))} note={t('adminHealth.countOf', { count: c.disputed, total: c.paid })} delta={vs(rateDelta(rate(c.disputed, c.paid), rate(p.disputed, p.paid)))} />
       </Section>
 
-      <Section title={t('adminHealth.people')}>
+      <Section title={t('adminHealth.people')} cols={3}>
         <Tile testId="tile-customers" label={t('adminHealth.customers')} value={n(c.customers)} note={t('adminHealth.returning', { share: pct(rate(c.returningCustomers, c.customers)) })} delta={vs(countDelta(c.customers, p.customers))} />
+        <Tile testId="tile-rehired" label={t('adminHealth.rehired')} value={pct(rate(c.rehiredAccepts, c.accepts))} note={t('adminHealth.countOf', { count: c.rehiredAccepts, total: c.accepts })} delta={vs(rateDelta(rate(c.rehiredAccepts, c.accepts), rate(p.rehiredAccepts, p.accepts)))} />
         <Tile testId="tile-new-runners" label={t('adminHealth.newRunners')} value={n(c.newRunners)} delta={vs(countDelta(c.newRunners, p.newRunners))} />
         <Tile testId="tile-withdrawals" label={t('adminHealth.runnerWithdrawals')} value={n(c.runnerWithdrawals)} delta={vs(countDelta(c.runnerWithdrawals, p.runnerWithdrawals))} />
         <Tile testId="tile-safety" label={t('adminHealth.safetyAlerts')} value={n(c.safetyAlerts)} delta={vs(countDelta(c.safetyAlerts, p.safetyAlerts))} />
+        <Tile testId="tile-tips" label={t('adminHealth.tips')} value={n(c.tips)} note={t('adminHealth.tipsTotal', { amount: money(c.tipsMinor) })} delta={vs(countDelta(c.tips, p.tips))} />
       </Section>
 
       <Section title={t('adminHealth.money', { currency: m.currency.code })} lead={t('adminHealth.moneyLead')} cols={3}>

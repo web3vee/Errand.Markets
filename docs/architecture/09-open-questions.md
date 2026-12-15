@@ -46,6 +46,14 @@
 | Q47 | **What can't be switched off** (21). | Payments and disputes, safety, and account/verification messages, on every channel they use. Quiet hours never hold anything about an errand in progress. | Built with default |
 | Q48 | **Invoice terms** (22). Who decides, how is it paid, what if it's late? | Finance staff, per business: a credit limit and 7/14/30 days. Bank transfer, marked paid by finance with the reference. Overdue blocks new charges until paid; no late fees. | Built with default |
 | Q49 | **A deleted account's uploaded files** (14). How long are errand, proof, receipt and chat photos and voice notes kept as evidence? | 180 days after deletion, longer while a dispute or chargeback on the errand is open; the profile photo and unused uploads go at once. Confirm with counsel (08 BOTH-3). | Built with default |
+| Q50 | **Invite rewards** (25). How much, for whom, and when? | Set per market by finance; off until then. Credit for both people when the invited customer's first errand is confirmed; a bonus to a Runner who invites a Runner, after 3 finished errands. At most 50 rewarded invites per person; claim within 30 days of joining. | Built with default |
+| Q51 | **Promo code limits under load.** Reserve a use at checkout, or count at payment? | Count when checkout starts; two payments at the same moment can take a limited code one or two over. We honour the price shown. | Built with default |
+| Q52 | **Credit on account deletion.** Pay it out, or let it go? | Credit is never cash; it is lost when the account is deleted (say so in the terms). | Built with default |
+| Q53 | **Who sees a Runner's profile** (26)? | Customers who've had an errand with them (from acceptance), the Runner, and staff. Not public: names and areas only reach people they've worked for. Comments shown without the writer's name. | Built with default |
+| Q54 | **Act on low ratings automatically?** | No. A watchlist for ops (recent average under 3.5, repeated one-stars, 3+ back-outs in 30 days); people decide. | Built with default |
+| Q55 | **Email provider** (27). | Resend, one sender for every market, configured by environment. Needs a verified sending domain before going live. | Built with default |
+| Q56 | **Are receipts tax invoices?** | No: they list what was paid. VAT invoices (Nigeria) and any EC requirements need finance and legal input before tax is charged. | Open |
+| Q57 | **How much is the priority fee, and who gets it?** | 20% of the errand price in every market, all of it to the Runner; the platform keeps only its usual service fee. Set per market in the fee schedule. | Open |
 
 ## Blocking Stage 3 (auth)
 

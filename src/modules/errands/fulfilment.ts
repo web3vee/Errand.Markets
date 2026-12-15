@@ -35,6 +35,19 @@ async function closeOpenTopups(tx: Tx, errandId: string) {
 function requireStatus(e: ErrandRow, ...allowed: ErrandRow['status'][]) {
   if (!allowed.includes(e.status)) throw new ErrandError('wrong_status', { status: e.status });
 }
+/**
+ * Business accounts (18): the person who posted it, or an admin of the active team it was posted for,
+ * may confirm or cancel it (say the poster is away). Returns false for anyone else.
+ */
+export async function actsAsCustomer(tx: Tx, userId: string, e: Pick<ErrandRow, 'customerId' | 'businessAccountId'>): Promise<boolean> {
+  if (e.customerId === userId) return true;
+  if (!e.businessAccountId) return false;
+  const rows = (await tx.execute(sql`select 1 from business_members m join business_accounts b on b.id = m.business_id and b.status = 'active'
+    where m.business_id = ${e.businessAccountId} and m.user_id = ${userId} and m.role = 'admin'`)) as unknown as unknown[];
+  return rows.length > 0;
+}
+const onBehalf = (e: ErrandRow, actorId: string) => (actorId === e.customerId ? {} : { onBehalfOf: e.customerId });
+
 const summary = (e: ErrandRow) => ({ errandId: e.id, marketId: e.marketId, customerId: e.customerId, runnerId: e.runnerId, title: e.title });
 
 async function feeScheduleOf(tx: Tx, e: ErrandRow) {
@@ -93,15 +106,15 @@ export async function completeErrand(db: Db, runnerId: string, errandId: string,
 }
 
 // ── Customer: confirm; system: auto-release + reminders ──────────────────────
-export async function confirmErrand(db: Db, customerId: string, errandId: string, now = new Date()) {
-  return asSystem(db, 'fulfilment.confirm (owner checked)', async (tx) => {
+export async function confirmErrand(db: Db, actorId: string, errandId: string, now = new Date()) {
+  return asSystem(db, 'fulfilment.confirm (owner or team admin checked)', async (tx) => {
     const e = await lock(tx, errandId);
-    if (e.customerId !== customerId) throw new ErrandError('not_found');
+    if (!(await actsAsCustomer(tx, actorId, e))) throw new ErrandError('not_found');
     requireStatus(e, 'completed_pending_confirmation');
     await tx.update(errands).set({ status: 'confirmed', confirmedAt: now, autoReleaseAt: null, version: e.version + 1 }).where(eq(errands.id, e.id));
-    const money = await releaseEscrow(tx, e, customerId);
-    await recordEvent(tx, e.id, 'completed_pending_confirmation', 'confirmed', 'confirmed', 'customer', customerId, { runnerMinor: money.runnerMinor.toString() });
-    return { ...summary(e), refundIds: money.refundIds };
+    const money = await releaseEscrow(tx, e, actorId);
+    await recordEvent(tx, e.id, 'completed_pending_confirmation', 'confirmed', 'confirmed', 'customer', actorId, { runnerMinor: money.runnerMinor.toString(), ...onBehalf(e, actorId) });
+    return { ...summary(e), refundIds: money.refundIds, byTeamAdmin: actorId !== e.customerId };
   });
 }
 
@@ -148,10 +161,11 @@ export async function confirmRemindersDue(db: Db, now = new Date()) {
  * (if configured) goes to the Runner and the rest is refunded. Once a Runner has started a SHOPPING
  * errand they may already have bought items, so the customer reports a problem instead.
  */
-export async function cancelByCustomer(db: Db, customerId: string, errandId: string, reasonCode: string | null, now = new Date()) {
-  return asSystem(db, 'fulfilment.cancel (owner checked)', async (tx) => {
+export async function cancelByCustomer(db: Db, actorId: string, errandId: string, reasonCode: string | null, now = new Date()) {
+  return asSystem(db, 'fulfilment.cancel (owner or team admin checked)', async (tx) => {
     const e = await lock(tx, errandId);
-    if (e.customerId !== customerId) throw new ErrandError('not_found');
+    if (!(await actsAsCustomer(tx, actorId, e))) throw new ErrandError('not_found');
+    const customerId = actorId;
     const paid = e.status === 'funded' || (e.status === 'in_progress' && !e.requiresPurchase);
     const reopenedPaid = e.status === 'open' && (await holdsPayment(tx, e.id));
     if (!CANCELLABLE_BY_CUSTOMER.includes(e.status) && !paid) throw new ErrandError(DISPUTABLE_STATUSES.includes(e.status) ? 'cancel_after_payment' : 'wrong_status', { status: e.status });
@@ -160,9 +174,9 @@ export async function cancelByCustomer(db: Db, customerId: string, errandId: str
     // Reopened after the Runner backed out (Q6): nobody is doing it, so the customer gets everything back.
     const money = paid ? await settleCancellation(tx, e, customerId)
       : reopenedPaid ? { refundIds: await refundEscrow(tx, e, 'reopened_cancel'), feeMinor: 0n } : null;
-    await recordEvent(tx, e.id, e.status, 'cancelled', 'cancelled', 'customer', customerId, { reason: reasonCode, ...(money ? { feeMinor: money.feeMinor.toString() } : {}) });
+    await recordEvent(tx, e.id, e.status, 'cancelled', 'cancelled', 'customer', customerId, { reason: reasonCode, ...(money ? { feeMinor: money.feeMinor.toString() } : {}), ...onBehalf(e, actorId) });
     await tx.update(conversations).set({ status: 'read_only' }).where(eq(conversations.errandId, e.id));
-    return { ...summary(e), wasAccepted: e.status !== 'draft' && e.status !== 'open', refundIds: money?.refundIds ?? [], feeMinor: money?.feeMinor ?? 0n };
+    return { ...summary(e), wasAccepted: e.status !== 'draft' && e.status !== 'open', refundIds: money?.refundIds ?? [], feeMinor: money?.feeMinor ?? 0n, byTeamAdmin: actorId !== e.customerId };
   });
 }
 

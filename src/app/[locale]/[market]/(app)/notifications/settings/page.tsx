@@ -64,6 +64,17 @@ export default async function NotificationSettings({ params, searchParams }: {
           <p className="mt-2 text-small text-ink-3">{t('inApp')}</p>
         </section>
 
+        <section aria-labelledby="email-h" data-testid="email-settings">
+          <h2 id="email-h" className="text-h3">{t('emailTitle')}</h2>
+          {account.email ? (
+            <>
+              <p className="mt-1 text-small text-ink-3">{t('emailHint', { email: account.email })}</p>
+              <input type="hidden" name="email_shown" value="1" />
+              <Checkbox name="email_money" defaultChecked={!(p.emailOff ?? []).includes('money')} label={t('emailMoney')} className="mt-3" />
+            </>
+          ) : <p className="mt-1 text-small text-ink-3">{t('emailNone')}</p>}
+        </section>
+
         {isRunner ? (
           <fieldset aria-describedby="jobs-hint">
             <legend className="text-h3">{t('jobsTitle')}</legend>

@@ -18,7 +18,7 @@ import { providerMode } from '@/providers/registry';
 import { paymentsForErrand, topupsForErrand } from '@/modules/payments/service';
 import { quote } from '@/modules/pricing/domain/quote';
 import { editPriceAction, publishDraftAction } from './actions';
-import { FulfilmentPanel, ProofSection } from './fulfilment-panel';
+import { FulfilmentPanel, ProofSection, TeamAdminPanel } from './fulfilment-panel';
 import { PriceForm } from './price-form';
 import { localized } from '@/lib/localized-text';
 import { handoverCodeFor, handoverVerified, myActiveAlert } from '@/modules/safety/service';
@@ -30,6 +30,7 @@ import { isSaved } from '@/modules/rehire/service';
 import { errandBusiness } from '@/modules/business/service';
 import { chargedToBusiness } from '@/modules/payments/on-account';
 import { canCopy } from '@/modules/errands/copy';
+import { checkoutPreview } from '@/modules/growth/promos';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function ErrandDetail({ params, searchParams }: {
   params: Promise<{ locale: string; market: string; id: string }>;
-  searchParams: Promise<{ posted?: string; held?: string; draft?: string; price?: string; error?: string; f?: string; ferr?: string }>;
+  searchParams: Promise<{ posted?: string; held?: string; draft?: string; price?: string; error?: string; f?: string; ferr?: string; promo?: string }>;
 }) {
   const { locale, market: slug, id } = await params;
   setRequestLocale(locale);
@@ -70,6 +71,8 @@ export default async function ErrandDetail({ params, searchParams }: {
   const fees = await feeScheduleFor(db, market.id, e.feeScheduleId);
   // Stage 5: fulfilment state for the panel.
   const role = isCustomer ? 'customer' as const : isRunner ? 'runner' as const : null;
+  // Business accounts (18): an admin of the team, looking at a teammate's errand.
+  const teamAdmin = !role && team?.role === 'admin' && team.status === 'active';
   const otherId = isCustomer ? e.runnerId : e.customerId;
   const sandbox = providerMode(market.code) === 'sandbox' && process.env.VERCEL_ENV !== 'production';
   const [proofPhotos, dispute, visibleRatings, otherRated, reputation] = await Promise.all([
@@ -83,8 +86,16 @@ export default async function ErrandDetail({ params, searchParams }: {
   const theirRating = visibleRatings.find((r) => r.raterId === otherId) ?? null;
   const runnerRep = e.runnerId ? reputation.get(e.runnerId) : undefined;
   // Stage 6: what the customer pays, the cancellation fee (if set), and refunds.
-  const payTotal = money(market, quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode,
-    errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor, fees, taxRules: [] }).customerTotalMinor);
+  const totalMinor = quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode,
+    errandFeeMinor: e.priceMinor, itemEstimateMinor: e.itemEstimateMinor, fees, taxRules: [], priority: e.priority === 'priority' }).customerTotalMinor;
+  // Promo code and credit (25): what the card would pay now. Nothing is reserved until checkout.
+  const promoInput = (sp.promo ?? '').slice(0, 30);
+  const preview = isCustomer && e.status === 'offer_accepted' ? await checkoutPreview(db, { customerId: account.id, errandId: e.id, totalMinor, code: promoInput || null }) : null;
+  const payTotal = money(market, preview?.payMinor ?? totalMinor);
+  const discount = preview ? {
+    code: promoInput, problem: preview.problem, total: money(market, totalMinor),
+    promo: preview.promoMinor > 0n ? money(market, preview.promoMinor) : null, credit: preview.creditMinor > 0n ? money(market, preview.creditMinor) : null,
+  } : null;
   const cancelFee = fees.cancellationFeeMinor ? money(market, fees.cancellationFeeMinor) : null;
   const topups = role && e.requiresPurchase ? (await topupsForErrand(db, session.claims, id)).map((x) => ({ id: x.id, status: x.status, amount: money(market, x.amountMinor), note: x.note })) : [];
   const heldPayment = isCustomer && e.status === 'open' ? await holdsPayment(db, id) : false;
@@ -107,7 +118,10 @@ export default async function ErrandDetail({ params, searchParams }: {
           <p className="text-small text-ink-3">{t(category.nameKey)}</p>
           <h1 className="text-h1 text-balance">{e.title}</h1>
         </div>
-        <Badge tone={e.status === 'open' ? 'accent' : 'neutral'} data-testid="errand-status" data-status={e.status}>{statusLabel}</Badge>
+        <span className="flex flex-wrap gap-1.5">
+          {e.priority === 'priority' ? <Badge tone="outline" data-testid="urgent-badge">{t('priority.badge')}</Badge> : null}
+          <Badge tone={e.status === 'open' ? 'accent' : 'neutral'} data-testid="errand-status" data-status={e.status}>{statusLabel}</Badge>
+        </span>
       </div>
 
       {team?.role ? (
@@ -137,7 +151,7 @@ export default async function ErrandDetail({ params, searchParams }: {
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
           dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
-          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} onAccount={onAccount} />
+          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} onAccount={onAccount} discount={discount} />
       ) : null}
 
       {role && e.runnerId ? (
@@ -222,13 +236,15 @@ export default async function ErrandDetail({ params, searchParams }: {
         ) : null}
       </dl>
 
+      {teamAdmin ? <TeamAdminPanel e={e} locale={locale} slug={slug} poster={names.get(e.customerId) ?? ''} cancelFee={cancelFee} /> : null}
+      {teamAdmin ? <ProofSection role="admin" photos={proofPhotos} e={e} market={market} /> : null}
       {role ? <ProofSection role={role} photos={proofPhotos} e={e} market={market} handoverVerified={e.completedAt && handoverState ? handoverState.verified : null} /> : null}
 
       {isCustomer ? (
         <div className="mt-6">
           <PriceSummary testId="errand-summary" errandFeeMinor={e.priceMinor} itemEstimateMinor={e.itemEstimateMinor} fees={fees} rounding={market.roundingMode}
-            currency={market.currency} formatLocale={market.formatLocale}
-            labels={{ title: t('pricing.title'), errandFee: t('pricing.errandFee'), serviceFee: t('pricing.serviceFee', { rate: rateLabel(fees.serviceFeeBps, market.formatLocale) }), items: t('pricing.items'), total: t('pricing.total'), note: t('pricing.whenPaid') }} />
+            currency={market.currency} formatLocale={market.formatLocale} priority={e.priority === 'priority'}
+            labels={{ title: t('pricing.title'), errandFee: t('pricing.errandFee'), serviceFee: t('pricing.serviceFee', { rate: rateLabel(fees.serviceFeeBps, market.formatLocale) }), items: t('pricing.items'), total: t('pricing.total'), note: t('pricing.whenPaid'), priorityFee: t('pricing.priorityFee', { rate: rateLabel(fees.priorityFeeBps, market.formatLocale) }) }} />
         </div>
       ) : null}
 
@@ -243,6 +259,8 @@ export default async function ErrandDetail({ params, searchParams }: {
             <span>{isRunner ? names.get(e.customerId) : names.get(e.runnerId!)}</span>
             {!isRunner ? <span className="text-small text-ink-3" data-testid="runner-rating">{runnerRep ? t('fulfil.ratingSummary', { avg: format.number(runnerRep.avg, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), count: runnerRep.count }) : t('fulfil.noRatings')}</span> : null}
             <Button asChild variant="secondary"><Link href={`/${locale}/${slug}/messages/${myThread.id}`}>{t('errands.chat')}</Link></Button>
+            {isCustomer && e.fundedAt ? <Link href={`/${locale}/${slug}/errands/${e.id}/receipt`} className="inline-flex min-h-11 items-center text-small underline" data-testid="receipt-link">{t('receipt.link')}</Link> : null}
+            {!isRunner ? <Link href={`/${locale}/${slug}/runners/${e.runnerId}`} className="inline-flex min-h-11 items-center text-small underline" data-testid="runner-profile-link">{t('profile.see')}</Link> : null}
           </p>
         </section>
       ) : null}

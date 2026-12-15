@@ -26,10 +26,12 @@ export type FeeSchedule = {
   serviceFeeFixedMinor: bigint | null;
   serviceFeeMinMinor: bigint | null;
   serviceFeeMaxMinor: bigint | null;
+  /** Priority errands (28): surcharge as a % of the errand price, all of it to the Runner. NULL/absent: not offered. */
+  priorityFeeBps?: number | null;
 };
 export type TaxRule = { id: string; appliesTo: 'service_fee' | 'commission' | 'cancellation_fee' | 'errand_fee'; rateBps: number; inclusive: boolean };
 
-export type QuoteLine = { code: 'errand_fee' | 'service_fee' | 'item_estimate'; amountMinor: bigint; taxMinor: bigint; payer: 'customer'; payee: 'runner' | 'platform' | 'escrow_items' };
+export type QuoteLine = { code: 'errand_fee' | 'priority_fee' | 'service_fee' | 'item_estimate'; amountMinor: bigint; taxMinor: bigint; payer: 'customer'; payee: 'runner' | 'platform' | 'escrow_items' };
 export type Quote = {
   currency: string; minorUnit: number; feeScheduleId: string; taxRuleIds: string[];
   lines: QuoteLine[];
@@ -55,6 +57,8 @@ export function quote(input: {
   currency: string; minorUnit: number; rounding: RoundingMode;
   errandFeeMinor: bigint; itemEstimateMinor: bigint;
   fees: FeeSchedule; taxRules: TaxRule[];
+  /** A priority errand: adds the schedule's priority fee (when it has one). */
+  priority?: boolean;
 }): Quote {
   const { rounding: mode, fees } = input;
   if (input.errandFeeMinor <= 0n || input.itemEstimateMinor < 0n) throw new RangeError('invalid amounts');
@@ -69,8 +73,13 @@ export function quote(input: {
   const commission = bps(input.errandFeeMinor, fees.commissionBps, mode);
   const commissionTax = taxFor(commission, input.taxRules, 'commission', mode);
 
+  // Priority fee (28): on top of the errand price, taxed like it, paid on to the Runner in full.
+  const priority = input.priority ? priorityFee(input.errandFeeMinor, fees, mode) : 0n;
+  const priorityTax = taxFor(priority, input.taxRules, 'errand_fee', mode);
+
   const lines: QuoteLine[] = [
     { code: 'errand_fee', amountMinor: input.errandFeeMinor + feeTax.extra, taxMinor: feeTax.extra + feeTax.embedded, payer: 'customer', payee: 'runner' },
+    ...(priority > 0n ? [{ code: 'priority_fee' as const, amountMinor: priority + priorityTax.extra, taxMinor: priorityTax.extra + priorityTax.embedded, payer: 'customer' as const, payee: 'runner' as const }] : []),
     ...(service > 0n ? [{ code: 'service_fee' as const, amountMinor: service + serviceTax.extra, taxMinor: serviceTax.extra + serviceTax.embedded, payer: 'customer' as const, payee: 'platform' as const }] : []),
     ...(input.itemEstimateMinor > 0n ? [{ code: 'item_estimate' as const, amountMinor: input.itemEstimateMinor, taxMinor: 0n, payer: 'customer' as const, payee: 'escrow_items' as const }] : []),
   ];
@@ -79,10 +88,15 @@ export function quote(input: {
     currency: input.currency, minorUnit: input.minorUnit, feeScheduleId: fees.id, taxRuleIds: input.taxRules.map((r) => r.id),
     lines,
     customerTotalMinor: lines.reduce((s, l) => s + l.amountMinor, 0n),
-    runnerEarningsMinor: input.errandFeeMinor - commission - commissionTax.extra - feeTax.embedded,
+    runnerEarningsMinor: input.errandFeeMinor + priority - commission - commissionTax.extra - feeTax.embedded - priorityTax.embedded,
     commissionMinor: commission,
     platformRevenueMinor: service - serviceTax.embedded + commission - commissionTax.embedded,
     taxTotalMinor: taxTotal,
     itemEstimateMinor: input.itemEstimateMinor,
   };
+}
+
+/** The priority surcharge on an errand price; 0 when the schedule doesn't offer priority. */
+export function priorityFee(errandFeeMinor: bigint, fees: Pick<FeeSchedule, 'priorityFeeBps'>, mode: RoundingMode): bigint {
+  return fees.priorityFeeBps && fees.priorityFeeBps > 0 ? bps(errandFeeMinor, fees.priorityFeeBps, mode) : 0n;
 }

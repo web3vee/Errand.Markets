@@ -6,6 +6,7 @@ import { quote } from '@/modules/pricing/domain/quote';
 import { defaultDb } from '@/server/context';
 import { money } from '@/server/format';
 import { requireVerifiedRunner } from '@/server/runner-guard';
+import { Badge } from '@/ui/primitives/badge';
 import { Notice } from '@/ui/forms/fields';
 import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
@@ -40,12 +41,15 @@ export default async function OpenErrand({ params, searchParams }: { params: Pro
   const err = (await searchParams).error;
   // What the Runner takes home (price − commission; commission is 0 at launch). Items are reimbursed separately.
   const earns = quote({ currency: market.currency.code, minorUnit: market.currency.minorUnit, rounding: market.roundingMode, errandFeeMinor: e.priceMinor,
-    itemEstimateMinor: 0n, fees: await feeScheduleFor(defaultDb(), market.id, e.feeScheduleId), taxRules: [] }).runnerEarningsMinor;
+    itemEstimateMinor: 0n, fees: await feeScheduleFor(defaultDb(), market.id, e.feeScheduleId), taxRules: [], priority: e.priority }).runnerEarningsMinor;
   return (
     <Container className="max-w-[44rem] py-12">
       <Link href={`/${locale}/${slug}/runner/errands`} className="inline-flex min-h-11 items-center text-small underline">{t('common.back')}</Link>
       <p className="mt-2 text-small text-ink-3">{t(e.categoryNameKey)}</p>
       <h1 className="text-h1 text-balance">{e.title}</h1>
+      {e.priority ? (
+        <div className="mt-2"><Badge tone="accent" data-testid="urgent-badge">{t('priority.badge')}</Badge></div>
+      ) : null}
       {e.offeredToMe && e.offeredUntil ? (
         <div className="mt-4 rounded-lg border border-line bg-accent-soft p-4" data-testid="offered-to-me">
           <p className="font-medium text-ink">{t('rehire.offeredTitle')}</p>
@@ -54,6 +58,7 @@ export default async function OpenErrand({ params, searchParams }: { params: Pro
       ) : null}
       <p className="mt-4 text-small text-ink-3">{t('pricing.youEarn')}</p>
       <p className="text-h2 tabular-nums" data-testid="runner-earns">{money(market, earns)}</p>
+      {e.priorityFeeMinor > 0n ? <p className="text-small text-ink-3">{t('priority.includes', { amount: money(market, e.priorityFeeMinor) })}</p> : null}
       {e.requiresPurchase ? <p className="text-small text-ink-3">{t('pricing.itemsReimbursed', { amount: money(market, e.itemEstimateMinor) })}</p> : null}
       {err ? <div className="mt-4"><Notice tone="danger">{t.has(`chat.errors.${err}`) ? t(`chat.errors.${err}` as never) : t('common.error')}</Notice></div> : null}
       <dl className="mt-8 border-b border-line">

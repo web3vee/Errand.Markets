@@ -32,15 +32,15 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
     { href: `${base}/notifications`, label: t('nav.notifications'), aria: unread ? t('nav.notificationsCount', { count: unread }) : undefined, badge },
     { href: `${base}/support`, label: t('nav.help'), aria: unreadSupport ? t('nav.helpCount', { count: unreadSupport }) : undefined, badge: supportBadge },
     { href: `${base}/account`, label: t('nav.account') },
-    ...(isOps ? [{ href: `/${locale}/admin/runners`, label: t('nav.admin') }, { href: `/${locale}/admin/errands`, label: t('adminErrands.nav') }, { href: `/${locale}/admin/disputes`, label: t('adminDisputes.nav') }] : []),
+    ...(isOps ? [{ href: `/${locale}/admin/runners`, label: t('nav.admin') }, { href: `/${locale}/admin/errands`, label: t('adminErrands.nav') }, { href: `/${locale}/admin/disputes`, label: t('adminDisputes.nav') }, { href: `/${locale}/admin/watchlist`, label: t('watchlist.nav') }] : []),
     ...(isSupport ? [{ href: `/${locale}/admin/support`, label: t('adminSupport.nav') }, { href: `/${locale}/admin/reports`, label: t('adminReports.nav') }] : []),
     ...(isOps || isSupport ? [{ href: `/${locale}/admin/safety`, label: t('adminSafety.nav') }] : []),
     ...(isOps || isFinance ? [{ href: `/${locale}/admin/health`, label: t('adminHealth.nav') }] : []),
-    ...(isFinance ? [{ href: `/${locale}/admin/payouts`, label: t('adminPayouts.nav') }, { href: `/${locale}/admin/refunds`, label: t('adminRefunds.nav') }, { href: `/${locale}/admin/business`, label: t('adminBusiness.nav') }] : []),
+    ...(isFinance ? [{ href: `/${locale}/admin/payouts`, label: t('adminPayouts.nav') }, { href: `/${locale}/admin/refunds`, label: t('adminRefunds.nav') }, { href: `/${locale}/admin/business`, label: t('adminBusiness.nav') }, { href: `/${locale}/admin/promos`, label: t('adminPromos.nav') }] : []),
     ...(isConfig ? [{ href: `/${locale}/admin/setup`, label: t('adminSetup.nav') }] : []),
   ] : [];
   return (
-    <header className="border-b border-line">
+    <header className="border-b border-line print:hidden">
       {sandbox ? <p className="bg-sunken py-1.5 text-center text-micro text-ink-2">{t('sandbox.banner')}</p> : null}
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-3 focus:text-bg">{t('nav.skipToContent')}</a>
       <Container className="flex min-h-16 flex-wrap items-center justify-between gap-2 py-2">

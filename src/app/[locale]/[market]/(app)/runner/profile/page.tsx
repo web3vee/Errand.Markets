@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { hasActiveRole } from '@/modules/identity/domain/policy';
@@ -25,6 +26,7 @@ export default async function RunnerProfile({ params }: { params: Promise<{ loca
     <Container className="max-w-[40rem] py-14">
       <h1 className="text-h1">{t('runnerOnboarding.profileTitle')}</h1>
       <p className="mt-3 text-body text-ink-2">{t('runnerOnboarding.profileLead')}</p>
+      {r.kycStatus === 'approved' ? <p className="mt-2"><Link href={`/${locale}/${slug}/runners/${account.id}`} className="inline-flex min-h-11 items-center text-small underline">{t('profile.seeOwn')}</Link></p> : null}
       <RunnerProfileForm action={saveRunnerProfile.bind(null, locale, slug)} areas={areas}
         initial={{ bio: r.bio, vehicle: r.vehicle, areaIds: r.serviceAreaIds, emergencyName: r.emergencyContactName, emergencyPhone: r.emergencyContactPhone }} />
     </Container>

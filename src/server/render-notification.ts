@@ -33,3 +33,20 @@ export function renderMessage(locale: string, key: string, values: Record<string
   const t = createTranslator({ locale: lang, messages: CATALOGS[lang]! });
   return t(key as never, values as never) as string;
 }
+
+const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** A notification as an email (27): the same words, a link to the page, and why they got it. */
+export function renderEmail(locale: string, text: { title: string; body: string }, link: string) {
+  const lang = CATALOGS[new Intl.Locale(locale).language] ? new Intl.Locale(locale).language : 'en';
+  const t = createTranslator({ locale: lang, messages: CATALOGS[lang]! });
+  const open = t('notify.emailOpen' as never) as string;
+  const footer = t('notify.emailFooter' as never) as string;
+  return {
+    subject: text.title,
+    text: `${text.body}\n\n${open}: ${link}\n\n${footer}`,
+    html: `<!doctype html><html lang="${lang}"><body style="font-family:system-ui,sans-serif;line-height:1.5;color:#111;max-width:36rem">`
+      + `<h1 style="font-size:20px">${esc(text.title)}</h1><p>${esc(text.body)}</p>`
+      + `<p><a href="${esc(link)}">${esc(open)}</a></p><hr><p style="font-size:12px;color:#555">${esc(footer)}</p></body></html>`,
+  };
+}

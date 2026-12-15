@@ -43,6 +43,7 @@ const Payload = z.object({
     z.object({ kind: z.literal('weekly'), weekdays: z.array(z.number().int()).max(7), time: z.string().max(5), until: z.string().max(10).nullable() }),
   ]).nullable().optional(),
   windowMinutes: z.number().int().nullable().optional(),
+  priority: z.boolean().optional(),
 });
 
 export async function postErrandAction(locale: string, marketSlug: string, _prev: PostState, form: FormData): Promise<PostState> {
@@ -92,7 +93,7 @@ export async function postErrandAction(locale: string, marketSlug: string, _prev
       await createSchedule(defaultDb(), {
         customerId: account.id, marketId: market.id, businessAccountId: p.businessAccountId ?? null,
         template: { categoryKey: p.categoryKey, title: p.title, description: p.description, priceMinor, requiresPurchase: p.requiresPurchase, items, stops,
-          windowMinutes: p.windowMinutes ?? null, offerFirstTo: p.offerFirstTo ?? null },
+          windowMinutes: p.windowMinutes ?? null, offerFirstTo: p.offerFirstTo ?? null, priority: p.priority === true },
         rule: rule.kind === 'once' ? { kind: 'once', at: rule.at! } : rule,
       });
     } catch (e) {
@@ -108,7 +109,7 @@ export async function postErrandAction(locale: string, marketSlug: string, _prev
     outcome = await createErrand(defaultDb(), {
       customerId: account.id, marketId: market.id, categoryKey: p.categoryKey, title: p.title, description: p.description, priceMinor,
       requiresPurchase: p.requiresPurchase, items, stops, windowKind: p.windowKind, windowEnd, mediaIds: p.mediaIds, publish: p.publish,
-      offerFirstTo: p.offerFirstTo ?? null, businessAccountId: p.businessAccountId ?? null,
+      offerFirstTo: p.offerFirstTo ?? null, businessAccountId: p.businessAccountId ?? null, priority: p.priority === true,
     });
   } catch (e) {
     if (e instanceof ErrandError) return errandError(e);

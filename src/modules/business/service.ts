@@ -3,7 +3,7 @@ import { asSystem, asUser, type Db, type JwtClaims, type Tx } from '../../../db/
 import { businessAccounts, businessInvites, businessMembers, errands, markets, users } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import {
-  BUDGET_STATUSES, canManage, canPost, checkLimits, cleanName, errandValue, INVITE_DAYS, isRole, MAX_BUSINESSES_PER_PERSON, MAX_MEMBERS,
+  BUDGET_STATUSES, budgetNearlyUsed, canManage, canPost, checkLimits, cleanName, errandValue, INVITE_DAYS, isRole, MAX_BUSINESSES_PER_PERSON, MAX_MEMBERS,
   monthWindow, localMonth, type BusinessRole, type Limits,
 } from './domain/business';
 
@@ -18,7 +18,7 @@ export class BusinessError extends Error {
   constructor(public readonly code:
     | 'not_found' | 'not_allowed' | 'name_invalid' | 'too_many' | 'team_full' | 'already_member' | 'phone_invalid'
     | 'invite_invalid' | 'last_admin' | 'closed' | 'amount_invalid' | 'role_invalid'
-    | 'invalid_billing' | 'invalid_credit_limit' | 'invalid_terms' | 'reference_required' | 'already_paid') { super(code); }
+    | 'invalid_billing' | 'invalid_credit_limit' | 'invalid_terms' | 'reference_required' | 'already_paid' | 'invalid_bank_details') { super(code); }
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -407,6 +407,45 @@ export async function errandBusiness(db: Db, claims: JwtClaims, businessId: stri
     if (!b) return null;
     const [m] = await tx.select({ role: businessMembers.role }).from(businessMembers).where(and(eq(businessMembers.businessId, businessId), eq(businessMembers.userId, claims.sub)));
     return { ...b, role: m?.role ?? null };
+  });
+}
+
+export type BudgetWarning = { businessId: string; marketId: string; name: string; adminIds: string[]; spentMinor: bigint; budgetMinor: bigint; month: string };
+
+/**
+ * Teams whose errands this month have reached BUDGET_WARN_PERCENT of their monthly budget and whose
+ * admins haven't been warned this month. Each is claimed (budget_warned_month) as it's returned, so a
+ * warning goes out once a month however often the sweep runs.
+ */
+export async function budgetWarningsDue(db: Db, now = new Date()): Promise<BudgetWarning[]> {
+  return asSystem(db, 'business.budgetWarnings sweep', async (tx) => {
+    const teams = await tx.select().from(businessAccounts)
+      .where(and(eq(businessAccounts.status, 'active'), sql`${businessAccounts.monthlyBudgetMinor} is not null`));
+    const out: BudgetWarning[] = [];
+    for (const b of teams) {
+      const tz = await timezoneOf(tx, b.marketId);
+      const month = localMonth(now, tz);
+      if (b.budgetWarnedMonth === month) continue;
+      const spent = await spentIn(tx, b.id, month, tz);
+      if (!budgetNearlyUsed(b.monthlyBudgetMinor, spent)) continue;
+      const claimed = await tx.update(businessAccounts).set({ budgetWarnedMonth: month })
+        .where(and(eq(businessAccounts.id, b.id), sql`${businessAccounts.budgetWarnedMonth} is distinct from ${month}`)).returning({ id: businessAccounts.id });
+      if (!claimed.length) continue;
+      const admins = await tx.select({ id: businessMembers.userId }).from(businessMembers).where(and(eq(businessMembers.businessId, b.id), eq(businessMembers.role, 'admin')));
+      out.push({ businessId: b.id, marketId: b.marketId, name: b.name, adminIds: admins.map((a) => a.id), spentMinor: spent, budgetMinor: b.monthlyBudgetMinor!, month });
+    }
+    return out;
+  });
+}
+
+/** The admins of the active team an errand was posted for (none for a personal errand). */
+export async function teamAdminsForErrand(db: Db, errandId: string): Promise<{ businessId: string; name: string; adminIds: string[] } | null> {
+  return asSystem(db, 'business.teamAdminsForErrand (notifications)', async (tx) => {
+    const rows = (await tx.execute(sql`select b.id, b.name, m.user_id from errands e
+      join business_accounts b on b.id = e.business_account_id and b.status = 'active'
+      join business_members m on m.business_id = b.id and m.role = 'admin'
+      where e.id = ${errandId}`)) as unknown as { id: string; name: string; user_id: string }[];
+    return rows.length ? { businessId: rows[0]!.id, name: rows[0]!.name, adminIds: rows.map((r) => r.user_id) } : null;
   });
 }
 

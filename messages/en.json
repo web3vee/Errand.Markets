@@ -731,7 +731,7 @@
     },
     "schedule_skipped": {
       "title": "“{title}” wasn't posted",
-      "body": "We skipped it this time: {reason, select, missed {we couldn't post it on time} business_over_budget {it would have gone over the team's monthly budget} business_over_cap {it's worth more than the team allows per errand} business_not_allowed {you can no longer post for that team} account_not_allowed {your account can't post errands right now} prohibited {it mentions something we can't carry} price_below_minimum {the price is now below the market's minimum} invalid_category {that kind of errand isn't offered any more} invalid_area {one of its areas isn't served any more} other {something went wrong}}."
+      "body": "We skipped it this time: {reason, select, missed {we couldn't post it on time} business_over_budget {it would have gone over the team's monthly budget} business_over_cap {it's worth more than the team allows per errand} business_not_allowed {you can no longer post for that team} account_not_allowed {your account can't post errands right now} prohibited {it mentions something we can't carry} price_below_minimum {the price is now below the market's minimum} invalid_category {that kind of errand isn't offered any more} invalid_area {one of its areas isn't served any more} priority_unavailable {urgent errands aren’t offered any more} other {something went wrong}}."
     },
     "tip_received": {
       "title": "You got a tip",
@@ -752,6 +752,32 @@
     "health_alert": {
       "title": "Marketplace health in {market}",
       "body": "{count, plural, one {One thing} other {# things}} to look at from the last 7 days. Open the health page for details."
+    },
+    "referral_reward": {
+      "title": "{kind, select, bonus {You earned a referral bonus} other {You got credit}}",
+      "body": "{reason, select, invited {Your first errand is done: {amount} credit is yours for your next errands.} inviter {Someone you invited finished their first errand: {amount} credit is yours.} other {Someone you invited has completed their first errands as a Runner: {amount} is yours.}}"
+    },
+    "emailOpen": "Open in Errand.markets",
+    "emailFooter": "You get this email because you have an Errand.markets account. Change what we email you in Notification settings.",
+    "payment_receipt": {
+      "title": "Receipt {number}",
+      "body": "We received {amount} for “{title}”. Your receipt is in the app."
+    },
+    "refund_receipt": {
+      "title": "Refund of {amount}",
+      "body": "{amount} for “{title}” is on its way back to you ({number}). Banks can take a few days to show it."
+    },
+    "business_invoice_due_soon": {
+      "title": "Invoice {number} is due soon",
+      "body": "{business} owes {amount}, due by {when}. Pay by bank transfer quoting {number}."
+    },
+    "team_errand_handled": {
+      "title": "{name} {action, select, confirmed {confirmed} other {cancelled}} “{title}”",
+      "body": "As an admin of {business}, they {action, select, confirmed {confirmed the errand you posted, and the Runner is being paid} other {cancelled the errand you posted}}."
+    },
+    "business_budget_warning": {
+      "title": "{business} has used most of this month’s budget",
+      "body": "Errands this month add up to {spent} of {budget}; {left} is left. Errands that would go over it can’t be posted."
     }
   },
   "errandStatus": {
@@ -856,7 +882,8 @@
       "schedule_too_many": "You have the most scheduled errands allowed (20). Stop one first.",
       "schedule_ended": "This schedule has ended.",
       "schedule_not_paused": "This schedule isn't paused.",
-      "schedule_not_active": "This schedule isn't running."
+      "schedule_not_active": "This schedule isn't running.",
+      "priority_unavailable": "Urgent errands aren’t offered here right now. Untick Urgent and try again."
     },
     "heldForReview": "Thanks — your errand is being reviewed before it goes live. We'll notify you.",
     "posted": "Your errand is live. We'll tell you when a Runner accepts.",
@@ -888,7 +915,9 @@
     "scheduleNoPhotos": "Photos can't be added to scheduled errands.",
     "scheduleSubmit": "Schedule errand",
     "copied": "Filled in from “{title}”. Check the details, then post it.",
-    "copiedWeekly": "Filled in from “{title}”, to post every week. Pick the days and time, then schedule it."
+    "copiedWeekly": "Filled in from “{title}”, to post every week. Pick the days and time, then schedule it.",
+    "priority": "Urgent: show it to Runners first (+{rate})",
+    "priorityHint": "Urgent errands go to the top of Runners’ lists. The extra fee goes to your Runner in full."
   },
   "errands": {
     "title": "My errands",
@@ -1130,7 +1159,8 @@
     "total": "Total",
     "whenPaid": "You pay this after a Runner accepts. Item money is held and settled against the receipt — any difference is refunded or topped up.",
     "youEarn": "You earn",
-    "itemsReimbursed": "+ items reimbursed against the receipt ({amount})"
+    "itemsReimbursed": "+ items reimbursed against the receipt ({amount})",
+    "priorityFee": "Urgent fee ({rate})"
   },
   "fulfil": {
     "cancel": "Cancel errand",
@@ -1227,7 +1257,14 @@
       "account_closed": "This team account is closed.",
       "account_overdue": "The team has an overdue invoice, so nothing more can be charged to it until it’s paid. You can pay by card.",
       "account_over_credit": "That would take the team over its credit limit. Pay by card, or ask a team admin to settle the latest invoice.",
-      "account_not_allowed": "You can’t charge errands to this team."
+      "account_not_allowed": "You can’t charge errands to this team.",
+      "promo_unknown": "We don’t know that code. Check the spelling.",
+      "promo_inactive": "That code has been switched off.",
+      "promo_not_started": "That code can’t be used yet.",
+      "promo_ended": "That code has expired.",
+      "promo_used_up": "That code has been used as many times as it can be.",
+      "promo_already_used": "You’ve already used that code.",
+      "promo_first_errand": "That code is only for your first paid errand."
     },
     "panelLabel": "Next steps",
     "pay": "Pay {amount}",
@@ -1262,7 +1299,15 @@
     "topupDeclinedCustomer": "You declined the extra {amount}.",
     "chargeBusiness": "Charge {amount} to {business}",
     "topupChargeBusiness": "Charge {amount} extra to {business}",
-    "chargedBusiness": "Charged to {business}’s account. It will be on the team’s next monthly invoice."
+    "chargedBusiness": "Charged to {business}’s account. It will be on the team’s next monthly invoice.",
+    "payFull": "Full price",
+    "payPromo": "Code {code}",
+    "payCredit": "Your credit",
+    "promoLabel": "Promo code",
+    "promoApply": "Apply",
+    "promoApplied": "{code} takes {amount} off.",
+    "teamAdminTitle": "As the team’s admin",
+    "teamAdminLead": "{name} posted this for the team. You can confirm it once it’s done, or cancel it, as they could. We’ll let them know."
   },
   "adminDisputes": {
     "nav": "Disputes",
@@ -1478,7 +1523,8 @@
       "dispute_refund": "Problem resolved with a refund",
       "late_payment": "Payment arrived after the errand moved on",
       "late_topup": "Top-up arrived too late",
-      "amount_mismatch": "Paid amount didn't match"
+      "amount_mismatch": "Paid amount didn't match",
+      "discount_unavailable": "Promo code or credit no longer available"
     },
     "errors": {
       "wrong_status": "That isn't possible for this refund any more. Reload to see where it is.",
@@ -2076,7 +2122,10 @@
       "change": "{change} vs the previous {days} days",
       "points": "{change} pts vs the previous {days} days",
       "minutes": "{change} min vs the previous {days} days"
-    }
+    },
+    "rehired": "Rehired",
+    "tips": "Tips",
+    "tipsTotal": "{amount} in total"
   },
   "rehire": {
     "heldTitle": "Offered to {name} first",
@@ -2156,7 +2205,8 @@
       "price_below_minimum": "the price is now below the market's minimum",
       "invalid_category": "that kind of errand isn't offered any more",
       "invalid_area": "one of its areas isn't served any more",
-      "other": "something went wrong"
+      "other": "something went wrong",
+      "priority_unavailable": "urgent errands aren’t offered any more"
     },
     "pause": "Pause",
     "resume": "Resume",
@@ -2245,7 +2295,11 @@
       "invalid_quiet": "Choose two different times for quiet hours.",
       "invalid_jobs": "Choose how to hear about new errands.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "emailTitle": "Email",
+    "emailHint": "Sent to {email}.",
+    "emailMoney": "Email me receipts and invoices",
+    "emailNone": "Sign in with Google to get receipts and invoices by email. You can always find them in the app."
   },
   "invoicing": {
     "title": "Billing",
@@ -2281,7 +2335,12 @@
       "topup_funded": "Item top-up",
       "refund_settled": "Refund (credit)"
     },
-    "total": "Total"
+    "total": "Total",
+    "print": "Print or save as PDF",
+    "bankTitle": "Pay by bank transfer",
+    "payee": "Pay to: {name}",
+    "quote": "Quote {number} as the reference.",
+    "bankMissing": "Our bank details will be here shortly. Contact us through Help if you need them now."
   },
   "adminBusiness": {
     "nav": "Business billing",
@@ -2312,7 +2371,190 @@
       "invalid_credit_limit": "Enter a credit limit above zero.",
       "invalid_terms": "Choose payment terms.",
       "reference_required": "Enter the transfer reference (3 to 100 characters).",
-      "already_paid": "That invoice is already paid."
+      "already_paid": "That invoice is already paid.",
+      "invalid_bank_details": "Enter a payee name (2 to 100 characters) and bank details (5 to 500)."
+    },
+    "bankTitle": "Bank details on invoices",
+    "bankHelp": "Printed on every open invoice in the market, exactly as written.",
+    "payee": "Payee name",
+    "bankDetails": "Bank, account name and number, branch or sort code",
+    "saveBank": "Save bank details",
+    "bankSaved": "Bank details saved."
+  },
+  "invite": {
+    "title": "Invite friends",
+    "creditLabel": "Your credit",
+    "creditHelp": "Used automatically when you pay for an errand. It can’t be cashed out.",
+    "shareTitle": "Share your invite",
+    "shareLead": "When someone you invite finishes their first errand, you both get {amount} credit.",
+    "shareLeadNoReward": "Share your link with people who could use a hand.",
+    "runnerLead": "If they become a Runner, you get {amount} once they’ve completed {count, plural, one {# errand} other {# errands}}.",
+    "yourCode": "Your code",
+    "yourLink": "Your invite link",
+    "limit": "Rewards count for up to {max} people you invite.",
+    "off": "Invites aren’t open in this market yet.",
+    "invitedBy": "{name} invited you. You’ll both get credit when your first errand is done.",
+    "invitedByDone": "{name} invited you.",
+    "claimTitle": "Did someone invite you?",
+    "codeLabel": "Their invite code",
+    "claimHelp": "Within 30 days of joining, before your first paid errand.",
+    "claim": "Use this code",
+    "claimed": "Done. You’ll both get credit when your first errand is finished.",
+    "invitedTitle": "People you invited",
+    "someone": "Someone",
+    "rewarded": "Rewarded",
+    "waiting": "Waiting for a first errand",
+    "landingTitle": "You’re invited to Errand.markets",
+    "landingFrom": "{name} invited you to Errand.markets",
+    "landingLead": "Get errands done by trusted local Runners, or earn as one.",
+    "landingReward": "Get {amount} credit when your first errand is done. Get errands done by trusted local Runners, or earn as one.",
+    "landingRules": "For new accounts, within 30 days of joining.",
+    "landingCta": "Get started",
+    "errors": {
+      "phone_required": "Add your phone number first.",
+      "too_late": "Invite codes can only be used in your first 30 days.",
+      "already_invited": "You’ve already used an invite code.",
+      "not_new": "Invite codes are for people who haven’t had an errand yet.",
+      "program_off": "Invites aren’t open in this market.",
+      "unknown_code": "We don’t know that code. Check the spelling.",
+      "own_code": "That’s your own code.",
+      "referrer_full": "That person has invited as many people as they can."
     }
+  },
+  "adminPromos": {
+    "nav": "Promos",
+    "title": "Promo codes and invites",
+    "intro": "Discounts and referral rewards are paid by the platform: Runners always get their full earnings.",
+    "created": "Promo code created.",
+    "saved": "Saved.",
+    "spendTitle": "Marketing spend, last 30 days",
+    "spendNone": "Nothing spent yet.",
+    "market": "Market",
+    "kindCol": "What",
+    "net": "Net",
+    "referralsTitle": "Invite rewards",
+    "referralsHelp": "Leave an amount empty to turn that reward off.",
+    "on": "On",
+    "off": "Off",
+    "referralStats": "{invited} invited · {rewarded} rewarded as customers · {runners} as Runners",
+    "programOn": "Invites open in this market",
+    "reward": "Credit for both people ({currency})",
+    "bonus": "Runner invite bonus ({currency})",
+    "runnerErrands": "Errands the new Runner must complete",
+    "maxPer": "Most rewarded invites per person",
+    "saveProgram": "Save invite rewards",
+    "newTitle": "New promo code",
+    "code": "Code (letters and digits)",
+    "kind": "Discount",
+    "fixed": "Fixed amount",
+    "percent": "Percentage",
+    "amount": "Amount (fixed)",
+    "percentLabel": "Percent",
+    "maxDiscount": "Most it can take off (percent codes)",
+    "startsOn": "Starts on (optional)",
+    "endsOn": "Ends on (optional)",
+    "maxUses": "Total uses (optional)",
+    "note": "Note (staff only)",
+    "firstOnly": "Only for a customer’s first paid errand",
+    "newHelp": "Each customer can use a code once. Percentages apply to the errand price and service fee, never to item money. The card always pays at least the item estimate.",
+    "create": "Create code",
+    "codesTitle": "Codes",
+    "none": "No promo codes yet.",
+    "active": "Active",
+    "inactive": "Off",
+    "upTo": "up to {amount}",
+    "firstOnlyShort": "first errand only",
+    "usage": "{limited, select, yes {{uses} of {max} used} other {{uses} used}} · {given} given",
+    "window": "{from} to {to}",
+    "deactivate": "Switch off",
+    "activate": "Switch on",
+    "kinds": {
+      "discount_applied": "Promo and credit used",
+      "discount_returned": "Returned with refunds",
+      "referral_credit": "Invite credit given",
+      "referral_bonus": "Runner invite bonuses"
+    },
+    "errors": {
+      "invalid_code": "Codes are 3 to 20 letters and digits.",
+      "invalid_amount": "Enter an amount above zero.",
+      "invalid_percent": "Enter a percentage from 0.01 to 100.",
+      "invalid_dates": "The end must be after the start.",
+      "invalid_uses": "Total uses must be at least 1.",
+      "invalid_limits": "Errands must be 1 to 50 and invites 1 to 1,000.",
+      "code_taken": "That code already exists in this market.",
+      "not_found": "That market isn’t yours to manage."
+    }
+  },
+  "profile": {
+    "title": "Runner profile",
+    "see": "See profile",
+    "seeOwn": "See your profile as customers see it",
+    "ownNote": "This is how customers who’ve had an errand with you see your profile.",
+    "yourRunners": "Your Runners",
+    "rating": "Rating",
+    "ratings": "{count, plural, =0 {no ratings} one {# rating} other {# ratings}}",
+    "completed": "Errands done",
+    "since": "Runner since",
+    "distribution": "Ratings",
+    "comments": "What customers say",
+    "noComments": "No comments yet.",
+    "starsLabel": "{count, plural, one {# star} other {# stars}}",
+    "badges": {
+      "new": "New Runner",
+      "top_rated": "Top rated",
+      "reliable": "Reliable",
+      "experienced": "50+ errands",
+      "shopper": "Shopping pro"
+    }
+  },
+  "watchlist": {
+    "nav": "Watchlist",
+    "title": "Runners to look at",
+    "intro": "Runners whose last {min} ratings average under {avg}, who got {ones} or more one-star ratings in 30 days, or who backed out of {withdrawals} or more errands in 30 days. Nothing happens automatically: contact them, or suspend them from their page.",
+    "none": "No Runners to look at right now.",
+    "unnamed": "(no name)",
+    "reasons": {
+      "low_recent_rating": "Low recent ratings",
+      "one_stars": "One-star ratings",
+      "withdrawals": "Backing out"
+    },
+    "line": "Last {recentCount}: ★ {recent} · all {count}: ★ {all} · {ones} one-star in 30 days · {withdrawals} back-outs in 30 days · {completed} done · {strikes} strikes",
+    "profile": "See their profile"
+  },
+  "receipt": {
+    "title": "Receipt",
+    "link": "Receipt",
+    "print": "Print or save as PDF",
+    "errand": "Errand",
+    "customer": "Customer",
+    "runner": "Runner",
+    "status": "Status",
+    "purpose": {
+      "escrow_funding": "Payment for the errand",
+      "topup": "Item top-up",
+      "tip": "Tip for the Runner"
+    },
+    "lines": {
+      "price": "Errand price",
+      "service": "Service fee",
+      "items": "Items (estimate)",
+      "tax": "Tax",
+      "promo": "Promo code",
+      "credit": "Credit used",
+      "topup": "Top-up",
+      "tip": "Tip",
+      "priority": "Urgent fee"
+    },
+    "paid": "Paid",
+    "charged": "Charged to the team’s account",
+    "refunds": "Refunds",
+    "net": "Total paid after refunds",
+    "note": "Item money the Runner didn’t spend is refunded once the errand is confirmed. Promo codes and credit are paid by Errand.markets."
+  },
+  "priority": {
+    "badge": "Urgent",
+    "urgentTitle": "Urgent errands",
+    "urgentLead": "Customers pay extra to have these done first. The extra is included in the pay shown.",
+    "includes": "includes {amount} urgent fee"
   }
 }
