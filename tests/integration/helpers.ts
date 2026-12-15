@@ -45,8 +45,15 @@ export async function makeUser(code: string, name = 'Test User') {
   const m = await market(code);
   const id = randomUUID();
   const regions = marketConfig(code).phoneRegions;
-  const phone = randomMobile(regions[Math.floor(Math.random() * regions.length)]!);
-  await db().execute(sql`insert into auth_identities (id, phone_e164) values (${id}, ${phone})`);
+  // Test files run in parallel against one database, and `randomMobile` only avoids repeats within a
+  // file: if another file already took the number, draw another.
+  let phone = '';
+  for (let i = 0; !phone; i++) {
+    if (i === 20) throw new Error('no free test phone number after 20 tries');
+    const candidate = randomMobile(regions[Math.floor(Math.random() * regions.length)]!);
+    const taken = (await db().execute(sql`insert into auth_identities (id, phone_e164) values (${id}, ${candidate}) on conflict (phone_e164) do nothing returning id`)) as unknown as unknown[];
+    if (taken.length) phone = candidate;
+  }
   await ensureUser(db(), { authUserId: id, phoneE164: phone, marketId: m.id, locale: 'en' });
   await db().execute(sql`update users set display_name = ${name} where id = ${id}`);
   return { id, phone, marketId: m.id, claims: claimsFor(id, phone) };
