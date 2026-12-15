@@ -371,7 +371,8 @@ export async function browseOpenErrands(db: Db, runnerId: string, opts: { market
       .map((r) => (r.a === runnerId ? r.b : r.a));
     const conds = [eq(errands.marketId, opts.marketId), eq(errands.status, 'open'), ne(errands.customerId, runnerId)];
     // Rehire (17): an errand held for a saved Runner is theirs alone until the hold ends.
-    const forMe = sql`(${errands.reservedFor} = ${runnerId} and ${errands.reservationEndedAt} is null and ${errands.reservedUntil} > now())`;
+    // coalesce: with no reservation this is NULL, and NULLs sort first in DESC, ahead of the Runner's own.
+    const forMe = sql`coalesce(${errands.reservedFor} = ${runnerId} and ${errands.reservationEndedAt} is null and ${errands.reservedUntil} > now(), false)`;
     conds.push(sql`(${errands.reservedFor} is null or ${errands.reservationEndedAt} is not null or ${errands.reservedUntil} <= now() or ${errands.reservedFor} = ${runnerId})`);
     if (blockedIds.length) conds.push(sql`${errands.customerId} not in (${sql.join(blockedIds.map((id) => sql`${id}`), sql`, `)})`);
     if (opts.categoryKey) conds.push(eq(errandCategories.key, opts.categoryKey));

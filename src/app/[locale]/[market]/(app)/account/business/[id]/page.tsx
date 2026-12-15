@@ -5,6 +5,7 @@ import { maskPhone } from '@/lib/phone';
 import { minorToInput } from '@/modules/errands/domain/amount';
 import { BUSINESS_ROLES, budgetLeft, budgetUsed, canManage, canPost, NAME_MAX, NAME_MIN } from '@/modules/business/domain/business';
 import { getBusiness, teamErrands } from '@/modules/business/service';
+import { billingFor, listInvoices } from '@/modules/business/invoicing';
 import { defaultDb, requireAccount } from '@/server/context';
 import { money } from '@/server/format';
 import { Checkbox, Field, Input, Notice, Select } from '@/ui/forms/fields';
@@ -38,6 +39,10 @@ export default async function BusinessPage({ params, searchParams }: { params: P
   const monthName = format.dateTime(new Date(`${b.month}-15T12:00:00Z`), { month: 'long', year: 'numeric', timeZone: market.timezone });
   const input = (m: bigint | null) => (m === null ? '' : minorToInput(m, market.currency.minorUnit, market.formatLocale));
   const section = 'mt-12 border-t border-line pt-6';
+  // Business invoicing (22): admins see what's owed and the invoices; everyone sees how the team pays.
+  const billing = await billingFor(db, { id: b.id, marketId: b.marketId, currency: market.currency.code });
+  const invoices = b.role === 'admin' ? await listInvoices(db, session.claims, b.id) : [];
+  const day = (d: Date) => format.dateTime(d, { dateStyle: 'medium', timeZone: market.timezone });
 
   return (
     <Container className="max-w-[48rem] py-14">
@@ -74,6 +79,38 @@ export default async function BusinessPage({ params, searchParams }: { params: P
           </div>
         ) : <p className="mt-3 text-small text-ink-3">{t('business.noBudget')}</p>}
         {b.limits.errandCapMinor !== null ? <p className="mt-1 text-small text-ink-2">{t('business.capLine', { cap: money(market, b.limits.errandCapMinor) })}</p> : null}
+      </section>
+
+      <section aria-labelledby="billing-h" className={section} data-testid="billing">
+        <h2 id="billing-h" className="text-h3">{t('invoicing.title')}</h2>
+        {billing.billing !== 'invoice' && invoices.length === 0 && billing.owedMinor === 0n ? <p className="mt-3 text-body text-ink-2">{t('invoicing.cardOnly')}</p> : null}
+        {billing.billing === 'invoice' ? <p className="mt-3 text-body text-ink-2">{t('invoicing.onAccount', { days: billing.termsDays ?? 0 })}</p> : null}
+        {billing.overdue ? <div className="mt-3"><Notice tone="danger">{t('invoicing.overdueNotice')}</Notice></div> : null}
+        {b.role === 'admin' && (billing.billing === 'invoice' || billing.owedMinor !== 0n) ? (
+          <dl className="mt-4 grid max-w-[32rem] grid-cols-2 gap-x-6 gap-y-2 text-body">
+            <dt className="text-ink-2">{t('invoicing.owed')}</dt><dd className="tabular-nums text-end" data-testid="owed">{money(market, billing.owedMinor)}</dd>
+            {billing.creditLimitMinor !== null ? <><dt className="text-ink-2">{t('invoicing.limit')}</dt><dd className="tabular-nums text-end">{money(market, billing.creditLimitMinor)}</dd></> : null}
+            {billing.creditLimitMinor !== null ? <><dt className="text-ink-2">{t('invoicing.available')}</dt><dd className="tabular-nums text-end">{money(market, billing.creditLimitMinor > billing.owedMinor ? billing.creditLimitMinor - billing.owedMinor : 0n)}</dd></> : null}
+          </dl>
+        ) : null}
+        {invoices.length > 0 ? (
+          <ul className="mt-4 border-b border-line" data-testid="invoices">
+            {invoices.map((i) => (
+              <li key={i.id} className="border-t border-line">
+                <Link href={`${base}/account/business/${b.id}/invoices/${i.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-3 py-3 hover:bg-sunken">
+                  <span className="min-w-0">
+                    <span className="block font-medium text-ink">{i.number}</span>
+                    <span className="block text-small text-ink-3">{t('invoicing.dueOn', { date: day(i.dueAt) })}</span>
+                  </span>
+                  <span className="flex items-center gap-3">
+                    <span className="tabular-nums text-ink">{money(market, i.amountMinor)}</span>
+                    <Badge tone={i.status === 'paid' ? 'outline' : i.overdue ? 'accent' : 'neutral'}>{t(i.status === 'paid' ? 'invoicing.status.paid' : i.overdue ? 'invoicing.status.overdue' : 'invoicing.status.open')}</Badge>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : b.role === 'admin' && billing.billing === 'invoice' ? <p className="mt-3 text-small text-ink-3">{t('invoicing.noInvoices')}</p> : null}
       </section>
 
       <section aria-labelledby="errands-h" className={section}>

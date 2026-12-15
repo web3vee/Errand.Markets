@@ -70,6 +70,7 @@ export default async function Scheduled({ params, searchParams }: { params: Prom
               </div>
               {s.status !== 'ended' ? (
                 <div className="flex flex-wrap gap-2">
+                  <Button asChild variant="secondary"><Link href={`${base}/errands/scheduled/${s.id}/edit`} aria-label={t('scheduled.editName', { title: s.title })}>{t('scheduled.edit')}</Link></Button>
                   {s.status === 'active' ? <form action={act(s.id, 'pause')}><Button type="submit" variant="secondary">{t('scheduled.pause')}</Button></form> : null}
                   {s.status === 'paused' ? <form action={act(s.id, 'resume')}><Button type="submit" variant="secondary">{t('scheduled.resume')}</Button></form> : null}
                   {s.status === 'active' && s.kind === 'weekly' ? <form action={act(s.id, 'skip')}><Button type="submit" variant="ghost">{t('scheduled.skipNext')}</Button></form> : null}

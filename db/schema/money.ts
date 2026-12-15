@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { bigint, bigserial, boolean, char, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { jsonb } from './json';
-import { chargebackStatus, ledgerAccountType, ledgerSide, payoutAccountStatus, reconIssueStatus, topupStatus, payoutBatchStatus, payoutStatus, paymentPurpose, paymentStatus, refundStatus } from './enums';
+import { chargebackStatus, ledgerAccountType, ledgerSide, payoutAccountStatus, reconIssueStatus, tipStatus, topupStatus, payoutBatchStatus, payoutStatus, paymentPurpose, paymentStatus, refundStatus } from './enums';
 import { users } from './identity';
 import { markets } from './markets';
 import { errands } from './marketplace';
@@ -217,6 +217,32 @@ export const topupRequests = pgTable(
     createdAt,
   },
   (t) => [uniqueIndex('topup_one_open_per_errand').on(t.errandId).where(sql`status in ('requested', 'approved')`)],
+);
+
+/**
+ * A tip from the customer to the Runner after a finished errand (docs/architecture/20). Paid through
+ * checkout like a top-up, then released straight to the Runner: no commission, no service fee.
+ * One live tip per errand.
+ */
+export const errandTips = pgTable(
+  'errand_tips',
+  {
+    id: uuid('id').primaryKey(),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    errandId: uuid('errand_id').notNull().references(() => errands.id),
+    customerId: uuid('customer_id').notNull().references(() => users.id),
+    runnerId: uuid('runner_id').notNull().references(() => users.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    status: tipStatus('status').notNull().default('pending'),
+    paymentIntentId: uuid('payment_intent_id').references(() => paymentIntents.id),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    createdAt,
+  },
+  (t) => [
+    uniqueIndex('errand_tips_one_live').on(t.errandId).where(sql`status in ('pending', 'paid')`),
+    index('errand_tips_runner').on(t.runnerId, t.status),
+  ],
 );
 
 /** A customer disputed a card payment with their bank (provider chargeback). */

@@ -732,6 +732,26 @@
     "schedule_skipped": {
       "title": "“{title}” wasn't posted",
       "body": "We skipped it this time: {reason, select, missed {we couldn't post it on time} business_over_budget {it would have gone over the team's monthly budget} business_over_cap {it's worth more than the team allows per errand} business_not_allowed {you can no longer post for that team} account_not_allowed {your account can't post errands right now} prohibited {it mentions something we can't carry} price_below_minimum {the price is now below the market's minimum} invalid_category {that kind of errand isn't offered any more} invalid_area {one of its areas isn't served any more} other {something went wrong}}."
+    },
+    "tip_received": {
+      "title": "You got a tip",
+      "body": "The customer tipped you {amount} for “{title}”."
+    },
+    "jobs_digest": {
+      "title": "New errands near you",
+      "body": "{count, plural, one {# new errand was} other {# new errands were}} posted in your areas since your last summary."
+    },
+    "business_invoice_issued": {
+      "title": "Invoice {number} for {business}",
+      "body": "{amount} for last month, due by {due}. Pay by bank transfer quoting {number}."
+    },
+    "business_invoice_overdue": {
+      "title": "Invoice {number} is overdue",
+      "body": "{business} owes {amount}. Nothing more can be charged to the team’s account until it’s paid."
+    },
+    "health_alert": {
+      "title": "Marketplace health in {market}",
+      "body": "{count, plural, one {One thing} other {# things}} to look at from the last 7 days. Open the health page for details."
     }
   },
   "errandStatus": {
@@ -866,7 +886,9 @@
     "doneWithin": "Needs doing",
     "withinHours": "{hours, plural, one {Within # hour of posting} other {Within # hours of posting}}",
     "scheduleNoPhotos": "Photos can't be added to scheduled errands.",
-    "scheduleSubmit": "Schedule errand"
+    "scheduleSubmit": "Schedule errand",
+    "copied": "Filled in from “{title}”. Check the details, then post it.",
+    "copiedWeekly": "Filled in from “{title}”, to post every week. Pick the days and time, then schedule it."
   },
   "errands": {
     "title": "My errands",
@@ -929,9 +951,14 @@
       "chargeback_lost": "Chargeback lost — customer refunded by their bank",
       "offer_passed": "Your Runner couldn’t take it: open to all",
       "offer_opened": "Opened to all Runners",
-      "offer_lapsed": "Open to all Runners"
+      "offer_lapsed": "Open to all Runners",
+      "tip_paid": "Tip paid"
     },
-    "contact": "Contact"
+    "contact": "Contact",
+    "againTitle": "Need it again?",
+    "againHelp": "Start a new errand with the same details. Nothing is posted until you check it.",
+    "postAgain": "Post this again",
+    "repeatWeekly": "Repeat every week"
   },
   "market2": {
     "approxAreas": "Areas are approximate while we finalise boundaries."
@@ -1189,7 +1216,16 @@
       "withdraw_after_purchase": "You've started a shopping errand and may have bought items. Report a problem instead.",
       "price_locked": "The price can't change after you've paid.",
       "topup_pending": "You've already asked. Wait for the customer's answer.",
-      "invalid_amount": "Enter an amount above zero."
+      "invalid_amount": "Enter an amount above zero.",
+      "tip_invalid": "Enter a tip amount.",
+      "tip_closed": "Tips can be added for 14 days after an errand is confirmed.",
+      "tip_too_much": "That's more than the tip limit for this errand.",
+      "already_tipped": "You've already tipped for this errand.",
+      "account_not_invoice_billed": "This team isn’t set up to be invoiced. Pay by card instead.",
+      "account_closed": "This team account is closed.",
+      "account_overdue": "The team has an overdue invoice, so nothing more can be charged to it until it’s paid. You can pay by card.",
+      "account_over_credit": "That would take the team over its credit limit. Pay by card, or ask a team admin to settle the latest invoice.",
+      "account_not_allowed": "You can’t charge errands to this team."
     },
     "panelLabel": "Next steps",
     "pay": "Pay {amount}",
@@ -1221,7 +1257,10 @@
     "topupDecline": "Decline",
     "topupDeclineHelp": "If you decline, agree with your Runner in chat what to buy within the budget, or cancel.",
     "topupPaidCustomer": "You added {amount} for items.",
-    "topupDeclinedCustomer": "You declined the extra {amount}."
+    "topupDeclinedCustomer": "You declined the extra {amount}.",
+    "chargeBusiness": "Charge {amount} to {business}",
+    "topupChargeBusiness": "Charge {amount} extra to {business}",
+    "chargedBusiness": "Charged to {business}’s account. It will be on the team’s next monthly invoice."
   },
   "adminDisputes": {
     "nav": "Disputes",
@@ -1314,7 +1353,11 @@
       "bank_required": "Choose your bank.",
       "unavailable": "Payouts aren't available in this market yet."
     },
-    "nav": "Earnings"
+    "nav": "Earnings",
+    "tipsTitle": "Tips",
+    "tipsEmpty": "No tips yet.",
+    "tipsTotal": "{amount} from {count, plural, one {# errand} other {# errands}}",
+    "tipsNote": "Tips are paid out with your earnings. We take no commission on them."
   },
   "adminPayouts": {
     "nav": "Payouts",
@@ -1942,13 +1985,16 @@
       "pause": "Paused. Nothing will be posted until you resume.",
       "resume": "Resumed.",
       "skip": "The next one is skipped.",
-      "stop": "Stopped. Errands already posted carry on."
+      "stop": "Stopped. Errands already posted carry on.",
+      "edited": "Saved. The next one follows the new details."
     },
     "errors": {
       "not_found": "We couldn't find that schedule.",
       "ended": "This schedule has ended.",
       "not_paused": "This schedule isn't paused.",
-      "not_active": "This schedule isn't running."
+      "not_active": "This schedule isn't running.",
+      "invalid_price": "Enter a price above zero.",
+      "invalid_title": "Give it a title of 3 to 80 characters, and details of up to 2,000."
     },
     "new": "Schedule an errand",
     "empty": "Nothing scheduled. When posting an errand, choose “Later” or “Every week”.",
@@ -1981,6 +2027,157 @@
     "resume": "Resume",
     "skipNext": "Skip next",
     "stop": "Stop",
-    "stopName": "Stop “{title}”"
+    "stopName": "Stop “{title}”",
+    "edit": "Edit",
+    "editName": "Edit “{title}”",
+    "editTitle": "Edit scheduled errand",
+    "editLead": "Change what’s posted and when. Errands it already posted don’t change.",
+    "editHelp": "Places, items and the team stay as they are. To change those, stop this one and schedule a new errand.",
+    "save": "Save changes"
+  },
+  "tips": {
+    "title": "Add a tip for {name}?",
+    "lead": "All of it goes to {name}. We take no commission on tips.",
+    "amount": "Tip amount",
+    "other": "Other amount",
+    "otherLabel": "Other amount (up to {max})",
+    "noFee": "No service fee. You pay the tip only.",
+    "submit": "Pay tip",
+    "pending": "A tip of {amount} hasn't been paid yet. Choose an amount to try again.",
+    "sent": "Thank you! Your tip is on its way to your Runner.",
+    "youTipped": "You tipped {name} {amount}",
+    "thanks": "Thank you. All of it goes to them.",
+    "youWereTipped": "The customer tipped you {amount}",
+    "runnerNote": "It's added to your earnings, with no commission taken."
+  },
+  "notifySettings": {
+    "title": "Notification settings",
+    "back": "Notifications",
+    "lead": "Choose what reaches your phone. Everything is still listed under Notifications in the app.",
+    "saved": "Saved.",
+    "whatTitle": "What we send",
+    "push": "Push",
+    "sms": "Text message",
+    "cat": {
+      "errands": {
+        "title": "Your errands",
+        "body": "Started, done, cancelled, reminders to confirm, ratings, and offers from customers who saved you."
+      },
+      "messages": {
+        "title": "Messages",
+        "body": "New chat messages and replies from support."
+      },
+      "jobs": {
+        "title": "New errands near you",
+        "body": "For Runners."
+      },
+      "scheduled": {
+        "title": "Scheduled errands",
+        "body": "Reminders before a scheduled errand posts, and when it's posted or skipped."
+      },
+      "team": {
+        "title": "Business teams",
+        "body": "Invitations to a team, and when someone joins."
+      },
+      "money": {
+        "title": "Payments and disputes"
+      },
+      "safety": {
+        "title": "Safety"
+      },
+      "account": {
+        "title": "Your account and verification"
+      }
+    },
+    "lockedTitle": "Always on",
+    "lockedBody": "{list}. You need these to get paid, stay safe and keep your account working.",
+    "inApp": "Switching something off here only stops push and text messages.",
+    "jobsTitle": "New errands near you",
+    "jobsHint": "How you hear about errands posted in your areas.",
+    "jobs": {
+      "instant": "Each one, as it's posted",
+      "digest": "One summary a day",
+      "off": "Don't tell me, I'll check the list"
+    },
+    "quietTitle": "Quiet hours",
+    "quietHint": "We hold back push and text messages that can wait until quiet hours end. Anything about an errand in progress, payments or safety still comes through.",
+    "quietOn": "Use quiet hours",
+    "quietFrom": "From ({tz})",
+    "quietTo": "Until ({tz})",
+    "save": "Save settings",
+    "errors": {
+      "locked": "Payments, disputes, safety and account messages can't be switched off.",
+      "invalid_quiet": "Choose two different times for quiet hours.",
+      "invalid_jobs": "Choose how to hear about new errands.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "invoicing": {
+    "title": "Billing",
+    "cardOnly": "Each errand is paid by card when a Runner accepts it.",
+    "onAccount": "Errands can be charged to the team’s account. You get one invoice a month, due {days, plural, one {# day} other {# days}} after it’s issued.",
+    "overdueNotice": "An invoice is overdue. Nothing more can be charged to the team until it’s paid; posters can still pay by card.",
+    "owed": "Owed so far",
+    "limit": "Credit limit",
+    "available": "Still available",
+    "noInvoices": "No invoices yet. The first one comes on the 1st of next month.",
+    "dueOn": "Due {date}",
+    "status": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "paid": "Paid"
+    },
+    "invoiceTitle": "Invoice",
+    "forPeriod": "For errands in {month}",
+    "amountDue": "Amount",
+    "issued": "Issued",
+    "due": "Due",
+    "paidOn": "Paid",
+    "paidNotice": "Paid, reference {reference}. Thank you.",
+    "howToPay": "Pay by bank transfer and quote {number} as the reference. We mark it paid when the transfer arrives.",
+    "payOverdue": "This invoice is overdue. Pay by bank transfer quoting {number}; charges to the team resume once it arrives.",
+    "linesCaption": "Lines on invoice {number}",
+    "col": {
+      "what": "What",
+      "amount": "Amount"
+    },
+    "kinds": {
+      "escrow_funded": "Errand",
+      "topup_funded": "Item top-up",
+      "refund_settled": "Refund (credit)"
+    },
+    "total": "Total"
+  },
+  "adminBusiness": {
+    "nav": "Business billing",
+    "title": "Business billing",
+    "intro": "Turn monthly invoicing on for trusted businesses, and mark invoices paid when their bank transfer arrives.",
+    "saved": "Billing saved.",
+    "paid": "Invoice marked as paid.",
+    "none": "No business accounts in your markets yet.",
+    "closed": "closed",
+    "billing": {
+      "card": "Pays by card",
+      "invoice": "Invoiced monthly"
+    },
+    "position": "Owes {owed} · limit {limit} · {days, plural, =0 {no terms} one {# day} other {# days}} to pay",
+    "edit": "Change billing",
+    "billingLabel": "Billing",
+    "limitLabel": "Credit limit ({currency})",
+    "termsLabel": "Payment terms",
+    "termsDays": "{days} days",
+    "editHelp": "Switching back to card stops new charges; anything already owed is still invoiced.",
+    "save": "Save billing",
+    "reference": "Bank transfer reference",
+    "markPaid": "Mark paid",
+    "paidLine": "Paid {date}, reference {reference}",
+    "errors": {
+      "not_found": "That business or invoice isn’t in your markets.",
+      "invalid_billing": "Choose card or invoice.",
+      "invalid_credit_limit": "Enter a credit limit above zero.",
+      "invalid_terms": "Choose payment terms.",
+      "reference_required": "Enter the transfer reference (3 to 100 characters).",
+      "already_paid": "That invoice is already paid."
+    }
   }
 }

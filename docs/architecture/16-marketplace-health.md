@@ -59,6 +59,25 @@ median time to accept, expiries with no Runner, and verified Runners serving the
 at least **5** errands and a fill rate under **60%** is marked **Needs Runners** (Q32). Busiest first;
 inactive areas appear only if errands started there.
 
+## Alerts to ops (Q33)
+
+Once a day per market, from **09:00 market time**, the sweep looks at the **last 7 full days** (today
+left out, as its errands are still settling) and the 7 before, and tells the market's **ops** admins
+(and super admins) in one push notification (`health_alert`) when:
+
+| Finding | Rule |
+|---|---|
+| Low fill rate | At least 10 errands posted and under 60% filled |
+| Falling fill rate | Not low, but 15 points or more under the 7 days before (at least 10 errands in each) |
+| Areas need Runners | Any area marked Needs Runners (at least 5 errands, under 60% filled) |
+| Runners backing out | 3 or more backed out after payment |
+
+The notification links to this page for that market, last 7 days. Each market's day is checked once:
+`ops_health_checks (market_id, day, alerts)` records it (found something or not) before anyone is told,
+so two sweeps can't both send. Clients have no access to that table, and its rows never change.
+Thresholds are in `src/modules/insights/domain/health.ts` (`healthAlerts`); the service is
+`src/modules/insights/alerts.ts`.
+
 ## The chart
 
 Errands posted and filled per day, in **emphasis form**: filled in the accent green, posted as grey
@@ -77,7 +96,7 @@ checked with the palette validator against each mode's surface. Dark mode has it
 
 ## Not built yet
 
-- Alerts when a figure crosses a threshold (Q33).
+- Alerts by SMS or email, per-admin alert settings, thresholds per market.
 - Category breakdowns, cohorts by week, export to CSV.
 - Precomputed rollups. The queries scan one market's errands in the period, using the
   `errands_market_status` and `errand_events_errand` indexes. That is fine at current volume; add a

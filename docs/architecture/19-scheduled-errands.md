@@ -49,6 +49,26 @@ may fit: a new month resets the team budget, Q43). A saved Runner who is no long
 from that run and the errand goes to everyone (Q44). An account that can no longer post, a business it
 can no longer post for, or a category or area that no longer exists **ends** the schedule.
 
+## Editing a schedule
+
+"Edit" on the Scheduled page changes what's posted (title, details, price, time window) and when (the
+date and time of a one-off; the days, time and end date of a weekly one). Places, items, the saved
+Runner and the team stay as they are; to change those, stop it and schedule a new errand. Its kind can't
+change (the database refuses).
+
+The edit is checked like a new schedule (`updateSchedule`): the same title and details limits as the
+post form, then the errand checks as if posted at the next run (contact details, prohibited items, team
+cap). The next run is worked out again from now; a paused schedule stays paused. Errands it already
+posted don't change.
+
+## Post this again
+
+A finished errand of your own (confirmed, paid out, cancelled, refunded or expired) shows "Need it
+again?" with **Post this again** and **Repeat every week**. Both open the post form filled in from it
+(`errandCopy`, RLS: the customer only): category, title, details, price, items, places and contacts,
+and the team if you can still post for it. Repeat every week also picks "Every week", leaving the days
+and time to choose. Nothing is posted until the form is sent; photos aren't copied.
+
 ## Data
 
 - `errand_schedules (id, market_id, customer_id, business_account_id?, title, template jsonb, kind
@@ -77,7 +97,6 @@ export lists them (`scheduledErrands`).
 
 ## Not built yet
 
-- Editing a schedule (today: stop it and make a new one).
+- Editing a schedule's places, items, saved Runner or team (stop it and make a new one).
 - Other rules: every two weeks, monthly, several times a day.
 - Photos on a scheduled errand (Q42).
-- Scheduling from an existing errand ("Post this again every week").

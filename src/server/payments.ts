@@ -25,6 +25,22 @@ export async function startTopupCheckout(market: Market, locale: string, custome
   return checkout(market, locale, customer, (provider) => beginTopupFunding(defaultDb(), { customerId: customer.id, topupId, provider }), `Item top-up ${topupId}`);
 }
 
+/** Customer chose a tip for the Runner (20): pay it through the same checkout. */
+export async function startTipCheckout(market: Market, locale: string, customer: Customer, errandId: string, amountMinor: bigint) {
+  const { beginTipFunding } = await import('@/modules/payments/tips');
+  return checkout(market, locale, customer, (provider) => beginTipFunding(defaultDb(), { customerId: customer.id, errandId, amountMinor, provider }), `Tip ${errandId}`);
+}
+
+/** Business invoicing (22): charge an errand, or a top-up on it, to the business's account. */
+export async function chargeToBusiness(customerId: string, errandId: string) {
+  const { chargeErrandToBusiness } = await import('@/modules/payments/on-account');
+  await afterApply([await chargeErrandToBusiness(defaultDb(), { customerId, errandId })]);
+}
+export async function chargeTopupToBusiness(customerId: string, topupId: string) {
+  const { chargeTopupToBusiness: charge } = await import('@/modules/payments/on-account');
+  await afterApply([await charge(defaultDb(), { customerId, topupId })]);
+}
+
 /** Who pays. Email (Google accounts have one) goes to the provider; Paystack needs one per payment. */
 type Customer = { id: string; phoneE164: string; email?: string | null };
 type Begin = (provider: string) => Promise<{ intent: { id: string; amountMinor: bigint; currency: string; checkoutUrl: string | null }; reuse: boolean }>;
@@ -67,6 +83,10 @@ async function afterApply(results: ApplyResult[]) {
     if (r.topup?.runnerId) {
       const { onTopup } = await import('./workflows');
       await onTopup('paid', { ...r.topup, runnerId: r.topup.runnerId });
+    }
+    if (r.tip) {
+      const { onTip } = await import('./workflows');
+      await onTip(r.tip);
     }
     if (r.payout && r.payout.outcome !== 'reversed') {
       const { notifyPayout } = await import('./payouts');

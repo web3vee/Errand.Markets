@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { bigint, index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { businessRole, businessStatus } from './enums';
+import { bigint, char, index, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { businessRole, businessStatus, invoiceStatus } from './enums';
 import { users } from './identity';
 import { markets } from './markets';
 
@@ -26,6 +26,17 @@ export const businessAccounts = pgTable(
     createdBy: uuid('created_by').notNull().references(() => users.id),
     createdAt,
     closedAt: timestamp('closed_at', { withTimezone: true }),
+    /**
+     * Invoice billing (docs/architecture/22): `card` (each poster pays, as before) or `invoice` (posters
+     * charge accepted errands to the business, which pays a monthly invoice). Set by finance staff only.
+     */
+    billing: text('billing').notNull().default('card'),
+    /** Most the business may owe at once (unpaid invoices plus charges not yet invoiced). */
+    creditLimitMinor: bigint('credit_limit_minor', { mode: 'bigint' }),
+    /** Days from issue to due date. */
+    termsDays: smallint('terms_days'),
+    billingSetBy: uuid('billing_set_by').references(() => users.id),
+    billingSetAt: timestamp('billing_set_at', { withTimezone: true }),
   },
   (t) => [index('business_accounts_market').on(t.marketId)],
 );
@@ -66,4 +77,45 @@ export const businessInvites = pgTable(
     // One pending invite per number per business.
     uniqueIndex('business_invites_one_pending').on(t.businessId, t.phoneE164).where(sql`ended_at is null`),
   ],
+);
+
+/**
+ * A monthly invoice (docs/architecture/22): everything charged to the business's account before the end
+ * of `period` (market time) and not yet invoiced, less refunds. Paid by bank transfer, marked by finance.
+ */
+export const businessInvoices = pgTable(
+  'business_invoices',
+  {
+    id: uuid('id').primaryKey(),
+    businessId: uuid('business_id').notNull().references(() => businessAccounts.id),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    number: text('number').notNull().unique(),
+    /** The month it covers, YYYY-MM. */
+    period: char('period', { length: 7 }).notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    status: invoiceStatus('status').notNull().default('open'),
+    issuedAt: timestamp('issued_at', { withTimezone: true }).notNull(),
+    dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    paidReference: text('paid_reference'),
+    markedPaidBy: uuid('marked_paid_by').references(() => users.id),
+    overdueNotifiedAt: timestamp('overdue_notified_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('business_invoices_period').on(t.businessId, t.period), index('business_invoices_open').on(t.status, t.dueAt)],
+);
+
+/** What an invoice is made of: one ledger movement on the business's account each (a charge, a top-up, a refund as a credit). */
+export const businessInvoiceItems = pgTable(
+  'business_invoice_items',
+  {
+    invoiceId: uuid('invoice_id').notNull().references(() => businessInvoices.id),
+    ledgerTransactionId: uuid('ledger_transaction_id').notNull().unique(),
+    errandId: uuid('errand_id').notNull(),
+    kind: text('kind').notNull(),
+    /** Positive for a charge, negative for a credit. */
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('business_invoice_items_invoice').on(t.invoiceId)],
 );

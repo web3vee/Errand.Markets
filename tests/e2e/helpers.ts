@@ -3,10 +3,23 @@ import { expect, type Browser, type Page } from '@playwright/test';
 
 export const rand = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
 export const MARKETS = {
-  ng: { phone: () => `0803 ${rand(3)} ${rand(4)}`, e164: (p: string) => `+234${p.replace(/\D/g, '').slice(1)}`, area: 'Wuse 2', other: 'vc' as const },
-  vc: { phone: () => `784 430 ${rand(4)}`, e164: (p: string) => `+1${p.replace(/\D/g, '')}`, area: 'Kingstown', other: 'ng' as const },
+  ng: { phone: () => unused(() => `0803 ${rand(3)} ${rand(4)}`, (p) => `+234${p.replace(/\D/g, '').slice(1)}`), e164: (p: string) => `+234${p.replace(/\D/g, '').slice(1)}`, area: 'Wuse 2', other: 'vc' as const },
+  vc: { phone: () => unused(() => `784 430 ${rand(4)}`, (p) => `+1${p.replace(/\D/g, '')}`), e164: (p: string) => `+1${p.replace(/\D/g, '')}`, area: 'Kingstown', other: 'ng' as const },
 };
 const DB = process.env.E2E_DATABASE_URL ?? 'postgres://errand:errand@localhost:5432/errand_dev';
+
+/**
+ * A test number nobody has signed up with yet. The VC range has only 10,000 numbers, and a repeat
+ * signs in to an existing account (no name step), which stalls signIn.
+ */
+function unused(make: () => string, e164: (p: string) => string): string {
+  for (let i = 0; i < 50; i++) {
+    const p = make();
+    const n = execFileSync('psql', [DB, '-Atc', `select count(*) from users where phone_e164 = '${e164(p).replace(/[^+\d]/g, '')}'`]).toString().trim();
+    if (n === '0') return p;
+  }
+  throw new Error('no unused test phone number found');
+}
 
 export async function signIn(page: Page, market: 'ng' | 'vc', phone: string, name?: string) {
   clearRateLimits(); // every e2e sign-in comes from one IP; the suite needs more than the 20/hour limit
