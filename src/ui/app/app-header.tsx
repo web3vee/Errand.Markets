@@ -32,7 +32,7 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
     { href: `${base}/notifications`, label: t('nav.notifications'), aria: unread ? t('nav.notificationsCount', { count: unread }) : undefined, badge },
     { href: `${base}/support`, label: t('nav.help'), aria: unreadSupport ? t('nav.helpCount', { count: unreadSupport }) : undefined, badge: supportBadge },
     { href: `${base}/account`, label: t('nav.account') },
-    ...(isOps ? [{ href: `/${locale}/admin/runners`, label: t('nav.admin') }, { href: `/${locale}/admin/errands`, label: t('adminErrands.nav') }, { href: `/${locale}/admin/disputes`, label: t('adminDisputes.nav') }] : []),
+    ...(isOps ? [{ href: `/${locale}/admin/runners`, label: t('nav.admin') }, { href: `/${locale}/admin/errands`, label: t('adminErrands.nav') }, { href: `/${locale}/admin/disputes`, label: t('adminDisputes.nav') }, { href: `/${locale}/admin/watchlist`, label: t('watchlist.nav') }] : []),
     ...(isSupport ? [{ href: `/${locale}/admin/support`, label: t('adminSupport.nav') }, { href: `/${locale}/admin/reports`, label: t('adminReports.nav') }] : []),
     ...(isOps || isSupport ? [{ href: `/${locale}/admin/safety`, label: t('adminSafety.nav') }] : []),
     ...(isOps || isFinance ? [{ href: `/${locale}/admin/health`, label: t('adminHealth.nav') }] : []),

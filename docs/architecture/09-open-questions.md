@@ -47,6 +47,8 @@
 | Q49 | **Invite rewards** (23). How much, for whom, and when? | Set per market by finance; off until then. Credit for both people when the invited customer's first errand is confirmed; a bonus to a Runner who invites a Runner, after 3 finished errands. At most 50 rewarded invites per person; claim within 30 days of joining. | Built with default |
 | Q50 | **Promo code limits under load.** Reserve a use at checkout, or count at payment? | Count when checkout starts; two payments at the same moment can take a limited code one or two over. We honour the price shown. | Built with default |
 | Q51 | **Credit on account deletion.** Pay it out, or let it go? | Credit is never cash; it is lost when the account is deleted (say so in the terms). | Built with default |
+| Q52 | **Who sees a Runner's profile** (24)? | Customers who've had an errand with them (from acceptance), the Runner, and staff. Not public: names and areas only reach people they've worked for. Comments shown without the writer's name. | Built with default |
+| Q53 | **Act on low ratings automatically?** | No. A watchlist for ops (recent average under 3.5, repeated one-stars, 3+ back-outs in 30 days); people decide. | Built with default |
 
 ## Blocking Stage 3 (auth)
 

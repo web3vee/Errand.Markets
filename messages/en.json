@@ -2301,5 +2301,41 @@
       "code_taken": "That code already exists in this market.",
       "not_found": "That market isn’t yours to manage."
     }
+  },
+  "profile": {
+    "title": "Runner profile",
+    "see": "See profile",
+    "seeOwn": "See your profile as customers see it",
+    "ownNote": "This is how customers who’ve had an errand with you see your profile.",
+    "yourRunners": "Your Runners",
+    "rating": "Rating",
+    "ratings": "{count, plural, =0 {no ratings} one {# rating} other {# ratings}}",
+    "completed": "Errands done",
+    "since": "Runner since",
+    "distribution": "Ratings",
+    "comments": "What customers say",
+    "noComments": "No comments yet.",
+    "starsLabel": "{count, plural, one {# star} other {# stars}}",
+    "badges": {
+      "new": "New Runner",
+      "top_rated": "Top rated",
+      "reliable": "Reliable",
+      "experienced": "50+ errands",
+      "shopper": "Shopping pro"
+    }
+  },
+  "watchlist": {
+    "nav": "Watchlist",
+    "title": "Runners to look at",
+    "intro": "Runners whose last {min} ratings average under {avg}, who got {ones} or more one-star ratings in 30 days, or who backed out of {withdrawals} or more errands in 30 days. Nothing happens automatically: contact them, or suspend them from their page.",
+    "none": "No Runners to look at right now.",
+    "unnamed": "(no name)",
+    "reasons": {
+      "low_recent_rating": "Low recent ratings",
+      "one_stars": "One-star ratings",
+      "withdrawals": "Backing out"
+    },
+    "line": "Last {recentCount}: ★ {recent} · all {count}: ★ {all} · {ones} one-star in 30 days · {withdrawals} back-outs in 30 days · {completed} done · {strikes} strikes",
+    "profile": "See their profile"
   }
 }

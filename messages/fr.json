@@ -2301,5 +2301,41 @@
       "code_taken": "Ce code existe déjà sur ce marché.",
       "not_found": "Ce marché ne fait pas partie de votre périmètre."
     }
+  },
+  "profile": {
+    "title": "Profil du Runner",
+    "see": "Voir le profil",
+    "seeOwn": "Voir votre profil tel que les clients le voient",
+    "ownNote": "Voici comment les clients qui ont eu une mission avec vous voient votre profil.",
+    "yourRunners": "Vos Runners",
+    "rating": "Note",
+    "ratings": "{count, plural, =0 {aucune note} one {# note} other {# notes}}",
+    "completed": "Missions faites",
+    "since": "Runner depuis",
+    "distribution": "Notes",
+    "comments": "Ce que disent les clients",
+    "noComments": "Aucun commentaire pour l’instant.",
+    "starsLabel": "{count, plural, one {# étoile} other {# étoiles}}",
+    "badges": {
+      "new": "Nouveau Runner",
+      "top_rated": "Très bien noté",
+      "reliable": "Fiable",
+      "experienced": "Plus de 50 missions",
+      "shopper": "Pro des achats"
+    }
+  },
+  "watchlist": {
+    "nav": "À surveiller",
+    "title": "Runners à surveiller",
+    "intro": "Runners dont les {min} dernières notes sont en moyenne sous {avg}, qui ont reçu au moins {ones} notes d’une étoile en 30 jours, ou qui se sont retirés d’au moins {withdrawals} missions en 30 jours. Rien n’est automatique : contactez-les, ou suspendez-les depuis leur page.",
+    "none": "Aucun Runner à surveiller pour l’instant.",
+    "unnamed": "(sans nom)",
+    "reasons": {
+      "low_recent_rating": "Notes récentes basses",
+      "one_stars": "Notes d’une étoile",
+      "withdrawals": "Retraits"
+    },
+    "line": "{recentCount} dernières : ★ {recent} · toutes ({count}) : ★ {all} · {ones} à une étoile en 30 jours · {withdrawals} retraits en 30 jours · {completed} faites · {strikes} avertissements",
+    "profile": "Voir son profil"
   }
 }
