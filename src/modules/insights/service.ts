@@ -52,8 +52,21 @@ export type PeriodMetrics = {
 
 export type AreaRow = { areaId: string; name: Record<string, string>; posted: number; filled: number; expiredUnfilled: number; medianAcceptMin: number | null; runners: number };
 
+/**
+ * Price guidance (29), for errands published in the period that had a suggested range. "Below" compares
+ * the errand's price now (the price a Runner took, once taken) with the range recorded when it was published.
+ */
+export type GuidanceMetrics = {
+  guided: number;
+  below: number; belowFilled: number;
+  inRange: number; inRangeFilled: number;
+  /** Told "nobody has taken it yet" with a price to raise it to; of those, how many raised it, and how many were then taken. */
+  nudged: number; raisedAfterNudge: number; filledAfterNudge: number;
+};
+
 export type MarketHealth = {
   current: PeriodMetrics;
+  guidance: GuidanceMetrics;
   previous: PeriodMetrics;
   /** Runners approved by KYC now (a snapshot, not a period figure). */
   verifiedRunners: number;
@@ -70,7 +83,7 @@ async function one(tx: Tx, q: ReturnType<typeof sql>): Promise<Row> {
 
 /** Errands published in [from, to) with when a Runner first accepted each. */
 const cohort = (marketId: string, from: Date, to: Date) => sql`
-  select e.id, e.customer_id, e.status, e.origin_service_area_id, e.published_at,
+  select e.id, e.customer_id, e.status, e.origin_service_area_id, e.published_at, e.price_minor, e.guide_low_minor, e.guide_source, e.price_nudged_at,
     (select min(v.at) from errand_events v where v.errand_id = e.id and v.event = 'runner_accepted') as first_accept
   from errands e
   where e.market_id = ${marketId} and e.published_at >= ${ts(from)} and e.published_at < ${ts(to)}`;
@@ -171,8 +184,26 @@ export async function marketHealth(db: Db, input: { marketId: string; timezone: 
       from service_areas s left join a on a.area_id = s.id left join r on r.area_id = s.id
       where s.market_id = ${marketId} and (s.active or a.posted is not null)
       order by coalesce(a.posted, 0) desc, s.sort`)) as unknown as Row[];
+    const g = await one(tx, sql`
+      with c as (${cohort(marketId, w.from, w.to)})
+      select count(*) filter (where guide_source is not null)::int as guided,
+        count(*) filter (where price_minor < guide_low_minor)::int as below,
+        count(first_accept) filter (where price_minor < guide_low_minor)::int as below_filled,
+        count(*) filter (where price_minor >= guide_low_minor)::int as in_range,
+        count(first_accept) filter (where price_minor >= guide_low_minor)::int as in_range_filled,
+        count(*) filter (where price_nudged_at is not null)::int as nudged,
+        count(*) filter (where price_nudged_at is not null and exists (
+          select 1 from errand_events v where v.errand_id = c.id and v.event = 'price_changed' and (v.at >= c.price_nudged_at or v.data->>'via' = 'price_nudge')
+            and (v.data->>'to')::bigint > (v.data->>'from')::bigint))::int as raised,
+        count(*) filter (where price_nudged_at is not null and first_accept >= price_nudged_at)::int as filled_after
+      from c`);
+    const guidance: GuidanceMetrics = {
+      guided: Number(g.guided ?? 0), below: Number(g.below ?? 0), belowFilled: Number(g.below_filled ?? 0),
+      inRange: Number(g.in_range ?? 0), inRangeFilled: Number(g.in_range_filled ?? 0),
+      nudged: Number(g.nudged ?? 0), raisedAfterNudge: Number(g.raised ?? 0), filledAfterNudge: Number(g.filled_after ?? 0),
+    };
     return {
-      current, previous, verifiedRunners: Number(v.n ?? 0),
+      current, guidance, previous, verifiedRunners: Number(v.n ?? 0),
       daily: fillDays(w.days, days.map((d) => ({ day: d.day, posted: Number(d.posted), filled: Number(d.filled) }))),
       areas: areas.map((a) => ({
         areaId: String(a.area_id), name: a.name as Record<string, string>, posted: Number(a.posted), filled: Number(a.filled),

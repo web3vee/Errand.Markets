@@ -10,3 +10,4 @@ export * from './rehire';
 export * from './business';
 export * from './schedules';
 export * from './growth';
+export * from './pricing';

@@ -16,6 +16,8 @@ import { errandCopy, type ErrandCopy } from '@/modules/errands/copy';
 import { minorToInput } from '@/modules/errands/domain/amount';
 import type { LocationValue } from '@/ui/forms/location-fields';
 import { localized } from '@/lib/localized-text';
+import { guideData } from '@/modules/pricing/guide';
+import { serializeGuideData } from '@/modules/pricing/domain/guide';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -49,6 +51,8 @@ export default async function NewErrand({ params, searchParams }: { params: Prom
   const businesses = (await postingBusinesses(db, account.id)).map((b) => ({
     id: b.id, name: b.name, capMinor: b.limits.errandCapMinor?.toString() ?? null, leftMinor: budgetLeft(b.limits, b.spentMinor)?.toString() ?? null,
   }));
+  // Price guidance (29): prices Runners took for errands like this, or ops' starting prices; null when off.
+  const guide = await guideData(db, market.id);
   return (
     <Container className="max-w-[44rem] py-12">
       <h1 className="text-h1">{t('post.title')}</h1>
@@ -75,6 +79,8 @@ export default async function NewErrand({ params, searchParams }: { params: Prom
         businesses={businesses}
         initialBusiness={(() => { const b = sp.business ?? source?.businessAccountId; return b && businesses.some((x) => x.id === b) ? b : null; })()}
         copy={copy}
+        guide={guide ? serializeGuideData(guide.stats, guide.starting, market.currency.minorUnit) : null}
+        areaCenters={Object.fromEntries(areas.map((a) => [a.id, a.center]))}
       />
     </Container>
   );

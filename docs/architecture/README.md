@@ -32,6 +32,7 @@
 | 26 | [Runner reputation](./26-runner-reputation.md) | Runner profiles (rating, errands done, tenure, badges, recent comments) for customers who've worked with them; an ops watchlist for low ratings and back-outs |
 | 27 | [Receipts and email](./27-receipts-and-email.md) | A printable receipt per errand from what was actually paid and refunded; receipts, invoices and payouts by email; bank details on invoices and a reminder before they're due |
 | 28 | [Priority errands](./28-priority-errands.md) | Customers mark an errand urgent for a fee that goes to the Runner; urgent errands are listed first |
+| 29 | [Price guidance](./29-price-guidance.md) | What errands like this usually pay, shown while posting (from taken errands, or ops' starting range), a warning below it, a one-tap "raise the price" nudge when nobody takes an errand, ops controls at `/admin/pricing`, and fill rates in and below range on the health page |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

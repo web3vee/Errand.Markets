@@ -778,6 +778,10 @@
     "business_budget_warning": {
       "title": "{business} a utilisé l’essentiel du budget du mois",
       "body": "Les courses du mois atteignent {spent} sur {budget} ; il reste {left}. Les courses qui le dépasseraient ne peuvent pas être publiées."
+    },
+    "price_nudge": {
+      "title": "Personne n’a encore pris « {title} »",
+      "body": "Les courses de ce type se font généralement autour de {amount}. Augmentez le prix pour qu’elle soit prise plus vite."
     }
   },
   "errandStatus": {
@@ -1160,7 +1164,23 @@
     "whenPaid": "Vous payez après qu’un Runner a accepté. L’argent des articles est réservé puis ajusté selon le reçu — toute différence est remboursée ou complétée.",
     "youEarn": "Vous gagnez",
     "itemsReimbursed": "+ articles remboursés sur présentation du reçu ({amount})",
-    "priorityFee": "Supplément urgence ({rate})"
+    "priorityFee": "Supplément urgence ({rate})",
+    "guide": {
+      "title": "Ce que rapportent les courses de ce type",
+      "range": "En général {low} – {high}.",
+      "fromErrands": "D’après {count, plural, one {# course prise} other {# courses prises}} par des Runners ces 90 derniers jours {where, select, area {dans ce quartier, sur une distance proche} distance {sur une distance proche} other {de ce type}}.",
+      "fromStarting": "Une première indication, en attendant assez de courses de ce type.",
+      "below": "Les courses à moins de {low} ne sont souvent pas prises à temps. Vous pouvez quand même la publier.",
+      "within": "C’est dans la fourchette habituelle.",
+      "above": "C’est au-dessus de la fourchette habituelle : les Runners devraient la prendre vite.",
+      "use": "Mettre {amount}",
+      "nudgeTitle": "Personne ne l’a encore prise",
+      "nudgeBody": "Les courses de ce type se font généralement autour de {amount}. Augmenter le prix est le moyen le plus rapide pour qu’elle soit prise.",
+      "raiseTo": "Passer à {amount}",
+      "chooseOwn": "Choisir un autre prix",
+      "raiseFailed": "Nous n’avons pas pu changer le prix. La course a peut-être été prise ou modifiée entre-temps.",
+      "whenPosted": "Les courses de ce type rapportent en général {low} – {high}."
+    }
   },
   "fulfil": {
     "cancel": "Annuler la mission",
@@ -2125,7 +2145,14 @@
     },
     "rehired": "Runners réengagés",
     "tips": "Pourboires",
-    "tipsTotal": "{amount} au total"
+    "tipsTotal": "{amount} au total",
+    "guidance": "Indication de prix",
+    "guidanceLead": "{guided} des {posted} courses publiées avaient une fourchette de prix suggérée. Les taux comparent les courses au prix dans la fourchette à celles en dessous.",
+    "fillInRange": "Prises, prix dans la fourchette ou au-dessus",
+    "fillBelow": "Prises, prix sous la fourchette",
+    "nudged": "Invités à augmenter le prix",
+    "raisedAfterNudge": "{share} l’ont augmenté",
+    "filledAfterNudge": "Prises après l’invitation"
   },
   "rehire": {
     "heldTitle": "Proposée d’abord à {name}",
@@ -2557,5 +2584,33 @@
     "urgentTitle": "Missions urgentes",
     "urgentLead": "Les clients paient un supplément pour qu’elles soient faites en priorité. Il est compris dans la rémunération affichée.",
     "includes": "dont {amount} de supplément urgence"
+  },
+  "adminPricing": {
+    "nav": "Prix",
+    "title": "Indication de prix",
+    "lead": "En publiant, les clients voient ce que rapportent en général les courses comme la leur. Avec au moins {min} courses de ce type prises ces {days} derniers jours, la fourchette vient de ces prix ; sinon, de la fourchette de départ définie ici. Les clients dont la course n’est pas prise après {hours} heures (ou à mi-chemin de l’expiration) sont invités à augmenter le prix.",
+    "saved": "Enregistré.",
+    "errors": {
+      "out_of_scope": "Vous ne pouvez pas modifier les prix de ce marché.",
+      "invalid_category": "Ce type de course n’est pas proposé sur ce marché.",
+      "invalid_range": "Indiquez un prix minimum et maximum, le maximum au moins égal au minimum."
+    },
+    "on": "L’indication de prix est activée",
+    "off": "L’indication de prix est désactivée",
+    "switchHelp": "Désactivée : aucune fourchette suggérée et aucun rappel pour augmenter le prix.",
+    "turnOff": "Désactiver",
+    "turnOn": "Activer",
+    "inactive": "non proposé",
+    "samples": "{count, plural, one {# course prise} other {# courses prises}} ces {days} derniers jours",
+    "fromData": "D’après les courses prises",
+    "fromStarting": "Fourchette de départ",
+    "noGuide": "Pas encore d’indication",
+    "shown": "Les clients voient {low} – {high} (habituel {typical}).",
+    "dataNote": "Il y a désormais assez de données : les clients voient la fourchette des courses prises. La fourchette de départ reste utilisée pour les quartiers ou distances avec trop peu de courses.",
+    "low": "Fourchette de départ de ({currency})",
+    "high": "à ({currency})",
+    "saveStart": "Enregistrer",
+    "clearStart": "Retirer",
+    "startSet": "Modifié le {date}."
   }
 }

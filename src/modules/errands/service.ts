@@ -13,6 +13,7 @@ import { ACTIVE_RUNNER_STATUSES, checkAccept, type ErrandStatus } from './domain
 import { heldForSomeoneElse, holdEndsAt, reservationActive } from '../rehire/domain/rehire';
 import { checkPostFor } from '../business/service';
 import { errandValue } from '../business/domain/business';
+import { guideAtPublish } from '../pricing/guide';
 import { priorityFee, type RoundingMode } from '../pricing/domain/quote';
 
 export class ErrandError extends Error {
@@ -192,8 +193,14 @@ async function publishInTx(tx: Tx, errandId: string, actorId: string, now: Date,
   const expiresAt = e.windowEnd && e.windowEnd < byExpiry ? e.windowEnd : byExpiry;
   // Rehire (17): the saved Runner's head start runs from publishing (a held errand gets it once cleared).
   const hold = e.reservedFor ? { reservedUntil: holdEndsAt(now), reservationEndedAt: null } : {};
-  await tx.update(errands).set({ status: 'open', publishedAt: now, expiresAt, feeScheduleId: fees.id, version: sql`${errands.version} + 1`, ...hold }).where(eq(errands.id, errandId));
-  await recordEvent(tx, errandId, 'draft', 'open', 'published', 'customer', actorId, e.reservedFor ? { offeredFirstTo: e.reservedFor } : {});
+  // Price guidance (29): record the range the customer was shown for it, to measure later.
+  const shown = await guideAtPublish(tx, errandId, now);
+  const guide = shown?.guide;
+  await tx.update(errands).set({ status: 'open', publishedAt: now, expiresAt, feeScheduleId: fees.id, version: sql`${errands.version} + 1`, ...hold, ...shown?.columns }).where(eq(errands.id, errandId));
+  await recordEvent(tx, errandId, 'draft', 'open', 'published', 'customer', actorId, {
+    ...(e.reservedFor ? { offeredFirstTo: e.reservedFor } : {}),
+    ...(guide ? { guide: { low: guide.lowMinor.toString(), high: guide.highMinor.toString(), source: guide.source } } : {}),
+  });
   return { errandId, status: 'open', heldForReview: false };
 }
 
@@ -223,7 +230,7 @@ export async function recordEvent(tx: Tx, errandId: string, from: ErrandStatus |
 }
 
 /** Customer raises/lowers the price while nobody has accepted (optimistic version check). */
-export async function editPrice(db: Db, customerId: string, errandId: string, priceMinor: bigint, expectedVersion: number) {
+export async function editPrice(db: Db, customerId: string, errandId: string, priceMinor: bigint, expectedVersion: number, opts: { via?: 'price_nudge' } = {}) {
   return asSystem(db, 'errands.editPrice (owner checked)', async (tx) => {
     const [e] = await tx.select().from(errands).where(eq(errands.id, errandId)).for('update');
     if (!e || e.customerId !== customerId) throw new ErrandError('not_found');
@@ -238,7 +245,7 @@ export async function editPrice(db: Db, customerId: string, errandId: string, pr
         valueMinor: errandValue(priceMinor, e.itemEstimateMinor), publishing: e.status === 'open', errandId: e.id, now: new Date() });
     }
     await tx.update(errands).set({ priceMinor, version: e.version + 1 }).where(eq(errands.id, errandId));
-    await recordEvent(tx, errandId, e.status, e.status, 'price_changed', 'customer', customerId, { from: e.priceMinor.toString(), to: priceMinor.toString() });
+    await recordEvent(tx, errandId, e.status, e.status, 'price_changed', 'customer', customerId, { from: e.priceMinor.toString(), to: priceMinor.toString(), ...(opts.via ? { via: opts.via } : {}) });
     return { version: e.version + 1 };
   });
 }

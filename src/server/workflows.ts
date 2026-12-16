@@ -242,6 +242,8 @@ export async function sweep(now = new Date()) {
   const { lapsedOffers } = await import('@/modules/rehire/service');
   const lapsed = await lapsedOffers(db, now);
   for (const h of lapsed) await onOfferEnded(h, 'lapsed');
+  // Price guidance (29): errands nobody has taken yet: suggest a price to raise them to (once each).
+  const nudges = await runPriceNudges(now);
   // Scheduled errands (19): remind posters an hour ahead, then post (or skip) what's due.
   const scheduled = await runSchedules(now);
   const held = await runNotificationHolds(now);
@@ -256,7 +258,22 @@ export async function sweep(now = new Date()) {
   const { eraseDeletedIdentities, removeDueMedia } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
   const mediaRemoved = await removeDueMedia(now);
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, ...scheduled, ...held, ...invoicing, healthAlerts, referralRewards, receipts, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, priceNudges: nudges, ...scheduled, ...held, ...invoicing, healthAlerts, referralRewards, receipts, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
+}
+
+/** Price guidance (29): tell customers whose errand nobody has taken what price usually gets one like it taken. */
+async function runPriceNudges(now: Date) {
+  const { priceNudgesDue } = await import('@/modules/pricing/guide');
+  const { formatMoney } = await import('@/lib/money');
+  const due = await priceNudgesDue(defaultDb(), now).catch((e) => { reportError('price_nudges.failed', e); return []; });
+  for (const n of due) {
+    const m = await getMarketById(n.marketId);
+    await send([n.customerId], n.marketId, 'price_nudge', {
+      title: n.title, errandId: n.errandId, amount: m ? formatMoney(n.suggestMinor, m.currency, m.formatLocale, { trimZeroFraction: true }) : '',
+      url: path(m?.slug, `/errands/${n.errandId}#price-row`),
+    });
+  }
+  return due.length;
 }
 
 /**

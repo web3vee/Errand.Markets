@@ -365,6 +365,20 @@
       "when": 1797366590951,
       "tag": "0051_tip_notes_security",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797423643401,
+      "tag": "0052_price_guidance",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797423646672,
+      "tag": "0053_price_guidance_security",
+      "breakpoints": true
     }
   ]
 }
