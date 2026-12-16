@@ -1,15 +1,19 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims } from '../../../db/client';
-import { adminGrants, customerProfiles, runnerProfiles, runnerServiceAreas, serviceAreas, userRoles, users } from '../../../db/schema';
+import { adminGrants, customerProfiles, errandCategories, runnerProfiles, runnerServiceAreas, runnerSkills, serviceAreas, userRoles, users } from '../../../db/schema';
 import type { AdminGrant, RoleRow } from './domain/policy';
 
 export type Account = {
   /** phoneE164 is null until a Google-only account verifies a phone (required to post or run errands). */
   id: string; marketId: string; phoneE164: string | null; email: string | null; displayName: string | null; locale: string; status: string;
+  /** Profile photo (a media id served by /api/media/{id}), or null. */
+  avatarMediaId: string | null; createdAt: Date;
   roles: RoleRow[]; adminGrants: AdminGrant[];
   runner: null | {
     kycStatus: string; kycApprovedAt: Date | null; vehicle: string; bio: string | null; availability: string;
     emergencyContactName: string | null; emergencyContactPhone: string | null; serviceAreaIds: string[];
+    /** Kinds of errand they like to do (errand category ids). */
+    skillIds: string[];
   };
 };
 
@@ -52,12 +56,14 @@ export async function getAccount(db: Db, claims: JwtClaims): Promise<Account | n
       .from(adminGrants).where(and(eq(adminGrants.userId, u.id), isNull(adminGrants.revokedAt)));
     const [rp] = await tx.select().from(runnerProfiles).where(eq(runnerProfiles.userId, u.id));
     const areas = rp ? await tx.select({ id: runnerServiceAreas.serviceAreaId }).from(runnerServiceAreas).where(eq(runnerServiceAreas.userId, u.id)) : [];
+    const skills = rp ? await tx.select({ id: runnerSkills.categoryId }).from(runnerSkills).where(eq(runnerSkills.userId, u.id)) : [];
     return {
       id: u.id, marketId: u.marketId, phoneE164: u.phoneE164, email: u.email, displayName: u.displayName, locale: u.locale, status: u.status,
-      roles, adminGrants: grants,
+      avatarMediaId: u.avatarMediaId, createdAt: u.createdAt, roles, adminGrants: grants,
       runner: rp ? {
         kycStatus: rp.kycStatus, kycApprovedAt: rp.kycApprovedAt, vehicle: rp.vehicle, bio: rp.bio, availability: rp.availability,
         emergencyContactName: rp.emergencyContactName, emergencyContactPhone: rp.emergencyContactPhone, serviceAreaIds: areas.map((a) => a.id),
+        skillIds: skills.map((k) => k.id),
       } : null,
     };
   });
@@ -108,6 +114,8 @@ export async function becomeRunner(db: Db, userId: string) {
 export type RunnerProfileInput = {
   bio: string | null; vehicle: 'none' | 'bicycle' | 'motorbike' | 'car';
   emergencyContactName: string | null; emergencyContactPhone: string | null; serviceAreaIds: string[];
+  /** Errand category ids; omitted = leave as they are. */
+  skillIds?: string[];
 };
 
 /** Runs as the user. Service areas must be active areas of the Runner's market (also enforced by DB trigger). */
@@ -120,11 +128,21 @@ export async function updateRunnerProfile(db: Db, claims: JwtClaims, input: Runn
           .where(and(eq(serviceAreas.marketId, rp.marketId), eq(serviceAreas.active, true), inArray(serviceAreas.id, input.serviceAreaIds)))
       : [];
     if (valid.length !== input.serviceAreaIds.length) throw new Error('invalid_service_area');
+    const skillIds = input.skillIds ? [...new Set(input.skillIds)] : null;
+    const validSkills = skillIds?.length
+      ? await tx.select({ id: errandCategories.id }).from(errandCategories)
+          .where(and(eq(errandCategories.marketId, rp.marketId), eq(errandCategories.active, true), inArray(errandCategories.id, skillIds)))
+      : [];
+    if (skillIds && validSkills.length !== skillIds.length) throw new Error('invalid_skill');
     await tx.update(runnerProfiles).set({
       bio: input.bio, vehicle: input.vehicle, emergencyContactName: input.emergencyContactName, emergencyContactPhone: input.emergencyContactPhone,
     }).where(eq(runnerProfiles.userId, claims.sub));
     await tx.delete(runnerServiceAreas).where(eq(runnerServiceAreas.userId, claims.sub));
     if (valid.length) await tx.insert(runnerServiceAreas).values(valid.map((v) => ({ userId: claims.sub, serviceAreaId: v.id })));
+    if (skillIds) {
+      await tx.delete(runnerSkills).where(eq(runnerSkills.userId, claims.sub));
+      if (validSkills.length) await tx.insert(runnerSkills).values(validSkills.map((v) => ({ userId: claims.sub, categoryId: v.id })));
+    }
   });
 }
 

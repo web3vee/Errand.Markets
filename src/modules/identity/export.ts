@@ -18,7 +18,7 @@ const rows = async (tx: Tx, q: SQL) => (await tx.execute(q)) as unknown as Recor
 
 export async function exportAccountData(db: Db, userId: string, now = new Date()) {
   return asSystem(db, 'identity.exportAccountData (self-service, caller verified session)', async (tx) => {
-    const [profile] = await rows(tx, sql`select u.id, m.code as market, u.phone_e164 as phone, u.email, u.display_name as name, u.locale,
+    const [profile] = await rows(tx, sql`select u.id, m.code as market, u.phone_e164 as phone, u.email, u.display_name as name, u.avatar_media_id as profile_photo_upload_id, u.locale,
       u.status, u.created_at from users u join markets m on m.id = u.market_id where u.id = ${userId}`);
     if (!profile) return null;
     const uid = sql`${userId}::uuid`;
@@ -30,7 +30,8 @@ export async function exportAccountData(db: Db, userId: string, now = new Date()
       roles: await rows(tx, sql`select role, status, granted_at from user_roles where user_id = ${uid} order by granted_at`),
       runnerProfile: (await rows(tx, sql`select kyc_status, kyc_approved_at, strikes, availability, vehicle, bio,
         emergency_contact_name, emergency_contact_phone, created_at,
-        (select coalesce(json_agg(a.slug order by a.sort), '[]'::json) from runner_service_areas r join service_areas a on a.id = r.service_area_id where r.user_id = ${uid}) as service_areas
+        (select coalesce(json_agg(a.slug order by a.sort), '[]'::json) from runner_service_areas r join service_areas a on a.id = r.service_area_id where r.user_id = ${uid}) as service_areas,
+        (select coalesce(json_agg(c.key order by c.sort), '[]'::json) from runner_skills k join errand_categories c on c.id = k.category_id where k.user_id = ${uid}) as skills
         from runner_profiles where user_id = ${uid}`))[0] ?? null,
       identityChecks: await rows(tx, sql`select id, provider, level, status, review_reason_code, submitted_at, reviewed_at, created_at
         from kyc_verifications where user_id = ${uid} order by created_at`),

@@ -392,7 +392,6 @@
     "runnerCta": "Become a Runner",
     "runnerStatusTitle": "Runner status",
     "manageRunner": "Runner profile",
-    "postSoon": "Need something done?",
     "suspendedTitle": "Account unavailable",
     "suspendedBody": "Your account isn't active. Contact support for help.",
     "postCta": "Post an errand",
@@ -403,7 +402,11 @@
     "dataTitle": "Your data",
     "dataBody": "Download a copy of everything we hold about you, or delete your account.",
     "downloadData": "Download my data",
-    "deleteAccount": "Delete account"
+    "deleteAccount": "Delete account",
+    "profileTitle": "Profile",
+    "contactTitle": "Contact details",
+    "memberSince": "Member since {date}",
+    "shortcutsTitle": "Shortcuts"
   },
   "runnerOnboarding": {
     "profileTitle": "Your Runner profile",
@@ -426,7 +429,12 @@
     "errors": {
       "already_approved": "You're already verified.",
       "in_review": "Your verification is already under review.",
-      "not_a_runner": "Set up your Runner profile first."
+      "not_a_runner": "Set up your Runner profile first.",
+      "areas": "Pick at least one area.",
+      "bio": "Keep it under 280 characters.",
+      "emergency_phone": "Enter a valid mobile number for your emergency contact.",
+      "invalid_service_area": "One of those areas isn't available any more. Please pick again.",
+      "invalid_skill": "One of those kinds of errand isn't available any more. Please pick again."
     },
     "verifyTitle": "Verify your identity",
     "verifyLead": "Before your first errand we check your ID and take a quick selfie. It takes about 3 minutes.",
@@ -460,7 +468,28 @@
         "body": "We couldn't approve your Runner account. Contact support if you think this is a mistake."
       }
     },
-    "launchUnavailable": "Identity verification is unavailable right now. Please try again later."
+    "launchUnavailable": "Identity verification is unavailable right now. Please try again later.",
+    "skills": "Which errands do you like doing? (optional)",
+    "skillsHint": "Customers see these on your profile.",
+    "aboutTitle": "About you",
+    "workTitle": "Where and how you work",
+    "saved": "Your profile is saved.",
+    "saveChanges": "Save changes",
+    "completeness": {
+      "title": "Profile strength",
+      "progress": "{done} of {total} done",
+      "complete": "Your profile is complete. Customers can see who you are.",
+      "lead": "Complete profiles get more trust from customers.",
+      "items": {
+        "photo": "Add a profile photo",
+        "areas": "Choose where you run errands",
+        "bio": "Write a few words about yourself",
+        "skills": "Pick the errands you like doing",
+        "emergency": "Add an emergency contact"
+      },
+      "doneLabel": "Done",
+      "todoLabel": "To do"
+    }
   },
   "admin": {
     "title": "Admin",
@@ -2533,7 +2562,9 @@
       "reliable": "Reliable",
       "experienced": "50+ errands",
       "shopper": "Shopping pro"
-    }
+    },
+    "about": "About",
+    "skills": "Errands they like doing"
   },
   "watchlist": {
     "nav": "Watchlist",
@@ -2612,5 +2643,19 @@
     "saveStart": "Save",
     "clearStart": "Remove",
     "startSet": "Last changed {date}."
+  },
+  "profilePhoto": {
+    "label": "Profile photo",
+    "add": "Add a photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "uploading": "Uploading…",
+    "hint": "A clear photo of your face. Only people you've had an errand with can see it. We crop it square and remove location data.",
+    "errors": {
+      "too_large": "That photo is too large. Choose one under 8 MB.",
+      "unsupported": "Use a JPEG, PNG or WebP photo.",
+      "rate_limited": "Too many uploads. Try again in an hour.",
+      "upload_failed": "We couldn't save your photo. Please try again."
+    }
   }
 }

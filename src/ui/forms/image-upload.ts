@@ -20,9 +20,10 @@ export async function downscale(file: File, maxEdge = 1600): Promise<Blob> {
   }
 }
 
-export async function uploadImage(file: File, kind: 'errand_reference' | 'message_photo' | 'proof' | 'receipt'): Promise<{ id: string } | { error: string }> {
+export async function uploadImage(file: File, kind: 'errand_reference' | 'message_photo' | 'proof' | 'receipt' | 'avatar'): Promise<{ id: string } | { error: string }> {
   const body = new FormData();
-  body.set('file', await downscale(file), 'photo.jpg');
+  // Profile photos end up 512px square: 1024 on the device leaves the server room to crop.
+  body.set('file', await downscale(file, kind === 'avatar' ? 1024 : 1600), 'photo.jpg');
   body.set('kind', kind);
   const res = await fetch('/api/media', { method: 'POST', body });
   const json = (await res.json().catch(() => ({}))) as { id?: string; error?: string };

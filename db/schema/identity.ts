@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { char, check, integer, index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { jsonb } from './json';
 import { appRole, availability, kycVerificationStatus, roleStatus, runnerKycStatus, userStatus, vehicleType } from './enums';
-import { markets, serviceAreas } from './markets';
+import { errandCategories, markets, serviceAreas } from './markets';
 
 /**
  * Sign-in identities (migration 0024). Ours, not a hosted auth service's: phone numbers verified by our
@@ -54,6 +54,11 @@ export const users = pgTable(
      */
     phoneE164: text('phone_e164').unique(),
     displayName: text('display_name'),
+    /**
+     * Profile photo (docs/architecture/30): a `media` row of kind 'avatar' owned by this user. FK and
+     * ownership rules are in SQL (migration 0055): media imports this file, so no reference here.
+     */
+    avatarMediaId: uuid('avatar_media_id'),
     email: text('email'),
     locale: text('locale').notNull().default('en'),
     status: userStatus('status').notNull().default('active'),
@@ -129,6 +134,16 @@ export const runnerServiceAreas = pgTable(
     serviceAreaId: uuid('service_area_id').notNull().references(() => serviceAreas.id),
   },
   (t) => [primaryKey({ columns: [t.userId, t.serviceAreaId] })],
+);
+
+/** Kinds of errand a Runner likes to do (docs/architecture/30): the market's own errand categories. */
+export const runnerSkills = pgTable(
+  'runner_skills',
+  {
+    userId: uuid('user_id').notNull().references(() => runnerProfiles.userId, { onDelete: 'cascade' }),
+    categoryId: uuid('category_id').notNull().references(() => errandCategories.id),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.categoryId] })],
 );
 
 export const kycVerifications = pgTable(

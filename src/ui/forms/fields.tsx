@@ -2,10 +2,10 @@ import type { ComponentProps, ComponentPropsWithoutRef, ReactNode } from 'react'
 import { cn } from '@/lib/cn';
 
 /** Form field with label, hint and error wired up for screen readers (aria-describedby / aria-invalid). */
-export function Field({ id, label, hint, error, children, className }: { id: string; label: ReactNode; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string }) {
+export function Field({ id, label, hint, error, children, className, labelClassName }: { id: string; label: ReactNode; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string; labelClassName?: string }) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-small font-medium text-ink">{label}</label>
+      <label htmlFor={id} className={cn('text-small font-medium text-ink', labelClassName)}>{label}</label>
       {children}
       {hint ? <p id={`${id}-hint`} className="text-small text-ink-3">{hint}</p> : null}
       {error ? <p id={`${id}-error`} role="alert" className="text-small text-danger">{error}</p> : null}
