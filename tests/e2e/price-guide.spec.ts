@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { grantAdmin, MARKETS, newPage, nudgeInDb, rand, signIn } from './helpers';
 
 /**
- * Price guidance (docs/architecture/25): ops sets a starting range for deliveries; a customer posting
+ * Price guidance (docs/architecture/29): ops sets a starting range for deliveries; a customer posting
  * one sees it, is warned (not stopped) at a low price, takes the suggestion with one tap; later, told
  * nobody has taken it, raises it with one tap. Ops can turn guidance off.
  */

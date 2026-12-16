@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { errandCategories, markets } from './markets';
 
 /**
- * Price guidance (docs/architecture/25). A starting price range per market and kind of errand, set by
+ * Price guidance (docs/architecture/29). A starting price range per market and kind of errand, set by
  * ops. It is shown while there are too few filled errands like it to suggest a price from them.
  * Server only: clients never read or write it.
  */

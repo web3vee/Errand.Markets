@@ -17,8 +17,8 @@ type Market = MarketRecord & { id: string };
 const MAX_BODY = 1_000_000;
 
 /** Start (or resume) checkout for an accepted errand. Returns the provider's checkout URL. */
-export async function startCheckout(market: Market, locale: string, customer: Customer, errandId: string) {
-  return checkout(market, locale, customer, (provider) => beginFunding(defaultDb(), { customerId: customer.id, errandId, provider }), `Errand ${errandId}`);
+export async function startCheckout(market: Market, locale: string, customer: Customer, errandId: string, promoCode: string | null = null) {
+  return checkout(market, locale, customer, (provider) => beginFunding(defaultDb(), { customerId: customer.id, errandId, provider, promoCode }), `Errand ${errandId}`);
 }
 
 /** Customer approved a top-up (Q17): pay it through the same checkout. */
@@ -27,9 +27,9 @@ export async function startTopupCheckout(market: Market, locale: string, custome
 }
 
 /** Customer chose a tip for the Runner (20): pay it through the same checkout. */
-export async function startTipCheckout(market: Market, locale: string, customer: Customer, errandId: string, amountMinor: bigint) {
+export async function startTipCheckout(market: Market, locale: string, customer: Customer, errandId: string, amountMinor: bigint, note: string | null = null) {
   const { beginTipFunding } = await import('@/modules/payments/tips');
-  return checkout(market, locale, customer, (provider) => beginTipFunding(defaultDb(), { customerId: customer.id, errandId, amountMinor, provider }), `Tip ${errandId}`);
+  return checkout(market, locale, customer, (provider) => beginTipFunding(defaultDb(), { customerId: customer.id, errandId, amountMinor, note, provider }), `Tip ${errandId}`);
 }
 
 /** Business invoicing (22): charge an errand, or a top-up on it, to the business's account. */

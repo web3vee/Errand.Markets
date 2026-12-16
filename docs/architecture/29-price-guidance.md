@@ -1,4 +1,4 @@
-# 25 — Price guidance
+# 29 — Price guidance
 
 Customers set their own price, with no minimum, and the first Runner to accept takes the errand. A
 price that's too low means nobody takes the errand and it expires. Customers leave, and Runners see
@@ -14,7 +14,7 @@ they post. If nobody takes theirs, it tells them what to raise the price to. It 
    not taken in time. You can still post it." In range: "That's in the usual range." Above it:
    "Runners should be quick to take it."
 3. **The nudge.** If nobody has taken the errand **2 hours** after it was published, or halfway to its
-   expiry if that's sooner (Q51), the customer is told once (`price_nudge`, push and in-app): "Nobody
+   expiry if that's sooner (Q59), the customer is told once (`price_nudge`, push and in-app): "Nobody
    has taken “{title}” yet. Errands like it usually go for about ₦2,900." On the errand page a panel
    offers **Raise to ₦2,900** (one tap, then the usual "new price" flow) or "Choose another price".
 4. On an open errand's page, under the price: "Errands like this usually pay ₦2,400 – ₦3,400" (the
@@ -25,7 +25,7 @@ Runners never see any of this.
 ## Where the range comes from
 
 The prices Runners **first accepted** (the `runner_accepted` event's price) for errands **published in
-the last 90 days**, grouped by kind of errand. The first group with at least **20** errands (Q50) is used:
+the last 90 days**, grouped by kind of errand. The first group with at least **20** errands (Q58) is used:
 
 | Source | Errands like this one: same kind of errand and… |
 |---|---|
@@ -73,7 +73,7 @@ within a team's limits (18). If the raise fails, the errand page says so and sho
 - Every change is written to `admin_audit_log` (`price_guide.start_set`, `.start_cleared`,
   `.enabled`, `.disabled`).
 
-No starting ranges are set yet (Q52). Until they are, or until a kind of errand has 20 taken errands,
+No starting ranges are set yet (Q60). Until they are, or until a kind of errand has 20 taken errands,
 customers see no guidance for it.
 
 ## Measuring it (`/admin/health`, 16)
@@ -114,7 +114,7 @@ A "Price guidance" section for errands published in the period that had a range:
 
 - `src/modules/pricing/domain/guide.ts` (pure), `src/modules/pricing/guide.ts` (stats, publishing,
   nudges, ops)
-- `db/schema/pricing.ts`, `db/migrations/0043_price_guidance.sql`, `0044_price_guidance_security.sql`
+- `db/schema/pricing.ts`, `db/migrations/0052_price_guidance.sql`, `0053_price_guidance_security.sql`
 - Customer: `src/ui/pricing/price-guide.tsx` in the post form; `errands/[id]/nudge-panel.tsx`,
   `raiseToSuggestedAction`
 - Ops: `src/app/[locale]/admin/pricing/page.tsx`; the health page's "Price guidance" section

@@ -5,7 +5,7 @@ import { raiseToSuggestedAction } from './actions';
 type E = { id: string; status: string; version: number; priceMinor: bigint; priceNudgeMinor: bigint | null };
 
 /**
- * Price guidance (docs/architecture/25): nobody has taken the errand yet and we suggested a price.
+ * Price guidance (docs/architecture/29): nobody has taken the errand yet and we suggested a price.
  * One tap raises it to that price (the amount is read from the errand on the server, not the form).
  */
 export async function NudgePanel({ e, locale, slug, fmt }: { e: E; locale: string; slug: string; fmt: (m: bigint) => string }) {

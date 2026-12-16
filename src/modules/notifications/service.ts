@@ -38,7 +38,7 @@ export const NOTIFICATION_TYPES = {
   dispute_resolved: { push: true, sms: true, category: 'money', urgent: false },
   rating_received: { push: true, sms: false, category: 'errands', urgent: false },
   // Stage 6: payouts
-  payout_paid: { push: true, sms: true, category: 'money', urgent: false },
+  payout_paid: { push: true, sms: true, email: true, category: 'money', urgent: false },
   payout_failed: { push: true, sms: true, category: 'money', urgent: false },
   runner_withdrew_paid: { push: true, sms: true, category: 'money', urgent: true },
   funding_timeout_customer: { push: true, sms: false, category: 'money', urgent: true },
@@ -57,6 +57,10 @@ export const NOTIFICATION_TYPES = {
   // Business accounts (docs/architecture/18): in-app and push only (never an SMS to a number we were given).
   business_invite: { push: true, sms: false, category: 'team', urgent: false },
   business_joined: { push: true, sms: false, category: 'team', urgent: false },
+  // A team admin confirmed or cancelled an errand this person posted for the team.
+  team_errand_handled: { push: true, sms: false, category: 'team', urgent: false },
+  // The team's errands have used most of this month's budget; to its admins.
+  business_budget_warning: { push: true, sms: false, category: 'team', urgent: false },
   // Scheduled errands (docs/architecture/19).
   schedule_reminder: { push: true, sms: false, category: 'scheduled', urgent: false },
   schedule_posted: { push: true, sms: false, category: 'scheduled', urgent: false },
@@ -66,12 +70,18 @@ export const NOTIFICATION_TYPES = {
   // Notification settings (docs/architecture/21): the daily summary of new errands near a Runner.
   jobs_digest: { push: true, sms: false, category: 'jobs', urgent: false },
   // Business invoicing (22): sent to the business's admins.
-  business_invoice_issued: { push: true, sms: false, category: 'money', urgent: false },
-  business_invoice_overdue: { push: true, sms: true, category: 'money', urgent: false },
-  // Price guidance (25): nobody has taken an errand yet; a price to raise it to.
+  business_invoice_issued: { push: true, sms: false, email: true, category: 'money', urgent: false },
+  business_invoice_overdue: { push: true, sms: true, email: true, category: 'money', urgent: false },
+  // Price guidance (29): nobody has taken an errand yet; a price to raise it to.
   price_nudge: { push: true, sms: false, category: 'errands', urgent: false },
   // Marketplace health (16, Q33): the daily check found something; to the market's ops admins.
   health_alert: { push: true, sms: false, category: 'account', urgent: false },
+  // Referrals (25): credit or a bonus for an invite.
+  referral_reward: { push: true, sms: false, category: 'money', urgent: false },
+  // Receipts (27): in-app and by email; a refund is worth a push too.
+  payment_receipt: { push: false, sms: false, email: true, category: 'money', urgent: false },
+  refund_receipt: { push: true, sms: false, email: true, category: 'money', urgent: false },
+  business_invoice_due_soon: { push: true, sms: false, email: true, category: 'money', urgent: false },
 } as const satisfies Record<string, TypeSpec>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 
@@ -95,6 +105,7 @@ export async function notify(db: Db, input: { userIds: string[]; marketId: strin
     // Each person's settings (21): channels they switched off, and quiet hours for what can wait.
     const spec: TypeSpec = NOTIFICATION_TYPES[input.type];
     const prefs = await prefsFor(tx, targets);
+    const emails = spec.email ? new Set((await tx.select({ id: users.id }).from(users).where(and(inArray(users.id, targets), sql`${users.email} is not null`))).map((u) => u.id)) : new Set<string>();
     const [m] = await tx.select({ timeZone: markets.timezone }).from(markets).where(eq(markets.id, input.marketId));
     const now = input.now ?? new Date();
     const rows = targets.map((userId) => ({ id: uuidv7(), userId, marketId: input.marketId, type: input.type, payload: { ...input.payload, coalesceKey: input.coalesceKey ?? null }, createdAt: now }));
@@ -106,6 +117,8 @@ export async function notify(db: Db, input: { userIds: string[]; marketId: strin
       return [
         ...(ch.push ? [{ id: uuidv7(), notificationId: n.id, channel: 'push' as const, notBefore }] : []),
         ...(ch.sms ? [{ id: uuidv7(), notificationId: n.id, channel: 'sms' as const, notBefore }] : []),
+        // Email (27) never waits for quiet hours: nobody is woken by one.
+        ...(ch.email && emails.has(n.userId) ? [{ id: uuidv7(), notificationId: n.id, channel: 'email' as const, notBefore: null }] : []),
       ];
     });
     if (deliveries.length) await tx.insert(notificationDeliveries).values(deliveries);
@@ -115,7 +128,7 @@ export async function notify(db: Db, input: { userIds: string[]; marketId: strin
 
 // ── Settings (21) ────────────────────────────────────────────────────────────
 type Row = typeof notificationPreferences.$inferSelect;
-const toPrefs = (r: Row): Prefs => ({ pushOff: r.pushOff, smsOff: r.smsOff, quietStart: r.quietStart, quietEnd: r.quietEnd, jobsMode: r.jobsMode as JobsMode });
+const toPrefs = (r: Row): Prefs => ({ pushOff: r.pushOff, smsOff: r.smsOff, quietStart: r.quietStart, quietEnd: r.quietEnd, jobsMode: r.jobsMode as JobsMode, emailOff: r.emailOff });
 
 async function prefsFor(tx: Tx, userIds: string[]) {
   const rows = await tx.select().from(notificationPreferences).where(inArray(notificationPreferences.userId, userIds));
@@ -133,14 +146,17 @@ export async function getPreferences(db: Db, claims: JwtClaims): Promise<Prefs> 
 }
 
 /** Save someone's settings. Locked categories can't be switched off; quiet hours need both times. */
-export async function savePreferences(db: Db, userId: string, input: { pushOff: string[]; smsOff: string[]; quietStart: string | null; quietEnd: string | null; jobsMode: string }) {
+export async function savePreferences(db: Db, userId: string, input: { pushOff: string[]; smsOff: string[]; quietStart: string | null; quietEnd: string | null; jobsMode: string; emailOff?: string[] }) {
   const pushOff = [...new Set(input.pushOff)];
   const smsOff = [...new Set(input.smsOff)];
   if (![...pushOff, ...smsOff].every(isSwitchable)) throw new PreferencesError('locked');
   const quiet = input.quietStart || input.quietEnd ? [input.quietStart, input.quietEnd] : [null, null];
   if (quiet[0] !== null && (!isHHMM(quiet[0]) || !isHHMM(quiet[1]) || quiet[0] === quiet[1])) throw new PreferencesError('invalid_quiet');
   if (!(JOBS_MODES as readonly string[]).includes(input.jobsMode)) throw new PreferencesError('invalid_jobs');
-  const values = { pushOff, smsOff, quietStart: quiet[0], quietEnd: quiet[1], jobsMode: input.jobsMode, updatedAt: new Date() };
+  const emailOff = input.emailOff === undefined ? await asSystem(db, 'notifications.emailOff (self)', async (tx) =>
+    (await tx.select({ e: notificationPreferences.emailOff }).from(notificationPreferences).where(eq(notificationPreferences.userId, userId)))[0]?.e ?? []) : [...new Set(input.emailOff)];
+  if (!emailOff.every((c) => c === 'money')) throw new PreferencesError('locked');
+  const values = { pushOff, smsOff, emailOff, quietStart: quiet[0], quietEnd: quiet[1], jobsMode: input.jobsMode, updatedAt: new Date() };
   await asSystem(db, 'notifications.savePreferences (self-service)', (tx) => tx.insert(notificationPreferences).values({ userId, ...values })
     .onConflictDoUpdate({ target: notificationPreferences.userId, set: values }));
 }

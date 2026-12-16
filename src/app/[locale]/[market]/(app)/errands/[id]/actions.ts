@@ -44,7 +44,7 @@ export async function publishDraftAction(locale: string, marketSlug: string, err
   redirect(`/${locale}/${marketSlug}/errands/${errandId}?${q}`);
 }
 
-/** Price guidance (25): one tap to raise an untaken errand to the price we suggested (read from the errand, not the form). */
+/** Price guidance (29): one tap to raise an untaken errand to the price we suggested (read from the errand, not the form). */
 export async function raiseToSuggestedAction(locale: string, marketSlug: string, errandId: string, form: FormData): Promise<void> {
   const { account, session } = await requireAccount(locale, marketSlug, `/${locale}/${marketSlug}/errands/${errandId}`);
   const db = defaultDb();

@@ -59,7 +59,7 @@ async function saveEnabled(locale: string, marketSlug: string, enabled: boolean)
 }
 
 /**
- * Price guidance (docs/architecture/25): what customers are shown for each kind of errand, how much
+ * Price guidance (docs/architecture/29): what customers are shown for each kind of errand, how much
  * data is behind it, and the starting ranges ops set until there's enough. Ops only, per market.
  */
 export default async function AdminPricing({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ market?: string; saved?: string; error?: string }> }) {

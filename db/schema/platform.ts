@@ -79,3 +79,13 @@ export const opsHealthChecks = pgTable(
   },
   (t) => [primaryKey({ columns: [t.marketId, t.day] })],
 );
+
+/**
+ * Receipts sent (docs/architecture/27): one row per payment or refund we sent a receipt for, so each
+ * goes out once whatever path settled the money. `kind`: 'payment' (payment_intents.id) or 'refund' (refunds.id).
+ */
+export const receiptsSent = pgTable('receipts_sent', {
+  kind: text('kind').notNull(),
+  refId: uuid('ref_id').notNull(),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.kind, t.refId] })]);

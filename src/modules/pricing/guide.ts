@@ -6,7 +6,7 @@ import {
 } from './domain/guide';
 
 /**
- * Price guidance (docs/architecture/25). Suggests a price range for a new errand from what Runners
+ * Price guidance (docs/architecture/29). Suggests a price range for a new errand from what Runners
  * took for errands like it (or ops' starting price), records the range shown when an errand is
  * published, and finds untaken errands whose customer should be told what to raise the price to.
  * Prices only: no person is named and nothing here is shown to Runners.

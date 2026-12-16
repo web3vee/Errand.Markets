@@ -28,7 +28,11 @@
 | 22 | [Monthly invoicing](./22-business-invoicing.md) | Finance turns invoice billing on for a business with a credit limit and terms; the team charges errands to its account, gets one invoice a month and pays by bank transfer; overdue invoices stop new charges |
 | 23 | [Error monitoring](./23-error-monitoring.md) | Sentry: what's reported, alerts, the sweeper monitor, personal-data scrubbing, setup |
 | 24 | [Setup check](./24-setup-check.md) | One read-only call per provider to prove keys and settings work before going live: `/admin/setup` and `pnpm providers:check` |
-| 25 | [Price guidance](./25-price-guidance.md) | What errands like this usually pay, shown while posting (from taken errands, or ops' starting range), a warning below it, a one-tap "raise the price" nudge when nobody takes an errand, ops controls at `/admin/pricing`, and fill rates in and below range on the health page |
+| 25 | [Promo codes and invites](./25-promos-and-referrals.md) | Finance makes promo codes; everyone gets an invite link; both people get credit when an invited customer's first errand is done, and Runners get a bonus for inviting Runners. Discounts are paid by the platform, never by the Runner |
+| 26 | [Runner reputation](./26-runner-reputation.md) | Runner profiles (rating, errands done, tenure, badges, recent comments) for customers who've worked with them; an ops watchlist for low ratings and back-outs |
+| 27 | [Receipts and email](./27-receipts-and-email.md) | A printable receipt per errand from what was actually paid and refunded; receipts, invoices and payouts by email; bank details on invoices and a reminder before they're due |
+| 28 | [Priority errands](./28-priority-errands.md) | Customers mark an errand urgent for a fee that goes to the Runner; urgent errands are listed first |
+| 29 | [Price guidance](./29-price-guidance.md) | What errands like this usually pay, shown while posting (from taken errands, or ops' starting range), a warning below it, a one-tap "raise the price" nudge when nobody takes an errand, ops controls at `/admin/pricing`, and fill rates in and below range on the health page |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

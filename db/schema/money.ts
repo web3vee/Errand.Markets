@@ -29,6 +29,10 @@ export const paymentIntents = pgTable(
     providerFeeMinor: bigint('provider_fee_minor', { mode: 'bigint' }),
     checkoutUrl: text('checkout_url'),
     quote: jsonb('quote').notNull(),
+    /** Promo code discount and customer credit used (docs/architecture/25); amount_minor is what the card pays. */
+    promoCodeId: uuid('promo_code_id'),
+    promoMinor: bigint('promo_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    creditMinor: bigint('credit_minor', { mode: 'bigint' }).notNull().default(sql`0`),
     failureReason: text('failure_reason'),
     succeededAt: timestamp('succeeded_at', { withTimezone: true }),
     createdAt,
@@ -235,6 +239,8 @@ export const errandTips = pgTable(
     amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
     currency: char('currency', { length: 3 }).notNull(),
     status: tipStatus('status').notNull().default('pending'),
+    /** An optional thank-you shown to the Runner (up to 200 characters). Cleared if the customer deletes their account. */
+    note: text('note'),
     paymentIntentId: uuid('payment_intent_id').references(() => paymentIntents.id),
     paidAt: timestamp('paid_at', { withTimezone: true }),
     createdAt,

@@ -5,7 +5,7 @@ import { serviceAreas, users } from '../../db/schema';
 import { createErrand } from '@/modules/errands/service';
 import { becomeRunner, ensureUser, getAccount, IdentityError, linkVerifiedPhone, phoneBelongsToOther } from '@/modules/identity/service';
 import { ALL_MARKET_CODES, firstAreaSlug, marketConfig } from '../fixtures/markets';
-import { claimsFor, db, expectDbError, makeUser, market, randomMobile } from './helpers';
+import { claimsFor, db, expectDbError, makeUser, market, unusedMobile } from './helpers';
 
 /** A user as Google sign-in creates them: email + Google name, no phone. */
 async function makeGoogleUser(code: string, name: string | null = 'Gloria Google') {
@@ -42,7 +42,7 @@ describe.each(ALL_MARKET_CODES)('Google sign-in — %s', (code) => {
     await expect(becomeRunner(db(), g.id)).rejects.toMatchObject({ code: 'phone_required' });
 
     const regions = marketConfig(code).phoneRegions;
-    const phone = randomMobile(regions[regions.length - 1]!);
+    const phone = await unusedMobile(regions[regions.length - 1]!);
     await linkVerifiedPhone(db(), g.id, phone);
     expect((await getAccount(db(), g.claims))?.phoneE164).toBe(phone);
     expect((await postErrand(code, g.id)).status).toBe('open');
@@ -59,10 +59,10 @@ describe('phone linking rules', () => {
     expect(await phoneBelongsToOther(db(), phoneUser.id, phoneUser.phone)).toBe(false);
     await expect(linkVerifiedPhone(db(), g.id, phoneUser.phone)).rejects.toMatchObject({ code: 'phone_taken' });
 
-    const mine = randomMobile('NG');
+    const mine = await unusedMobile('NG');
     await linkVerifiedPhone(db(), g.id, mine);
     await linkVerifiedPhone(db(), g.id, mine); // idempotent
-    await expect(linkVerifiedPhone(db(), g.id, randomMobile('NG'))).rejects.toMatchObject({ code: 'phone_already_set' });
+    await expect(linkVerifiedPhone(db(), g.id, await unusedMobile('NG'))).rejects.toMatchObject({ code: 'phone_already_set' });
   });
 
   it('the database refuses Runner roles/profiles without a phone, and accounts with no contact at all', async () => {
@@ -79,7 +79,7 @@ describe('phone linking rules', () => {
     await expectDbError(
       db().transaction(async (tx) => {
         await tx.execute(sql`select set_config('request.jwt.claims', ${JSON.stringify(g.claims)}, true), set_config('role', 'authenticated', true)`);
-        await tx.update(users).set({ phoneE164: randomMobile('NG') }).where(eq(users.id, g.id));
+        await tx.update(users).set({ phoneE164: await unusedMobile('NG') }).where(eq(users.id, g.id));
       }),
       /permission denied/,
     );

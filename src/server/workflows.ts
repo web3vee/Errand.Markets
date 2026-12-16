@@ -4,6 +4,7 @@ import { errands } from '../../db/schema';
 import { expireDueErrands, runnersForAreas, stopAreas, type acceptErrand, type reviewHeldErrand } from '@/modules/errands/service';
 import { autoReleaseDue, confirmRemindersDue, releaseUnpaidAcceptances } from '@/modules/errands/fulfilment';
 import { refundHeldOnExpiry } from '@/modules/payments/service';
+import { budgetWarningsDue, teamAdminsForErrand } from '@/modules/business/service';
 import { notify, type NotificationType } from '@/modules/notifications/service';
 import { supportStaffFor } from '@/modules/messaging/support';
 import { REHIRE_FIRST_MINUTES, reservationActive } from '@/modules/rehire/domain/rehire';
@@ -98,19 +99,73 @@ export async function onKycDecision(userId: string, marketId: string, runnerStat
 type Fulfilment = { errandId: string; marketId: string; customerId: string; runnerId: string | null; title: string };
 const errandUrl = async (f: Fulfilment) => path((await getMarketById(f.marketId))?.slug, `/errands/${f.errandId}`);
 
+/** Business accounts (18): a team admin confirmed or cancelled someone else's team errand; tell the poster. */
+export async function onTeamAdminActed(action: 'confirmed' | 'cancelled', f: Fulfilment, adminName: string) {
+  const team = await teamAdminsForErrand(defaultDb(), f.errandId);
+  await send([f.customerId], f.marketId, 'team_errand_handled', { title: f.title, errandId: f.errandId, url: await errandUrl(f), action, name: adminName, business: team?.name ?? '' });
+}
+
 /** Each step tells the other party (and only them) what happened. */
 export async function onFulfilment(step: 'paid' | 'started' | 'completed' | 'confirmed' | 'cancelled' | 'withdrew' | 'withdrew_paid', f: Fulfilment, names: { runner?: string; customer?: string } = {}) {
   const url = await errandUrl(f);
   const base = { title: f.title, errandId: f.errandId, url, runner: names.runner ?? '', customer: names.customer ?? '' };
   if (step === 'paid' && f.runnerId) await send([f.runnerId], f.marketId, 'errand_paid', base);
   if (step === 'started') await send([f.customerId], f.marketId, 'errand_started', base);
-  if (step === 'completed') await send([f.customerId], f.marketId, 'errand_completed', base);
+  if (step === 'completed') {
+    // Business accounts (18): the team's admins can confirm it too, so they hear about it.
+    const team = await teamAdminsForErrand(defaultDb(), f.errandId);
+    await send([f.customerId, ...(team?.adminIds.filter((id) => id !== f.customerId) ?? [])], f.marketId, 'errand_completed', base);
+  }
   if (step === 'confirmed' && f.runnerId) await send([f.runnerId], f.marketId, 'errand_confirmed', base);
+  if (step === 'confirmed') await runReferrals([f.errandId]);
   if (step === 'cancelled' && f.runnerId) await send([f.runnerId], f.marketId, 'errand_cancelled', base);
   if (step === 'withdrew' || step === 'withdrew_paid') {
     await send([f.customerId], f.marketId, step === 'withdrew_paid' ? 'runner_withdrew_paid' : 'runner_withdrew', base);
     await onErrandPublished(f.errandId); // tell other Runners it's open again
   }
+}
+
+/**
+ * Referrals (25): reward invites for confirmed errands and tell each person. `errandIds` null: the
+ * sweep's catch-up (auto-confirmed and dispute-released errands, and anything missed).
+ */
+export async function runReferrals(errandIds: string[] | null, now = new Date()) {
+  const { referralsDue, settleReferrals } = await import('@/modules/growth/referrals');
+  const db = defaultDb();
+  let n = 0;
+  try {
+    for (const id of errandIds ?? await referralsDue(db)) {
+      for (const r of await settleReferrals(db, id, now)) {
+        n++;
+        const m = await getMarketById(r.marketId);
+        const amount = m ? (await import('@/lib/money')).formatMoney(r.amountMinor, m.currency, m.formatLocale) : '';
+        await send([r.userId], r.marketId, 'referral_reward', { amount, reason: r.reason, kind: r.kind, url: path(m?.slug, r.kind === 'bonus' ? '/runner/earnings' : '/account/invite') });
+      }
+    }
+  } catch (e) {
+    console.error(JSON.stringify({ level: 'error', msg: 'referrals.failed', error: String(e) }));
+  }
+  return n;
+}
+
+/** Receipts (27): one notification per payment and per refund, in-app and by email (push for refunds). */
+export async function runReceipts(now = new Date()) {
+  const { receiptsDue } = await import('@/modules/payments/receipts');
+  const { formatMoney } = await import('@/lib/money');
+  let due: Awaited<ReturnType<typeof receiptsDue>> = [];
+  try {
+    due = await receiptsDue(defaultDb(), now);
+  } catch (e) {
+    console.error(JSON.stringify({ level: 'error', msg: 'receipts.failed', error: String(e) }));
+  }
+  for (const r of due) {
+    const m = await getMarketById(r.marketId);
+    await send([r.customerId], r.marketId, r.kind === 'payment' ? 'payment_receipt' : 'refund_receipt', {
+      title: r.title, number: r.number, purpose: r.purpose, amount: m ? formatMoney(r.amountMinor, m.currency, m.formatLocale) : '',
+      errandId: r.errandId, url: path(m?.slug, `/errands/${r.errandId}/receipt`),
+    });
+  }
+  return due.length;
 }
 
 /** Top-ups (Q17/Q18): requested → customer; declined / paid → Runner. */
@@ -187,13 +242,15 @@ export async function sweep(now = new Date()) {
   const { lapsedOffers } = await import('@/modules/rehire/service');
   const lapsed = await lapsedOffers(db, now);
   for (const h of lapsed) await onOfferEnded(h, 'lapsed');
-  // Price guidance (25): errands nobody has taken yet: suggest a price to raise them to (once each).
+  // Price guidance (29): errands nobody has taken yet: suggest a price to raise them to (once each).
   const nudges = await runPriceNudges(now);
   // Scheduled errands (19): remind posters an hour ahead, then post (or skip) what's due.
   const scheduled = await runSchedules(now);
   const held = await runNotificationHolds(now);
   const invoicing = await runInvoicing(now);
   const healthAlerts = await runHealthAlerts(now);
+  const referralRewards = await runReferrals(null);
+  const receipts = await runReceipts(now);
   const refundsRetried = await retryRefunds();
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
@@ -201,10 +258,10 @@ export async function sweep(now = new Date()) {
   const { eraseDeletedIdentities, removeDueMedia } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
   const mediaRemoved = await removeDueMedia(now);
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, priceNudges: nudges, ...scheduled, ...held, ...invoicing, healthAlerts, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, priceNudges: nudges, ...scheduled, ...held, ...invoicing, healthAlerts, referralRewards, receipts, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
 }
 
-/** Price guidance (25): tell customers whose errand nobody has taken what price usually gets one like it taken. */
+/** Price guidance (29): tell customers whose errand nobody has taken what price usually gets one like it taken. */
 async function runPriceNudges(now: Date) {
   const { priceNudgesDue } = await import('@/modules/pricing/guide');
   const { formatMoney } = await import('@/lib/money');
@@ -258,7 +315,7 @@ async function runHealthAlerts(now: Date) {
 /** Business invoicing (22): issue last month's invoices on the 1st, and tell admins when one is overdue. */
 async function runInvoicing(now: Date) {
   const db = defaultDb();
-  const { businessAdmins, issueInvoices, newlyOverdue } = await import('@/modules/business/invoicing');
+  const { businessAdmins, invoicesDueSoon, issueInvoices, newlyOverdue } = await import('@/modules/business/invoicing');
   const { formatMoney } = await import('@/lib/money');
   const tell = async (i: { invoiceId: string; businessId: string; marketId: string; number: string; amountMinor: bigint }, type: NotificationType, extra: Record<string, unknown> = {}) => {
     const m = await getMarketById(i.marketId);
@@ -270,7 +327,21 @@ async function runInvoicing(now: Date) {
   for (const i of issued) await tell(i, 'business_invoice_issued', { due: i.dueAt.toISOString().slice(0, 10) });
   const overdue = await newlyOverdue(db, now);
   for (const i of overdue) await tell(i, 'business_invoice_overdue');
-  return { invoicesIssued: issued.length, invoicesOverdue: overdue.length };
+  // A reminder a few days before it's due (27).
+  const soon = await invoicesDueSoon(db, now);
+  for (const i of soon) {
+    const m = await getMarketById(i.marketId);
+    await tell(i, 'business_invoice_due_soon', m ? { whenAt: i.dueAt.toISOString(), timeZone: m.timezone, formatLocale: m.formatLocale } : { when: '' });
+  }
+  // Business accounts (18): the team's errands have used most of this month's budget.
+  const warnings = await budgetWarningsDue(db, now);
+  for (const w of warnings) {
+    const m = await getMarketById(w.marketId);
+    const fmt = (v: bigint) => (m ? formatMoney(v, m.currency, m.formatLocale) : '');
+    await send(w.adminIds, w.marketId, 'business_budget_warning', { business: w.name, spent: fmt(w.spentMinor), budget: fmt(w.budgetMinor), left: fmt(w.budgetMinor > w.spentMinor ? w.budgetMinor - w.spentMinor : 0n),
+      url: path(m?.slug, `/account/business/${w.businessId}`) });
+  }
+  return { invoicesIssued: issued.length, invoicesOverdue: overdue.length, invoicesDueSoon: soon.length, budgetWarnings: warnings.length };
 }
 
 registerInline('notifications/deliver', ({ deliveryId }) => deliverNotification(deliveryId));

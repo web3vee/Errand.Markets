@@ -35,6 +35,8 @@ test('health dashboard: ops sees the market’s numbers; others get a 404 — NG
   expect(posted).toBeGreaterThanOrEqual(1);
   await expect(admin.getByTestId('health-areas').getByRole('row', { name: new RegExp(m.area) })).toBeVisible();
   await expect(admin.getByTestId('tile-paid-in')).toContainText('₦');
+  await expect(admin.getByTestId('tile-rehired')).toContainText('Rehired');
+  await expect(admin.getByTestId('tile-tips')).toContainText(/₦[\d,.]+ in total/);
 
   // The chart: a tap (or hover) shows the day's numbers; the table view lists every day of the period.
   const chart = admin.getByRole('img', { name: 'Errands posted and filled, by day' });

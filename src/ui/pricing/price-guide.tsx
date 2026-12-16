@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { deserializeGuideData, pickGuide, pricePosition, type DistanceBand, type SerializedGuideData } from '@/modules/pricing/domain/guide';
 
 /**
- * Price guidance (docs/architecture/25) in the post form: the range errands like this usually pay,
+ * Price guidance (docs/architecture/29) in the post form: the range errands like this usually pay,
  * a one-tap "Use" for the typical price, and a plain warning (never a block) when the price is below it.
  */
 export function PriceGuide({ data, categoryKey, areaId, band, priceMinor, fmt, onUse }: {

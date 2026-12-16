@@ -1,5 +1,5 @@
 /**
- * Price guidance (docs/architecture/25). Pure rules: which suggested range to show for an errand,
+ * Price guidance (docs/architecture/29). Pure rules: which suggested range to show for an errand,
  * how to round it, what a price is compared with it, and when and to what to nudge a customer whose
  * errand nobody has taken. Integer minor units only. The same code runs in the post form (browser)
  * and on the server (publishing, the sweep), so what the customer saw is what is recorded.

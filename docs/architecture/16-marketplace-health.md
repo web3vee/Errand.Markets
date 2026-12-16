@@ -49,7 +49,9 @@ paid for twice when a Runner backs out and another takes it; it counts once, whe
 
 **People**: customers posting (and the share who had posted before the period), Runners approved by
 KYC in the period, Runners who backed out after payment (`runner_withdrew` from `funded` or
-`in_progress`), and safety alerts raised (15).
+`in_progress`), safety alerts raised (15), the share of Runner acceptances that were a saved Runner
+taking an errand offered to them first ("Rehired", 17: `runner_accepted` events with `rehired`), and
+tips paid (20: count, with the total).
 
 **Money** (market currency, settled in the period): payments in (`payment_intents` succeeded),
 refunds out (`refunds` succeeded), payouts to Runners (`payouts` paid).

@@ -54,6 +54,7 @@ export default async function Earnings({ params, searchParams }: { params: Promi
                 <li key={x.id} className="flex items-center justify-between gap-3 border-b border-line py-3">
                   <span className="flex min-w-0 flex-col">
                     <Link href={`/${locale}/${slug}/errands/${x.errandId}`} className="truncate underline">{x.title}</Link>
+                    {x.note ? <span className="text-small text-ink-2">“{x.note}”</span> : null}
                     {x.paidAt ? <span className="text-small text-ink-3">{when(x.paidAt)}</span> : null}
                   </span>
                   <span className="tabular-nums font-medium">{money(market, x.amountMinor)}</span>

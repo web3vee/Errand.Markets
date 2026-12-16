@@ -1,4 +1,4 @@
--- Price guidance (docs/architecture/25): privileges, RLS and integrity. Starting prices and the on/off
+-- Price guidance (docs/architecture/29): privileges, RLS and integrity. Starting prices and the on/off
 -- switch are written by the server for ops admins (market scope checked there) and read by the server
 -- to suggest prices; clients have no access at all.
 revoke all on public.price_guide_starts, public.price_guide_settings from anon, authenticated;

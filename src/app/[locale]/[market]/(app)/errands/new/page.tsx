@@ -51,7 +51,7 @@ export default async function NewErrand({ params, searchParams }: { params: Prom
   const businesses = (await postingBusinesses(db, account.id)).map((b) => ({
     id: b.id, name: b.name, capMinor: b.limits.errandCapMinor?.toString() ?? null, leftMinor: budgetLeft(b.limits, b.spentMinor)?.toString() ?? null,
   }));
-  // Price guidance (25): prices Runners took for errands like this, or ops' starting prices; null when off.
+  // Price guidance (29): prices Runners took for errands like this, or ops' starting prices; null when off.
   const guide = await guideData(db, market.id);
   return (
     <Container className="max-w-[44rem] py-12">

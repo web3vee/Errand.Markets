@@ -29,9 +29,9 @@ export async function requireMarket(slug: string): Promise<MarketRecord & { id: 
 
 export function providerDeps(market: MarketRecord, locale: string) {
   return {
-    writeOutbox: async (m: { to: string; body: string; marketCode: string }) =>
-      asSystem(defaultDb(), 'sandbox sms outbox', async (tx) => {
-        const [row] = await tx.insert(sandboxOutbox).values({ channel: 'sms', toAddress: m.to, body: m.body, marketCode: m.marketCode }).returning({ id: sandboxOutbox.id });
+    writeOutbox: async (m: { to: string; body: string; marketCode: string; channel?: 'sms' | 'email' }) =>
+      asSystem(defaultDb(), 'sandbox outbox', async (tx) => {
+        const [row] = await tx.insert(sandboxOutbox).values({ channel: m.channel ?? 'sms', toAddress: m.to, body: m.body, marketCode: m.marketCode }).returning({ id: sandboxOutbox.id });
         return row!.id;
       }),
     sandboxKycLaunchUrl: (verificationId: string) => `/${locale}/${market.slug}/runner/verify/sandbox?v=${verificationId}`,

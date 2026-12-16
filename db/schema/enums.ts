@@ -44,7 +44,7 @@ export const actorType = pgEnum('actor_type', ['customer', 'runner', 'admin', 's
 export const mediaKind = pgEnum('media_kind', ['errand_reference', 'message_photo', 'proof', 'receipt', 'avatar', 'message_audio']);
 export const prohibitedAction = pgEnum('prohibited_action', ['block', 'review']);
 export const conversationStatus = pgEnum('conversation_status', ['open', 'read_only']);
-export const deliveryChannel = pgEnum('delivery_channel', ['push', 'sms']);
+export const deliveryChannel = pgEnum('delivery_channel', ['push', 'sms', 'email']);
 export const deliveryStatus = pgEnum('delivery_status', ['queued', 'sent', 'failed', 'skipped']);
 export const reportStatus = pgEnum('report_status', ['open', 'actioned', 'dismissed']);
 export const supportStatus = pgEnum('support_status', ['open', 'resolved']);
@@ -65,7 +65,8 @@ export const payoutStatus = pgEnum('payout_status', ['pending', 'in_batch', 'pro
 export const payoutBatchStatus = pgEnum('payout_batch_status', ['draft', 'approved', 'exported', 'submitted', 'settled', 'partially_settled', 'cancelled']);
 export const payoutAccountStatus = pgEnum('payout_account_status', ['active', 'replaced']);
 export const topupStatus = pgEnum('topup_status', ['requested', 'approved', 'paid', 'declined', 'cancelled']);
-export const tipStatus = pgEnum('tip_status', ['pending', 'paid', 'cancelled']);
+/** `refunded`: a paid tip the customer's bank took back (a lost chargeback). */
+export const tipStatus = pgEnum('tip_status', ['pending', 'paid', 'cancelled', 'refunded']);
 export const chargebackStatus = pgEnum('chargeback_status', ['open', 'won', 'lost']);
 export const reconIssueStatus = pgEnum('recon_issue_status', ['open', 'resolved']);
 

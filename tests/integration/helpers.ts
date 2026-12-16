@@ -40,6 +40,20 @@ export function randomMobile(region: string): string {
   throw new Error(`Could not generate a mobile number for ${region}`);
 }
 
+/**
+ * A random mobile number nobody in the database has yet. The test database keeps users between runs
+ * and test files run in parallel workers, so the in-process `issued` set alone can't rule out a clash.
+ */
+export async function unusedMobile(region: string): Promise<string> {
+  for (let i = 0; i < 50; i++) {
+    const phone = randomMobile(region);
+    const taken = await db().execute(sql`select 1 from auth_identities where phone_e164 = ${phone}
+      union all select 1 from users where phone_e164 = ${phone} limit 1`);
+    if (taken.length === 0) return phone;
+  }
+  throw new Error(`Could not find an unused mobile number for ${region}`);
+}
+
 /** Creates a sign-in identity + app user (as a verified sign-in would). Phone comes from one of the market's phone countries. */
 export async function makeUser(code: string, name = 'Test User') {
   const m = await market(code);
