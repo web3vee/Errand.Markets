@@ -2233,7 +2233,8 @@
     "youTipped": "Vous avez laissé {amount} de pourboire à {name}",
     "thanks": "Merci. Tout lui revient.",
     "youWereTipped": "Le client vous a laissé {amount} de pourboire",
-    "runnerNote": "Il est ajouté à vos gains, sans commission."
+    "runnerNote": "Il est ajouté à vos gains, sans commission.",
+    "noteLabel": "Un mot pour {name} (facultatif)"
   },
   "notifySettings": {
     "title": "Réglages des notifications",

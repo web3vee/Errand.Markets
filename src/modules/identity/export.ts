@@ -70,8 +70,8 @@ export async function exportAccountData(db: Db, userId: string, now = new Date()
         from payment_intents where customer_id = ${uid} order by created_at`),
       refunds: await rows(tx, sql`select r.id, r.errand_id, r.amount_minor::text, r.currency, r.reason_code, r.status, r.created_at, r.settled_at
         from refunds r join errands e on e.id = r.errand_id where e.customer_id = ${uid} order by r.created_at`),
-      tipsGiven: await rows(tx, sql`select errand_id, amount_minor::text, currency, status, created_at, paid_at from errand_tips where customer_id = ${uid} order by created_at`),
-      tipsReceived: await rows(tx, sql`select errand_id, amount_minor::text, currency, paid_at from errand_tips where runner_id = ${uid} and status = 'paid' order by paid_at`),
+      tipsGiven: await rows(tx, sql`select errand_id, amount_minor::text, currency, note, status, created_at, paid_at from errand_tips where customer_id = ${uid} order by created_at`),
+      tipsReceived: await rows(tx, sql`select errand_id, amount_minor::text, currency, note, paid_at from errand_tips where runner_id = ${uid} and status = 'paid' order by paid_at`),
       // Promo codes and invites (docs/architecture/25). Other people are referred to by id only.
       inviteCode: await rows(tx, sql`select code, created_at from referral_codes where user_id = ${uid}`),
       invitedBy: await rows(tx, sql`select referrer_id, created_at, customer_rewarded_at from referrals where referred_id = ${uid}`),

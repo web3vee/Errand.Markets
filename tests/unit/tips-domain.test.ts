@@ -30,3 +30,13 @@ describe('tips', () => {
     expect(tipPresets(5n, 0, 5n)).toEqual([1n]);
   });
 });
+
+describe('tip note', () => {
+  it('is trimmed, single-spaced and capped at 200; empty is no note', async () => {
+    const { cleanTipNote, TIP_NOTE_MAX } = await import('@/modules/payments/domain/tips');
+    expect(cleanTipNote('  Thanks \n so   much ')).toBe('Thanks so much');
+    expect(cleanTipNote('   ')).toBeNull();
+    expect(cleanTipNote(undefined)).toBeNull();
+    expect(cleanTipNote('x'.repeat(500))!.length).toBe(TIP_NOTE_MAX);
+  });
+});

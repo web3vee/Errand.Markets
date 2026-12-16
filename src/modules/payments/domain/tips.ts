@@ -30,3 +30,7 @@ export function tipPresets(priceMinor: bigint, minorUnit: number, cap: bigint): 
   }
   return out;
 }
+
+/** A tip's note: up to 200 characters, trimmed and single-spaced; empty is no note. */
+export const TIP_NOTE_MAX = 200;
+export const cleanTipNote = (note: string | null | undefined) => note?.trim().replace(/\s+/g, ' ').slice(0, TIP_NOTE_MAX) || null;

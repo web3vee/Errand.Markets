@@ -67,6 +67,7 @@ test('tips: the customer tips after confirming, the Runner sees it in their earn
   await tip.getByRole('button', { name: 'Pay tip' }).click();
   await expect(customer.getByText("That's more than the tip limit for this errand.")).toBeVisible();
   await customer.getByTestId('tip').getByLabel('₦375.00').check();
+  await customer.getByTestId('tip').getByLabel('A note for Rita Runner (optional)').fill('You were quick, thank you');
   await customer.getByTestId('tip').getByRole('button', { name: 'Pay tip' }).click();
   await customer.getByRole('button', { name: 'Pay ₦375.00' }).click(); // sandbox checkout: the tip only, no fee
   await expect(customer.getByText('Thank you! Your tip is on its way to your Runner.')).toBeVisible();
@@ -74,7 +75,9 @@ test('tips: the customer tips after confirming, the Runner sees it in their earn
 
   await rita.goto(url);
   await expect(rita.getByTestId('tip-paid')).toContainText('The customer tipped you ₦375.00');
+  await expect(rita.getByTestId('tip-note')).toHaveText('“You were quick, thank you”');
   await rita.goto('/en/ng/runner/earnings');
   await expect(rita.getByTestId('tips-total')).toHaveText('₦375.00 from 1 errand');
+  await expect(rita.getByTestId('tips')).toContainText('You were quick, thank you');
   await expect(rita.getByTestId('earnings-available')).toHaveText('₦2,875.00'); // ₦2,500 earned + the whole tip
 });
