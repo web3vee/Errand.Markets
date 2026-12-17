@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { adminScope, hasActiveRole, type AdminPermission } from '@/modules/identity/domain/policy';
 import type { Account } from '@/modules/identity/service';
 import { Logo } from '@/ui/brand/logo';
+import { Avatar } from '@/ui/primitives/avatar';
 import { Container } from '@/ui/primitives/container';
 import { signOutAction } from './sign-out-action';
 import { LanguageSwitcher } from '@/ui/i18n/language-switcher';
@@ -24,14 +25,14 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
   const badge = unread ? pill(unread, 'unread-count') : null;
   const chatBadge = unreadChats ? pill(unreadChats, 'unread-chats') : null;
   const supportBadge = unreadSupport ? pill(unreadSupport, 'unread-support') : null;
-  const links: { href: string; label: string; aria?: string; badge?: React.ReactNode }[] = account ? [
+  const links: { href: string; label: string; aria?: string; badge?: React.ReactNode; lead?: React.ReactNode }[] = account ? [
     { href: `${base}/errands`, label: t('nav.myErrands') },
     ...(isRunner ? [{ href: `${base}/${approved ? 'runner/errands' : 'runner/verify'}`, label: t('nav.findErrands') }] : []),
     ...(isRunner && approved ? [{ href: `${base}/runner/jobs`, label: t('nav.myJobs') }, { href: `${base}/runner/earnings`, label: t('earnings.nav') }] : []),
     { href: `${base}/messages`, label: t('nav.messages'), aria: unreadChats ? t('nav.messagesCount', { count: unreadChats }) : undefined, badge: chatBadge },
     { href: `${base}/notifications`, label: t('nav.notifications'), aria: unread ? t('nav.notificationsCount', { count: unread }) : undefined, badge },
     { href: `${base}/support`, label: t('nav.help'), aria: unreadSupport ? t('nav.helpCount', { count: unreadSupport }) : undefined, badge: supportBadge },
-    { href: `${base}/account`, label: t('nav.account') },
+    { href: `${base}/account`, label: t('nav.account'), lead: <Avatar mediaId={account.avatarMediaId} name={account.displayName} size="sm" className="me-2 size-6" /> },
     ...(isOps ? [{ href: `/${locale}/admin/runners`, label: t('nav.admin') }, { href: `/${locale}/admin/errands`, label: t('adminErrands.nav') }, { href: `/${locale}/admin/disputes`, label: t('adminDisputes.nav') }, { href: `/${locale}/admin/watchlist`, label: t('watchlist.nav') }, { href: `/${locale}/admin/pricing`, label: t('adminPricing.nav') }] : []),
     ...(isSupport ? [{ href: `/${locale}/admin/support`, label: t('adminSupport.nav') }, { href: `/${locale}/admin/reports`, label: t('adminReports.nav') }] : []),
     ...(isOps || isSupport ? [{ href: `/${locale}/admin/safety`, label: t('adminSafety.nav') }] : []),
@@ -50,7 +51,7 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
             {/* Desktop: inline links. Phone: <details> menu (works without JavaScript; closes on outside tap when hydrated). */}
             <nav aria-label={t('nav.label')} className="hidden flex-wrap items-center gap-1 lg:flex">
               <span className="px-2 text-small text-ink-3">{marketName}</span>
-              {links.map((l) => <Link key={l.href} href={l.href} className={link} aria-label={l.aria}>{l.label}{l.badge}</Link>)}
+              {links.map((l) => <Link key={l.href} href={l.href} className={link} aria-label={l.aria}>{l.lead}{l.label}{l.badge}</Link>)}
               <form action={signOutAction.bind(null, locale, marketSlug)}><button type="submit" className={link}>{t('nav.signOut')}</button></form>
               <LanguageSwitcher languages={languages} current={locale} label={t('nav.language')} />
             </nav>
@@ -60,7 +61,7 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
               </summary>
               <nav aria-label={t('nav.label')} className="absolute end-0 z-30 mt-2 flex w-64 flex-col rounded-md border border-line bg-surface p-1 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)]">
                 <span className="px-3 py-2 text-micro text-ink-3">{marketName}</span>
-                {links.map((l) => <Link key={l.href} href={l.href} className={`${link} justify-between`} aria-label={l.aria}>{l.label}{l.badge}</Link>)}
+                {links.map((l) => <Link key={l.href} href={l.href} className={`${link} justify-between`} aria-label={l.aria}><span className="inline-flex items-center">{l.lead}{l.label}</span>{l.badge}</Link>)}
                 <form action={signOutAction.bind(null, locale, marketSlug)}><button type="submit" className={`${link} w-full`}>{t('nav.signOut')}</button></form>
                 <LanguageSwitcher languages={languages} current={locale} label={t('nav.language')} className="border-t border-line px-1 pt-1" />
               </nav>

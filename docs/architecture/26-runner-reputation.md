@@ -8,7 +8,7 @@ been a Runner, a few badges, and what other customers said. Ops get a list of Ru
 `/{locale}/{market}/runners/{id}`, linked from the errand page ("See profile", once a Runner has accepted)
 and from "Your Runners". It shows:
 
-- name, vehicle, areas and bio (from the Runner's own profile);
+- photo, name, vehicle, areas, bio and the kinds of errand they like doing (from the Runner's own profile, docs/architecture/30);
 - average rating and count, and how ratings spread from 5 to 1 star;
 - errands done (confirmed or paid out) and "Runner since" (when they were approved);
 - badges (below);

@@ -392,7 +392,6 @@
     "runnerCta": "Devenir Runner",
     "runnerStatusTitle": "Statut de Runner",
     "manageRunner": "Profil de Runner",
-    "postSoon": "Besoin d’un coup de main ?",
     "suspendedTitle": "Compte indisponible",
     "suspendedBody": "Votre compte n’est pas actif. Contactez l’assistance pour obtenir de l’aide.",
     "postCta": "Publier une mission",
@@ -403,7 +402,11 @@
     "dataTitle": "Vos données",
     "dataBody": "Téléchargez une copie de tout ce que nous conservons sur vous, ou supprimez votre compte.",
     "downloadData": "Télécharger mes données",
-    "deleteAccount": "Supprimer le compte"
+    "deleteAccount": "Supprimer le compte",
+    "profileTitle": "Profil",
+    "contactTitle": "Coordonnées",
+    "memberSince": "Membre depuis {date}",
+    "shortcutsTitle": "Raccourcis"
   },
   "runnerOnboarding": {
     "profileTitle": "Votre profil de Runner",
@@ -426,7 +429,12 @@
     "errors": {
       "already_approved": "Vous êtes déjà vérifié.",
       "in_review": "Votre vérification est déjà en cours d’examen.",
-      "not_a_runner": "Créez d’abord votre profil de Runner."
+      "not_a_runner": "Créez d’abord votre profil de Runner.",
+      "areas": "Choisissez au moins une zone.",
+      "bio": "280 caractères maximum.",
+      "emergency_phone": "Saisissez un numéro de mobile valide pour votre contact d’urgence.",
+      "invalid_service_area": "L’une de ces zones n’est plus disponible. Veuillez choisir à nouveau.",
+      "invalid_skill": "L’un de ces types de mission n’est plus disponible. Veuillez choisir à nouveau."
     },
     "verifyTitle": "Vérifiez votre identité",
     "verifyLead": "Avant votre première mission, nous vérifions votre pièce d’identité et prenons un selfie rapide. Cela prend environ 3 minutes.",
@@ -460,7 +468,28 @@
         "body": "Nous n’avons pas pu approuver votre compte de Runner. Contactez l’assistance si vous pensez qu’il s’agit d’une erreur."
       }
     },
-    "launchUnavailable": "La vérification d’identité est indisponible pour le moment. Veuillez réessayer plus tard."
+    "launchUnavailable": "La vérification d’identité est indisponible pour le moment. Veuillez réessayer plus tard.",
+    "skills": "Quelles missions aimez-vous faire ? (facultatif)",
+    "skillsHint": "Les clients les voient sur votre profil.",
+    "aboutTitle": "À propos de vous",
+    "workTitle": "Où et comment vous travaillez",
+    "saved": "Votre profil est enregistré.",
+    "saveChanges": "Enregistrer les modifications",
+    "completeness": {
+      "title": "Force du profil",
+      "progress": "{done} sur {total} fait",
+      "complete": "Votre profil est complet. Les clients savent qui vous êtes.",
+      "lead": "Les profils complets inspirent davantage confiance aux clients.",
+      "items": {
+        "photo": "Ajouter une photo de profil",
+        "areas": "Choisir où vous faites des missions",
+        "bio": "Écrire quelques mots sur vous",
+        "skills": "Choisir les missions que vous aimez faire",
+        "emergency": "Ajouter un contact d’urgence"
+      },
+      "doneLabel": "Fait",
+      "todoLabel": "À faire"
+    }
   },
   "admin": {
     "title": "Admin",
@@ -2533,7 +2562,9 @@
       "reliable": "Fiable",
       "experienced": "Plus de 50 missions",
       "shopper": "Pro des achats"
-    }
+    },
+    "about": "À propos",
+    "skills": "Missions préférées"
   },
   "watchlist": {
     "nav": "À surveiller",
@@ -2612,5 +2643,19 @@
     "saveStart": "Enregistrer",
     "clearStart": "Retirer",
     "startSet": "Modifié le {date}."
+  },
+  "profilePhoto": {
+    "label": "Photo de profil",
+    "add": "Ajouter une photo",
+    "change": "Changer de photo",
+    "remove": "Supprimer la photo",
+    "uploading": "Envoi…",
+    "hint": "Une photo nette de votre visage. Seules les personnes avec qui vous avez eu une mission peuvent la voir. Nous la recadrons en carré et retirons les données de localisation.",
+    "errors": {
+      "too_large": "Cette photo est trop lourde. Choisissez-en une de moins de 8 Mo.",
+      "unsupported": "Utilisez une photo JPEG, PNG ou WebP.",
+      "rate_limited": "Trop d’envois. Réessayez dans une heure.",
+      "upload_failed": "Impossible d’enregistrer votre photo. Veuillez réessayer."
+    }
   }
 }

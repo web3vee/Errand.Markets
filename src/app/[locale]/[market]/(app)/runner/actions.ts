@@ -28,15 +28,16 @@ const ProfileInput = z.object({
   bio: z.string().trim().max(280).optional().transform((v) => v || null),
   vehicle: z.enum(['none', 'bicycle', 'motorbike', 'car']),
   areas: z.array(z.string().uuid()).min(1),
+  skills: z.array(z.string().uuid()).max(20),
   emergencyName: z.string().trim().max(60).optional().transform((v) => v || null),
   emergencyPhone: z.string().trim().max(32).optional().transform((v) => v || null),
 });
 
 export async function saveRunnerProfile(locale: string, marketSlug: string, _prev: FormState, form: FormData): Promise<FormState> {
-  const { session, market } = await requireVerifiedPhone(locale, marketSlug, `/${locale}/${marketSlug}/runner/profile`);
+  const { session, market, account } = await requireVerifiedPhone(locale, marketSlug, `/${locale}/${marketSlug}/runner/profile`);
   const t = await getTranslations({ locale });
   const parsed = ProfileInput.safeParse({
-    bio: form.get('bio') ?? undefined, vehicle: form.get('vehicle'), areas: form.getAll('areas'),
+    bio: form.get('bio') ?? undefined, vehicle: form.get('vehicle'), areas: form.getAll('areas'), skills: form.getAll('skills'),
     emergencyName: form.get('emergencyName') ?? undefined, emergencyPhone: form.get('emergencyPhone') ?? undefined,
   });
   if (!parsed.success) {
@@ -51,12 +52,15 @@ export async function saveRunnerProfile(locale: string, marketSlug: string, _pre
   }
   try {
     await updateRunnerProfile(defaultDb(), session.claims, {
-      bio: parsed.data.bio, vehicle: parsed.data.vehicle, serviceAreaIds: parsed.data.areas,
+      bio: parsed.data.bio, vehicle: parsed.data.vehicle, serviceAreaIds: parsed.data.areas, skillIds: parsed.data.skills,
       emergencyContactName: parsed.data.emergencyName, emergencyContactPhone: emergencyPhone,
     });
   } catch (e) {
-    return { error: t(e instanceof Error && e.message === 'invalid_service_area' ? 'runnerOnboarding.errors.invalid_service_area' : 'common.error') };
+    const code = e instanceof Error ? e.message : '';
+    return { error: t(code === 'invalid_service_area' || code === 'invalid_skill' ? `runnerOnboarding.errors.${code}` : 'common.error') };
   }
+  // Verified Runners editing their profile stay on it; new Runners carry on to verification.
+  if (account.runner?.kycStatus === 'approved') redirect(`/${locale}/${marketSlug}/runner/profile?saved=1`);
   redirect(`/${locale}/${marketSlug}/runner/verify`);
 }
 

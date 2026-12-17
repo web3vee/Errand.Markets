@@ -4,7 +4,7 @@
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { asSystem, type Db, type Tx } from '../../../db/client';
-import { errands, runnerProfiles, runnerServiceAreas, serviceAreas, users } from '../../../db/schema';
+import { errandCategories, errands, runnerProfiles, runnerServiceAreas, runnerSkills, serviceAreas, users } from '../../../db/schema';
 import { badges, distribution, watchReasons, type RunnerStats } from './domain/reputation';
 
 const ts = (d: Date) => d.toISOString();
@@ -59,7 +59,7 @@ async function canView(tx: Tx, viewerId: string, runnerId: string, staff: boolea
 
 export async function runnerProfile(db: Db, p: { viewerId: string; runnerId: string; staff: boolean; now?: Date }) {
   return asSystem(db, 'reputation.profile (access checked)', async (tx) => {
-    const [r] = await tx.select({ name: users.displayName, status: users.status, marketId: runnerProfiles.marketId, kycStatus: runnerProfiles.kycStatus,
+    const [r] = await tx.select({ name: users.displayName, avatarMediaId: users.avatarMediaId, status: users.status, marketId: runnerProfiles.marketId, kycStatus: runnerProfiles.kycStatus,
       since: runnerProfiles.kycApprovedAt, vehicle: runnerProfiles.vehicle, bio: runnerProfiles.bio })
       .from(runnerProfiles).innerJoin(users, eq(users.id, runnerProfiles.userId)).where(eq(runnerProfiles.userId, p.runnerId));
     if (!r || r.status === 'deleted' || r.kycStatus !== 'approved') return null;
@@ -67,6 +67,9 @@ export async function runnerProfile(db: Db, p: { viewerId: string; runnerId: str
     const stats = (await runnerStats(tx, [p.runnerId], p.now))!.get(p.runnerId)!;
     const areas = await tx.select({ slug: serviceAreas.slug, name: serviceAreas.name }).from(runnerServiceAreas)
       .innerJoin(serviceAreas, eq(serviceAreas.id, runnerServiceAreas.serviceAreaId)).where(eq(runnerServiceAreas.userId, p.runnerId));
+    const skills = await tx.select({ key: errandCategories.key, nameKey: errandCategories.nameKey }).from(runnerSkills)
+      .innerJoin(errandCategories, eq(errandCategories.id, runnerSkills.categoryId))
+      .where(and(eq(runnerSkills.userId, p.runnerId), eq(errandCategories.active, true))).orderBy(errandCategories.sort);
     const counts = (await tx.execute(sql`select stars, count(*)::int as n from ratings
       where ratee_id = ${p.runnerId} and rater_role = 'customer' and app.rating_revealed(id) group by stars`)) as unknown as { stars: number; n: number }[];
     // Comments: revealed, from customers, newest first. Never who wrote them.
@@ -74,7 +77,7 @@ export async function runnerProfile(db: Db, p: { viewerId: string; runnerId: str
       where ratee_id = ${p.runnerId} and rater_role = 'customer' and app.rating_revealed(id) and comment is not null and length(trim(comment)) > 0
       order by created_at desc limit 5`)) as unknown as { stars: number; comment: string; created_at: string | Date }[];
     return {
-      name: r.name ?? '', since: r.since, vehicle: r.vehicle, bio: r.bio, areas, stats, badges: badges(stats),
+      name: r.name ?? '', avatarMediaId: r.avatarMediaId, since: r.since, vehicle: r.vehicle, bio: r.bio, areas, skills, stats, badges: badges(stats),
       distribution: distribution(Object.fromEntries(counts.map((c) => [c.stars, c.n]))),
       comments: comments.map((c) => ({ stars: c.stars, comment: c.comment, at: new Date(c.created_at) })),
     };

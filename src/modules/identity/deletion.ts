@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { asSystem, type Db, type Tx } from '../../../db/client';
 import {
-  blocks, errandLocations, favouriteRunners, notificationDeliveries, notificationPreferences, notifications, payoutAccounts, places, pushSubscriptions, runnerProfiles, runnerServiceAreas, sandboxOutbox,
+  blocks, errandLocations, favouriteRunners, notificationDeliveries, notificationPreferences, notifications, payoutAccounts, places, pushSubscriptions, runnerProfiles, runnerServiceAreas, runnerSkills, sandboxOutbox,
   errandTips, userRoles, users,
 } from '../../../db/schema';
 import { ACTIVE_RUNNER_STATUSES } from '@/modules/errands/domain/state-machine';
@@ -73,11 +73,12 @@ export async function deleteAccount(db: Db, userId: string, now = new Date()): P
     // Scheduled errands (docs/architecture/19): nothing more is posted, and the templates (stop contacts) are cleared.
     await endSchedulesFor(tx, userId);
 
-    await tx.update(users).set({ phoneE164: null, email: null, displayName: null, status: 'deleted', deletedAt: now, updatedAt: now }).where(eq(users.id, userId));
+    await tx.update(users).set({ phoneE164: null, email: null, displayName: null, avatarMediaId: null, status: 'deleted', deletedAt: now, updatedAt: now }).where(eq(users.id, userId));
     await tx.update(userRoles).set({ status: 'revoked' }).where(eq(userRoles.userId, userId));
     await tx.update(runnerProfiles).set({ bio: null, emergencyContactName: null, emergencyContactPhone: null, availability: 'offline' })
       .where(eq(runnerProfiles.userId, userId));
     await tx.delete(runnerServiceAreas).where(eq(runnerServiceAreas.userId, userId));
+    await tx.delete(runnerSkills).where(eq(runnerSkills.userId, userId));
     // Live locations they shared as a Runner (docs/architecture/15). Safety alerts stay, as evidence.
     await tx.delete(errandLocations).where(eq(errandLocations.runnerId, userId));
     // Saved Runners (docs/architecture/17): their own list, and their place on other customers' lists.

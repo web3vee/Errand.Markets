@@ -7,8 +7,8 @@ import { currentAccount, defaultDb, getMarketById } from '@/server/context';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Proof and receipt photos (Stage 5) are attached only by the assigned Runner when completing an errand. */
-const UPLOAD_KINDS = ['errand_reference', 'message_photo', 'proof', 'receipt', 'message_audio'] as const;
+/** Proof and receipt photos (Stage 5) are attached only by the assigned Runner when completing an errand. Avatars become a profile photo through setProfilePhoto. */
+const UPLOAD_KINDS = ['errand_reference', 'message_photo', 'proof', 'receipt', 'avatar', 'message_audio'] as const;
 type ImageKind = Exclude<(typeof UPLOAD_KINDS)[number], 'message_audio'>;
 
 /**

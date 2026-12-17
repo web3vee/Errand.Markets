@@ -4,6 +4,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import { adminScope } from '@/modules/identity/domain/policy';
 import { runnerProfile } from '@/modules/reputation/service';
 import { defaultDb, requireAccount } from '@/server/context';
+import { Avatar } from '@/ui/primitives/avatar';
 import { Badge } from '@/ui/primitives/badge';
 import { Container } from '@/ui/primitives/container';
 import { localized } from '@/lib/localized-text';
@@ -16,8 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /**
- * A Runner's profile (docs/architecture/26): rating, finished errands, time on the platform, badges and
- * recent comments. Only for customers who've had an errand with them, the Runner, and staff.
+ * A Runner's profile (docs/architecture/26, 30): photo, rating, finished errands, time on the platform, badges,
+ * the errands they like doing and recent comments. Only for customers who've had an errand with them, the Runner, and staff.
  */
 export default async function RunnerProfilePage({ params }: { params: Promise<{ locale: string; market: string; id: string }> }) {
   const { locale, market: slug, id } = await params;
@@ -32,32 +33,52 @@ export default async function RunnerProfilePage({ params }: { params: Promise<{ 
   const one = (n: number) => format.number(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const s = p.stats;
   return (
-    <Container className="max-w-[40rem] py-14" data-testid="runner-profile">
+    <Container className="max-w-[48rem] py-10 sm:py-14" data-testid="runner-profile">
       <p><Link href={`/${locale}/${slug}/account/runners`} className="inline-flex min-h-11 items-center text-small underline">{t('profile.yourRunners')}</Link></p>
-      <h1 className="mt-2 text-h1">{p.name}</h1>
-      {account.id === id ? <p className="mt-2 text-small text-ink-3">{t('profile.ownNote')}</p> : null}
-      {p.badges.length ? (
-        <ul className="mt-4 flex flex-wrap gap-2" data-testid="badges">
-          {p.badges.map((b) => <li key={b}><Badge tone={b === 'new' ? 'outline' : 'accent'}>{t(`profile.badges.${b}`)}</Badge></li>)}
-        </ul>
-      ) : null}
+      {account.id === id ? <p className="mt-2 rounded-md bg-sunken px-4 py-3 text-small text-ink-2">{t('profile.ownNote')}</p> : null}
 
-      <dl className="mt-6 grid grid-cols-3 gap-4 border-y border-line py-4 text-center">
-        <div><dt className="text-small text-ink-3">{t('profile.rating')}</dt>
-          <dd className="text-h3 tabular-nums" data-testid="profile-rating">{s.ratingAvg !== null ? `★ ${one(s.ratingAvg)}` : '—'}</dd>
+      <header className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center">
+        <Avatar mediaId={p.avatarMediaId} name={p.name} size="xl" />
+        <div className="min-w-0">
+          <h1 className="text-h1 break-words">{p.name}</h1>
+          <p className="mt-1 text-small text-ink-2">
+            {t(`runnerOnboarding.vehicles.${p.vehicle}`)}
+            {p.areas.length ? ` · ${format.list(p.areas.map((a) => localized(a.name, locale)))}` : ''}
+          </p>
+          {p.badges.length ? (
+            <ul className="mt-3 flex flex-wrap gap-2" data-testid="badges">
+              {p.badges.map((b) => <li key={b}><Badge tone={b === 'new' ? 'outline' : 'accent'}>{t(`profile.badges.${b}`)}</Badge></li>)}
+            </ul>
+          ) : null}
+        </div>
+      </header>
+
+      <dl className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line text-center">
+        <div className="bg-surface px-2 py-4"><dt className="text-small text-ink-3">{t('profile.rating')}</dt>
+          <dd className="mt-1 text-h3 tabular-nums" data-testid="profile-rating">{s.ratingAvg !== null ? `★ ${one(s.ratingAvg)}` : '—'}</dd>
           <dd className="text-micro text-ink-3">{t('profile.ratings', { count: s.ratingCount })}</dd></div>
-        <div><dt className="text-small text-ink-3">{t('profile.completed')}</dt><dd className="text-h3 tabular-nums" data-testid="profile-completed">{format.number(s.completed)}</dd></div>
-        <div><dt className="text-small text-ink-3">{t('profile.since')}</dt><dd className="text-h3">{p.since ? format.dateTime(p.since, { month: 'short', year: 'numeric', timeZone: market.timezone }) : '—'}</dd></div>
+        <div className="bg-surface px-2 py-4"><dt className="text-small text-ink-3">{t('profile.completed')}</dt><dd className="mt-1 text-h3 tabular-nums" data-testid="profile-completed">{format.number(s.completed)}</dd></div>
+        <div className="bg-surface px-2 py-4"><dt className="text-small text-ink-3">{t('profile.since')}</dt><dd className="mt-1 text-h3">{p.since ? format.dateTime(p.since, { month: 'short', year: 'numeric', timeZone: market.timezone }) : '—'}</dd></div>
       </dl>
 
-      {p.bio ? <p className="mt-6 whitespace-pre-line text-body text-ink-2">{p.bio}</p> : null}
-      <p className="mt-4 text-small text-ink-2">
-        {t(`runnerOnboarding.vehicles.${p.vehicle}`)}
-        {p.areas.length ? ` · ${format.list(p.areas.map((a) => localized(a.name, locale)))}` : ''}
-      </p>
+      {p.bio ? (
+        <section className="mt-10" aria-labelledby="about">
+          <h2 id="about" className="text-h3">{t('profile.about')}</h2>
+          <p className="mt-2 whitespace-pre-line text-body text-ink-2">{p.bio}</p>
+        </section>
+      ) : null}
+
+      {p.skills.length ? (
+        <section className="mt-8" aria-labelledby="skills">
+          <h2 id="skills" className="text-h3">{t('profile.skills')}</h2>
+          <ul className="mt-3 flex flex-wrap gap-2" data-testid="skills">
+            {p.skills.map((k) => <li key={k.key} className="rounded-full border border-line px-3 py-1 text-small text-ink-2">{t(k.nameKey as never)}</li>)}
+          </ul>
+        </section>
+      ) : null}
 
       {s.ratingCount > 0 ? (
-        <section className="mt-8" aria-labelledby="dist">
+        <section className="mt-10" aria-labelledby="dist">
           <h2 id="dist" className="text-h3">{t('profile.distribution')}</h2>
           <ul className="mt-3 flex flex-col gap-1.5 text-small">
             {p.distribution.map((d) => (
@@ -71,7 +92,7 @@ export default async function RunnerProfilePage({ params }: { params: Promise<{ 
         </section>
       ) : null}
 
-      <section className="mt-8" aria-labelledby="comments">
+      <section className="mt-10" aria-labelledby="comments">
         <h2 id="comments" className="text-h3">{t('profile.comments')}</h2>
         {p.comments.length === 0 ? <p className="mt-2 text-small text-ink-2">{t('profile.noComments')}</p> : (
           <ul className="mt-3 border-b border-line" data-testid="comments">

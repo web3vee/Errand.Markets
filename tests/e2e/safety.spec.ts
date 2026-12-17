@@ -27,8 +27,9 @@ test('safety: handover code, live location, "Get help" → staff, verified hando
   await runner.goto('/en/ng/runner/profile');
   await runner.locator('#emergencyName').fill('Mum');
   await runner.locator('#emergencyPhone').fill(m.phone());
-  await runner.getByRole('button', { name: 'Save and continue' }).click();
-  await expect(runner).toHaveURL(/runner\/verify/);
+  // A verified Runner editing their profile stays on it.
+  await runner.getByRole('button', { name: 'Save changes' }).click();
+  await expect(runner).toHaveURL(/runner\/profile\?saved=1/);
 
   // Customer posts, Runner accepts, customer pays.
   const customer = await ctx(browser);
