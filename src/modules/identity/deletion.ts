@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { asSystem, type Db, type Tx } from '../../../db/client';
 import {
   blocks, errandLocations, favouriteRunners, notificationDeliveries, notificationPreferences, notifications, payoutAccounts, places, pushSubscriptions, runnerProfiles, runnerServiceAreas, runnerSkills, sandboxOutbox,
-  errandTips, userRoles, users,
+  errandTips, savedPlaces, userRoles, users,
 } from '../../../db/schema';
 import { ACTIVE_RUNNER_STATUSES } from '@/modules/errands/domain/state-machine';
 import { leaveAllBusinesses } from '@/modules/business/service';
@@ -83,6 +83,8 @@ export async function deleteAccount(db: Db, userId: string, now = new Date()): P
     await tx.delete(errandLocations).where(eq(errandLocations.runnerId, userId));
     // Saved Runners (docs/architecture/17): their own list, and their place on other customers' lists.
     await tx.delete(favouriteRunners).where(or(eq(favouriteRunners.customerId, userId), eq(favouriteRunners.runnerId, userId)));
+    // Saved places (docs/architecture/31): theirs alone and not part of any errand, so they go entirely.
+    await tx.delete(savedPlaces).where(eq(savedPlaces.userId, userId));
     // Their addresses: contact details and notes go; the pin is coarsened to about 1 km.
     await tx.update(places).set({
       contactName: null, contactPhoneE164: null, addressText: null, landmark: '',

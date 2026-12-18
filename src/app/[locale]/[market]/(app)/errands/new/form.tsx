@@ -5,7 +5,7 @@ import { useActionState, useState } from 'react';
 import { formatMoney } from '@/lib/money';
 import { Checkbox, Field, Input, Notice, Radio, Select, Textarea } from '@/ui/forms/fields';
 import { uploadImage } from '@/ui/forms/image-upload';
-import { emptyLocation, LocationFields, type AreaOption, type LocationValue } from '@/ui/forms/location-fields';
+import { emptyLocation, LocationFields, type AreaOption, type LocationValue, type SavedPlaceOption } from '@/ui/forms/location-fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
 import { submitWithoutReset } from '@/ui/forms/submit-without-reset';
 import { minorToInput, parseAmountToMinor } from '@/modules/errands/domain/amount';
@@ -29,6 +29,8 @@ type Props = {
   copy?: FormCopy | null;
   /** Price guidance (29): prices of errands like this, and each area's centre (for distance when no pin is set). Null: off. */
   guide: SerializedGuideData | null; areaCenters: Record<string, { lat: number; lng: number }>;
+  /** Saved places (31): the poster's own, and whether they're at the limit. A stop to start the drop-off from. */
+  savedPlaces: SavedPlaceOption[]; maxSavedReached: boolean; initialDropoff?: LocationValue | null;
 };
 export type FormCopy = {
   categoryKey: string; title: string; description: string; price: string; buying: boolean; items: Item[];
@@ -48,7 +50,7 @@ export function PostErrandForm(p: Props) {
   const [hasPickup, setHasPickup] = useState(!!p.copy?.pickup);
   const [pickupKind, setPickupKind] = useState<'pickup' | 'purchase' | 'collect'>(p.copy?.pickup?.kind ?? 'pickup');
   const [pickup, setPickup] = useState<LocationValue>(p.copy?.pickup?.value ?? emptyLocation());
-  const [dropoff, setDropoff] = useState<LocationValue>(p.copy?.dropoff ?? emptyLocation());
+  const [dropoff, setDropoff] = useState<LocationValue>(p.copy?.dropoff ?? p.initialDropoff ?? emptyLocation());
   const [windowKind, setWindowKind] = useState<'asap' | 'by_time'>('asap');
   const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -86,6 +88,7 @@ export function PostErrandForm(p: Props) {
   const toStop = (kind: string, v: LocationValue) => ({
     kind, serviceAreaId: v.serviceAreaId, lat: v.lat, lng: v.lng, pinSource: v.pinSource, landmark: v.landmark,
     contactName: v.contactName || null, contactPhone: v.contactPhone || null, instructions: v.instructions || null,
+    savedPlaceId: v.savedPlaceId ?? null, saveAs: v.saveAs ?? null,
   });
 
   const onPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -183,14 +186,14 @@ export function PostErrandForm(p: Props) {
                 <option value="collect">{t('pickupKindCollect')}</option>
               </Select>
             </Field>
-            <LocationFields id="pickup" value={pickup} onChange={setPickup} areas={p.areas} />
+            <LocationFields id="pickup" value={pickup} onChange={setPickup} areas={p.areas} saved={p.savedPlaces} saveable maxSavedReached={p.maxSavedReached} />
           </>
         ) : null}
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">
         <legend className="text-h3">{t('dropoffTitle')}</legend>
-        <LocationFields id="dropoff" value={dropoff} onChange={setDropoff} areas={p.areas} />
+        <LocationFields id="dropoff" value={dropoff} onChange={setDropoff} areas={p.areas} saved={p.savedPlaces} saveable maxSavedReached={p.maxSavedReached} />
       </fieldset>
 
       <div className="flex flex-col gap-5">

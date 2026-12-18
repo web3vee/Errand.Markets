@@ -916,7 +916,9 @@
       "schedule_ended": "This schedule has ended.",
       "schedule_not_paused": "This schedule isn't paused.",
       "schedule_not_active": "This schedule isn't running.",
-      "priority_unavailable": "Urgent errands aren’t offered here right now. Untick Urgent and try again."
+      "priority_unavailable": "Urgent errands aren’t offered here right now. Untick Urgent and try again.",
+      "save_label": "Give the place you’re saving a name.",
+      "saved_places_full": "You can save up to {max} places. Use a name you already have, or remove one in Saved places."
     },
     "heldForReview": "Thanks — your errand is being reviewed before it goes live. We'll notify you.",
     "posted": "Your errand is live. We'll tell you when a Runner accepts.",
@@ -950,7 +952,14 @@
     "copied": "Filled in from “{title}”. Check the details, then post it.",
     "copiedWeekly": "Filled in from “{title}”, to post every week. Pick the days and time, then schedule it.",
     "priority": "Urgent: show it to Runners first (+{rate})",
-    "priorityHint": "Urgent errands go to the top of Runners’ lists. The extra fee goes to your Runner in full."
+    "priorityHint": "Urgent errands go to the top of Runners’ lists. The extra fee goes to your Runner in full.",
+    "savedPick": "Use a saved place",
+    "savedPickNone": "A new place",
+    "saveThis": "Save this place for next time",
+    "saveUpdate": "Update “{label}” with these details",
+    "saveLabel": "Name for this place",
+    "saveLabelHint": "For example Home, Office or Mum’s shop.",
+    "saveLimit": "You have the most saved places allowed. Use a name you already have to replace that place."
   },
   "errands": {
     "title": "My errands",
@@ -2216,6 +2225,42 @@
     "postForShort": "Post an errand for them",
     "remove": "Remove",
     "removeName": "Remove {name}"
+  },
+  "places": {
+    "title": "Saved places",
+    "lead": "Places you send Runners to often, like home or work. Pick one when you post an errand instead of typing the directions again. Only you can see this list; a Runner sees a place only on an errand, after you’ve paid.",
+    "saved": "Place saved.",
+    "removed": "Place removed. Errands that used it keep their details.",
+    "empty": "No saved places yet. Save one here, or tick “Save this place for next time” when you post an errand.",
+    "areaClosed": "This area isn’t served any more",
+    "use": "Use for an errand",
+    "edit": "Edit",
+    "editName": "Edit {label}",
+    "remove": "Remove",
+    "removeName": "Remove {label}",
+    "full": "You have {max} saved places, the most allowed. Remove one to add another.",
+    "add": "Add a place",
+    "recentTitle": "From your recent errands",
+    "recentLead": "Places you used before. Give one a name to save it.",
+    "label": "Name",
+    "labelHint": "For example Home, Office or Mum’s shop.",
+    "labelPlaceholder": "Name, e.g. Home",
+    "saveRecent": "Save",
+    "save": "Save place",
+    "saving": "Saving…",
+    "addTitle": "Add a place",
+    "formLead": "Give it a name, then the area and directions a Runner needs to find it.",
+    "editTitle": "Edit place",
+    "editLead": "Changes apply to errands you post from now on. Errands already posted keep their details.",
+    "errors": {
+      "too_many": "You can save up to {max} places. Remove one first.",
+      "label": "Give this place a name.",
+      "label_taken": "You already have a place with this name. Choose another, or edit that one.",
+      "landmark": "Describe how to find the place (3 to 200 characters).",
+      "invalid_area": "Choose an area we serve.",
+      "pin_outside_area": "Your location isn’t inside the chosen area. Choose the area again or use your location from there.",
+      "not_found": "That place couldn’t be found."
+    }
   },
   "scheduled": {
     "title": "Scheduled errands",

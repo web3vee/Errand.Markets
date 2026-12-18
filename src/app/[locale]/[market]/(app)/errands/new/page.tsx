@@ -15,6 +15,9 @@ import { PostErrandForm, type FormCopy } from './form';
 import { errandCopy, type ErrandCopy } from '@/modules/errands/copy';
 import { minorToInput } from '@/modules/errands/domain/amount';
 import type { LocationValue } from '@/ui/forms/location-fields';
+import { listSavedPlaces } from '@/modules/places/service';
+import { MAX_SAVED_PLACES } from '@/modules/places/domain/places';
+import { fromSavedPlace, type SavedPlaceOption } from '@/ui/forms/saved-place';
 import { localized } from '@/lib/localized-text';
 import { guideData } from '@/modules/pricing/guide';
 import { serializeGuideData } from '@/modules/pricing/domain/guide';
@@ -24,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t('post.title') };
 }
 
-export default async function NewErrand({ params, searchParams }: { params: Promise<{ locale: string; market: string }>; searchParams: Promise<{ category?: string; for?: string; business?: string; from?: string; repeat?: string }> }) {
+export default async function NewErrand({ params, searchParams }: { params: Promise<{ locale: string; market: string }>; searchParams: Promise<{ category?: string; for?: string; business?: string; from?: string; repeat?: string; place?: string }> }) {
   const { locale, market: slug } = await params;
   setRequestLocale(locale);
   const { market, session, account } = await requireVerifiedPhone(locale, slug, `/${locale}/${slug}/errands/new`);
@@ -53,6 +56,11 @@ export default async function NewErrand({ params, searchParams }: { params: Prom
   }));
   // Price guidance (29): prices Runners took for errands like this, or ops' starting prices; null when off.
   const guide = await guideData(db, market.id);
+  // Saved places (31): the poster's own, to fill a stop from; "Use for an errand" starts the drop-off from one.
+  const places = await listSavedPlaces(db, session.claims);
+  const savedPlaces: SavedPlaceOption[] = places.map((sp) => ({ id: sp.id, label: sp.label, serviceAreaId: sp.serviceAreaId, lat: sp.lat, lng: sp.lng,
+    pinSource: sp.pinSource, landmark: sp.landmark, contactName: sp.contactName ?? '', contactPhone: sp.contactPhoneE164 ?? '' }));
+  const start = !copy && sp.place ? savedPlaces.find((x) => x.id === sp.place && areas.some((a) => a.id === x.serviceAreaId)) : undefined;
   return (
     <Container className="max-w-[44rem] py-12">
       <h1 className="text-h1">{t('post.title')}</h1>
@@ -81,6 +89,9 @@ export default async function NewErrand({ params, searchParams }: { params: Prom
         copy={copy}
         guide={guide ? serializeGuideData(guide.stats, guide.starting, market.currency.minorUnit) : null}
         areaCenters={Object.fromEntries(areas.map((a) => [a.id, a.center]))}
+        savedPlaces={savedPlaces}
+        maxSavedReached={savedPlaces.length >= MAX_SAVED_PLACES}
+        initialDropoff={start ? fromSavedPlace(start) : null}
       />
     </Container>
   );
