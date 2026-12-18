@@ -10,7 +10,7 @@ import { ErrandError } from '@/modules/errands/service';
 import { participantNames } from '@/modules/messaging/service';
 import { declineTopup, PaymentError, requestTopup } from '@/modules/payments/service';
 import { defaultDb, requireAccount, requireVerifiedPhone } from '@/server/context';
-import { chargeToBusiness, chargeTopupToBusiness, sendRefunds, startCheckout, startTopupCheckout } from '@/server/payments';
+import { chargeToBusiness, chargeTopupToBusiness, sendRefunds, startCheckout, startTipCheckout, startTopupCheckout } from '@/server/payments';
 import { payRunnerIfAutomated } from '@/server/payouts';
 import { onDispute, onFulfilment, onRated, onTeamAdminActed, onTopup } from '@/server/workflows';
 import { HANDOVER_MAX_ATTEMPTS } from '@/modules/safety/domain/safety';
@@ -168,12 +168,36 @@ export async function disputeAction(locale: string, slug: string, id: string, fo
   });
 }
 
+/**
+ * Rate, and optionally tip in the same step (docs/architecture/20): the rating is saved first, then a
+ * chosen tip goes to checkout. The tip service re-checks who, when and how much; if it refuses, the
+ * rating still stands and the error shows by the tip panel.
+ */
 export async function rateAction(locale: string, slug: string, id: string, form: FormData) {
-  await run({ locale, slug, id }, async (me) => {
+  const c = { locale, slug, id };
+  const rate = async (me: string) => {
     const f = await rateErrand(defaultDb(), me, id, { stars: Number(form.get('stars')), comment: String(form.get('comment') ?? '') });
     await onRated(f);
-    return 'rated';
-  });
+  };
+  const choice = String(form.get('tip') ?? '');
+  const tipMinor = /^\d{1,15}$/.test(choice) ? BigInt(choice) : 0n;
+  if (tipMinor <= 0n) return run(c, async (me) => { await rate(me); return 'rated'; });
+
+  const { account, market } = await requireVerifiedPhone(locale, slug, errandPath(c));
+  try {
+    await rate(account.id);
+  } catch (e) {
+    if (!(e instanceof ErrandError)) throw e;
+    redirect(errandPath(c, `?ferr=${encodeURIComponent(e.code)}`));
+  }
+  let url: string;
+  try {
+    url = await startTipCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164, email: account.email }, id, tipMinor);
+  } catch (e) {
+    if (!(e instanceof PaymentError)) throw e;
+    redirect(errandPath(c, `?f=rated&ferr=${encodeURIComponent(e.code)}#tip`));
+  }
+  redirect(url);
 }
 
 // ── Item top-ups (Q17/Q18) ───────────────────────────────────────────────────

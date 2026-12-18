@@ -2335,7 +2335,11 @@
     "thanks": "Thank you. All of it goes to them.",
     "youWereTipped": "The customer tipped you {amount}",
     "runnerNote": "It's added to your earnings, with no commission taken.",
-    "noteLabel": "A note for {name} (optional)"
+    "noteLabel": "A note for {name} (optional)",
+    "rateTipTitle": "Add a tip for {name}",
+    "optional": "Optional",
+    "rateTipNone": "No tip",
+    "rateTipNote": "All of it goes to {name}, with no fee. You'll pay it at checkout after your rating is sent."
   },
   "notifySettings": {
     "title": "Notification settings",

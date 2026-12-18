@@ -2335,7 +2335,11 @@
     "thanks": "Merci. Tout lui revient.",
     "youWereTipped": "Le client vous a laissé {amount} de pourboire",
     "runnerNote": "Il est ajouté à vos gains, sans commission.",
-    "noteLabel": "Un mot pour {name} (facultatif)"
+    "noteLabel": "Un mot pour {name} (facultatif)",
+    "rateTipTitle": "Laisser un pourboire à {name}",
+    "optional": "Facultatif",
+    "rateTipNone": "Pas de pourboire",
+    "rateTipNote": "Tout revient à {name}, sans frais. Vous le payez au paiement après l’envoi de votre note."
   },
   "notifySettings": {
     "title": "Réglages des notifications",

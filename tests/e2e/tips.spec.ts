@@ -22,7 +22,8 @@ async function runner(browser: Browser, name: string) {
   return page;
 }
 
-test('tips: the customer tips after confirming, the Runner sees it in their earnings — NG', async ({ browser }) => {
+/** Post, accept, pay, do and confirm a ₦2,500 errand. */
+async function confirmedErrand(browser: Browser) {
   const rita = await runner(browser, 'Rita Runner');
   const customer = await newPage(browser);
   await signIn(customer, 'ng', m.phone(), 'Cora Customer');
@@ -58,6 +59,22 @@ test('tips: the customer tips after confirming, the Runner sees it in their earn
   await customer.getByRole('button', { name: "Confirm it's done" }).click();
   await expect(customer.getByTestId('errand-status')).toHaveAttribute('data-status', 'confirmed');
 
+  return { rita, customer, url };
+}
+
+test('tips: the customer tips after confirming, the Runner sees it in their earnings — NG', async ({ browser }) => {
+  const { rita, customer, url } = await confirmedErrand(browser);
+
+  // The rating step offers the tip first (optional); rating without one shows the full tip panel.
+  await expect(customer.getByTestId('tip')).toHaveCount(0);
+  const rateTip = customer.getByTestId('rate-tip');
+  await expect(rateTip).toContainText('Add a tip for Rita Runner');
+  await expect(customer.getByTestId('rate-tip-optional')).toHaveText('Optional');
+  await expect(rateTip.getByLabel('No tip')).toBeChecked();
+  await customer.getByText('5 stars').click();
+  await customer.getByRole('button', { name: 'Send rating' }).click();
+  await expect(customer.getByText('Thanks for rating.')).toBeVisible();
+
   // Suggested tips are 10/15/20% of ₦2,500; too much is refused.
   const tip = customer.getByTestId('tip');
   await expect(tip).toContainText('Add a tip for Rita Runner?');
@@ -80,4 +97,21 @@ test('tips: the customer tips after confirming, the Runner sees it in their earn
   await expect(rita.getByTestId('tips-total')).toHaveText('₦375.00 from 1 errand');
   await expect(rita.getByTestId('tips')).toContainText('You were quick, thank you');
   await expect(rita.getByTestId('earnings-available')).toHaveText('₦2,875.00'); // ₦2,500 earned + the whole tip
+});
+
+test('tips: one tap from the rating step rates and tips together — NG', async ({ browser }) => {
+  const { rita, customer, url } = await confirmedErrand(browser);
+  const rateTip = customer.getByTestId('rate-tip');
+  await expect(rateTip.getByLabel('₦250.00')).toBeVisible();
+  await customer.getByText('4 stars').click();
+  await rateTip.getByLabel('₦500.00').check();
+  await customer.getByRole('button', { name: 'Send rating' }).click();
+  await customer.getByRole('button', { name: 'Pay ₦500.00' }).click(); // sandbox checkout: the tip only
+  await expect(customer.getByText('Thank you! Your tip is on its way to your Runner.')).toBeVisible();
+  await expect(customer.getByTestId('tip-paid')).toContainText('You tipped Rita Runner ₦500.00');
+  await expect(customer.getByTestId('my-rating')).toBeVisible();
+  await expect(customer.getByTestId('rate-tip')).toHaveCount(0);
+
+  await rita.goto(url);
+  await expect(rita.getByTestId('tip-paid')).toContainText('The customer tipped you ₦500.00');
 });

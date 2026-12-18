@@ -6,6 +6,7 @@ import type { errands, disputes, ratings } from '../../../../../../../db/schema'
 import { money } from '@/server/format';
 import { Input, Notice, Radio, Select, Textarea } from '@/ui/forms/fields';
 import { SubmitButton } from '@/ui/forms/submit-button';
+import { Badge } from '@/ui/primitives/badge';
 import { CompleteForm } from './complete-form';
 import {
   cancelAction, chargeToBusinessAction, chargeTopupToBusinessAction, completeAction, declineTopupAction, payTopupAction, requestTopupAction, confirmAction, disputeAction, rateAction, payAction, startAction, withdrawAction,
@@ -22,7 +23,7 @@ export const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
  * The "what happens next" block on the errand page, for the customer or the assigned Runner.
  * Forms post to server actions that re-check everything; this only decides what to offer.
  */
-export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups, askHandover, onAccount = null, discount = null }: {
+export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, otherName, dispute, myRating, theirRating, theirRatingHidden, now, payTotal, cancelFee, refundRows, heldPayment, topups, askHandover, onAccount = null, discount = null, rateTip = null }: {
   e: Errand; role: 'customer' | 'runner'; locale: string; slug: string; market: Market; sandbox: boolean; otherName: string;
   dispute: Dispute | null; myRating: Rating | null; theirRating: Rating | null; theirRatingHidden: boolean; now: Date;
   /** Customer total from the quote, formatted. */ payTotal: string;
@@ -37,6 +38,8 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
    */ onAccount?: { name: string; charged: boolean; only?: boolean } | null;
   /** Promo code and credit (25): the full price, what was taken off, and why a typed code didn't work. */
   discount?: { code: string; problem: string | null; total: string; promo: string | null; credit: string | null } | null;
+  /** Tips (20): suggested amounts to offer in the rating form, when the customer can still tip. */
+  rateTip?: { value: string; label: string }[] | null;
 }) {
   const t = await getTranslations('fulfil');
   const tAll = await getTranslations();
@@ -161,6 +164,19 @@ export async function FulfilmentPanel({ e, role, locale, slug, market, sandbox, 
               {[5, 4, 3, 2, 1].map((n) => <Radio key={n} name="stars" value={n} required label={<span><span aria-hidden>{stars(n)}</span> <span className="text-small text-ink-3">{t('stars', { count: n })}</span></span>} />)}
             </fieldset>
             <label className="flex flex-col gap-1.5 text-small font-medium">{t('comment')}<Textarea name="comment" maxLength={500} rows={2} /></label>
+            {isCustomer && rateTip?.length ? (
+              <fieldset className="flex flex-col gap-2" data-testid="rate-tip">
+                <legend className="flex items-center gap-2 text-small font-medium">
+                  {tAll('tips.rateTipTitle', { name: otherName })}
+                  <Badge tone="outline" data-testid="rate-tip-optional">{tAll('tips.optional')}</Badge>
+                </legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <Radio name="tip" value="" defaultChecked label={tAll('tips.rateTipNone')} />
+                  {rateTip.map((p) => <Radio key={p.value} name="tip" value={p.value} label={p.label} />)}
+                </div>
+                <p className="text-small text-ink-3">{tAll('tips.rateTipNote', { name: otherName })}</p>
+              </fieldset>
+            ) : null}
             <SubmitButton className="self-start">{t('rateSubmit')}</SubmitButton>
           </form>
         ) : <p className="text-small text-ink-3">{t('rateClosed')}</p>}

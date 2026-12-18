@@ -17,6 +17,17 @@ no commission, no service fee, and the platform absorbs the card fee, as for any
 
 One tip per errand. Picking a different amount before paying replaces the unpaid one.
 
+## Tipping from the rating step
+
+While the customer still has to rate (7 days) and can tip, the "Rate {name}" form also shows
+"Add a tip for {name}", marked **Optional**: "No tip" (chosen by default) or the suggested amounts.
+"Send rating" saves the rating first and, if a tip was picked, goes straight to the tip's checkout, so
+rating and tipping take one tap. If the tip is refused (the limit, payments unavailable), the rating
+still stands and the error shows by the tip panel.
+
+The separate tip panel stays hidden while the rating form offers the tip, and appears once the
+customer has rated without one (other amounts and a note are there), until the 14 days are up.
+
 ## Limit
 
 At most the errand's price, unless the market sets a lower or higher cap
@@ -78,6 +89,3 @@ The data export lists tips given and received (`tipsGiven`, `tipsReceived`), wit
 financial records and are kept when an account is deleted, like payments; the notes the person wrote
 are cleared.
 
-## Not built yet
-
-- Tipping from the "rate your Runner" step in one go.
