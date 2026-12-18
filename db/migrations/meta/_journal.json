@@ -407,6 +407,20 @@
       "when": 1797635675903,
       "tag": "0057_saved_places_security",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797637798336,
+      "tag": "0058_invoice_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797637799429,
+      "tag": "0059_invoice_payments_security",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,7 @@ import { SubmitButton } from '@/ui/forms/submit-button';
 import { Badge } from '@/ui/primitives/badge';
 import { Container } from '@/ui/primitives/container';
 import { localized } from '@/lib/localized-text';
+import { InvoicePaymentError, invoicePaymentsToRefund, markInvoicePaymentRefunded } from '@/modules/payments/invoice-payments';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 const back = (locale: string, q: string) => `/${locale}/admin/business?${q}`;
 const errorQuery = (e: unknown) => {
-  if (!(e instanceof BusinessError)) throw e;
+  if (!(e instanceof BusinessError) && !(e instanceof InvoicePaymentError)) throw e;
   return `error=${encodeURIComponent(e.code)}`;
 };
 
@@ -57,6 +58,19 @@ async function markPaid(locale: string, businessId: string, invoiceId: string, f
   redirect(back(locale, q));
 }
 
+/** Finance: money paid online that wasn't owed (an invoice paid twice) was refunded outside the app. */
+async function markRefunded(locale: string, paymentId: string, form: FormData) {
+  'use server';
+  const { account, scope } = await requireAdmin('finance');
+  let q = 'refunded=1#refund-due';
+  try {
+    await markInvoicePaymentRefunded(defaultDb(), { adminId: account.id, scope, paymentId, reference: String(form.get('reference') ?? '') });
+  } catch (e) {
+    q = `${errorQuery(e)}#refund-due`;
+  }
+  redirect(back(locale, q));
+}
+
 /** Finance: the bank details printed on a market's invoices (27). */
 async function saveBank(locale: string, marketId: string, form: FormData) {
   'use server';
@@ -71,7 +85,7 @@ async function saveBank(locale: string, marketId: string, form: FormData) {
 }
 
 /** Business accounts and their invoices (docs/architecture/22). Finance only, within their markets. */
-export default async function AdminBusiness({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; paid?: string; bank?: string; error?: string }> }) {
+export default async function AdminBusiness({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; paid?: string; bank?: string; refunded?: string; error?: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const { scope } = await requireAdmin('finance');
@@ -79,7 +93,7 @@ export default async function AdminBusiness({ params, searchParams }: { params: 
   const format = await getFormatter();
   const sp = await searchParams;
   const db = defaultDb();
-  const [list, markets] = await Promise.all([businessesForFinance(db, scope), marketSource().list()]);
+  const [list, markets, toRefund] = await Promise.all([businessesForFinance(db, scope), marketSource().list(), invoicePaymentsToRefund(db, scope)]);
   const byId = new Map(markets.map((m) => [m.id, m]));
   const mine = markets.filter((m) => m.id && (scope === 'all' || scope.includes(m.id)));
   const banks = new Map(await Promise.all(mine.map(async (m) => [m.id!, await billingDetails(db, m.id!)] as const)));
@@ -93,6 +107,33 @@ export default async function AdminBusiness({ params, searchParams }: { params: 
       {sp.saved ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.saved')}</Notice></div> : null}
       {sp.paid ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.paid')}</Notice></div> : null}
       {sp.bank ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.bankSaved')}</Notice></div> : null}
+      {sp.refunded ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.refunded')}</Notice></div> : null}
+
+      {toRefund.length > 0 ? (
+        <section id="refund-due" className="mt-8" aria-labelledby="refund-due-h" data-testid="refund-due">
+          <h2 id="refund-due-h" className="text-h3">{t('adminBusiness.refundDueTitle')}</h2>
+          <p className="mt-1 text-small text-ink-2">{t('adminBusiness.refundDueHelp')}</p>
+          <ul className="mt-3 border-t border-line">
+            {toRefund.map((p) => {
+              const m = byId.get(p.marketId);
+              if (!m) return null;
+              return (
+                <li key={p.id} className="flex flex-col gap-2 border-b border-line py-4 text-small">
+                  <span className="font-medium">{p.businessName} · {p.number} · <span className="tabular-nums">{money(m, p.receivedMinor ?? p.amountMinor)}</span></span>
+                  <span className="break-all text-ink-3">
+                    {t(`adminBusiness.refundDueReason.${p.failureReason === 'amount_mismatch' ? 'amount_mismatch' : 'already_paid'}`)} · {p.provider} · {p.providerRef ?? p.id}
+                    {p.succeededAt ? ` · ${format.dateTime(p.succeededAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m.timezone })}` : ''}
+                  </span>
+                  <form action={markRefunded.bind(null, locale, p.id)} className="flex flex-wrap items-end gap-3">
+                    <label className="flex grow flex-col gap-1">{t('adminBusiness.refundReference')}<Input name="reference" required minLength={3} maxLength={100} autoComplete="off" /></label>
+                    <SubmitButton variant="secondary">{t('adminBusiness.markRefunded')}</SubmitButton>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="mt-8" aria-labelledby="bank-h">
         <h2 id="bank-h" className="text-h3">{t('adminBusiness.bankTitle')}</h2>
@@ -168,7 +209,7 @@ export default async function AdminBusiness({ params, searchParams }: { params: 
                         </span>
                         <span className="text-ink-3">
                           {i.status === 'paid' && i.paidAt
-                            ? t('adminBusiness.paidLine', { date: format.dateTime(i.paidAt, { dateStyle: 'medium', timeZone: m.timezone }), reference: i.paidReference ?? '' })
+                            ? t(i.paidVia === 'online' ? 'adminBusiness.paidOnlineLine' : 'adminBusiness.paidLine', { date: format.dateTime(i.paidAt, { dateStyle: 'medium', timeZone: m.timezone }), reference: i.paidReference ?? '' })
                             : t('invoicing.dueOn', { date: format.dateTime(i.dueAt, { dateStyle: 'medium', timeZone: m.timezone }) })}
                         </span>
                         {i.status === 'open' ? (

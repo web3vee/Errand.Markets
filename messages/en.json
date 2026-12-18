@@ -772,7 +772,7 @@
     },
     "business_invoice_issued": {
       "title": "Invoice {number} for {business}",
-      "body": "{amount} for last month, due by {due}. Pay by bank transfer quoting {number}."
+      "body": "{amount} for last month, due by {due}. Pay online, or by bank transfer quoting {number}."
     },
     "business_invoice_overdue": {
       "title": "Invoice {number} is overdue",
@@ -798,7 +798,7 @@
     },
     "business_invoice_due_soon": {
       "title": "Invoice {number} is due soon",
-      "body": "{business} owes {amount}, due by {when}. Pay by bank transfer quoting {number}."
+      "body": "{business} owes {amount}, due by {when}. Pay online, or by bank transfer quoting {number}."
     },
     "team_errand_handled": {
       "title": "{name} {action, select, confirmed {confirmed} other {cancelled}} “{title}”",
@@ -811,6 +811,10 @@
     "price_nudge": {
       "title": "Nobody has taken “{title}” yet",
       "body": "Errands like it usually go for about {amount}. Raise the price to get it taken sooner."
+    },
+    "business_invoice_paid": {
+      "title": "Invoice {number} is paid",
+      "body": "{business} paid {amount} online. Thank you."
     }
   },
   "errandStatus": {
@@ -1416,7 +1420,8 @@
     "sandboxManualRefunds": "Refunds of this payment need staff (to try the admin Refunds screen)",
     "returning": "Checking your payment…",
     "notFound": "Payment not found.",
-    "back": "Back to errand"
+    "back": "Back to errand",
+    "sandboxInvoiceMethods": "An invoice: the real checkout offers card and bank."
   },
   "earnings": {
     "title": "Earnings",
@@ -1535,7 +1540,8 @@
       "payout_stuck": "Transfer still processing after 24 hours",
       "provider_payment_unrecorded": "Provider has a payment we didn't record",
       "amount_mismatch": "Amount differs from the provider",
-      "payment_missing_at_provider": "We recorded a payment the provider doesn't list"
+      "payment_missing_at_provider": "We recorded a payment the provider doesn't list",
+      "invoice_payment_refund_due": "An invoice payment needs a refund"
     }
   },
   "adminRefunds": {
@@ -2425,8 +2431,8 @@
     "due": "Due",
     "paidOn": "Paid",
     "paidNotice": "Paid, reference {reference}. Thank you.",
-    "howToPay": "Pay by bank transfer and quote {number} as the reference. We mark it paid when the transfer arrives.",
-    "payOverdue": "This invoice is overdue. Pay by bank transfer quoting {number}; charges to the team resume once it arrives.",
+    "howToPay": "Pay online by card or bank, or by bank transfer quoting {number} as the reference. A transfer is marked paid when it arrives.",
+    "payOverdue": "This invoice is overdue. Pay online, or by bank transfer quoting {number}; charges to the team resume once it’s paid.",
     "linesCaption": "Lines on invoice {number}",
     "col": {
       "what": "What",
@@ -2442,12 +2448,30 @@
     "bankTitle": "Pay by bank transfer",
     "payee": "Pay to: {name}",
     "quote": "Quote {number} as the reference.",
-    "bankMissing": "Our bank details will be here shortly. Contact us through Help if you need them now."
+    "bankMissing": "Our bank details will be here shortly. Contact us through Help if you need them now.",
+    "payOnlineTitle": "Pay online",
+    "payOnlineHelp": "By card or straight from your bank account. The invoice is marked paid as soon as the payment is confirmed.",
+    "payOnline": "Pay {amount}",
+    "payAdminsOnly": "Only the team’s admins can pay this invoice.",
+    "paidOnlineThanks": "Payment received. Thank you.",
+    "paidOnlineNotice": "Paid online, reference {reference}. Thank you.",
+    "bankTitleOr": "Or pay by bank transfer",
+    "payErrors": {
+      "not_found": "We couldn’t find that invoice.",
+      "not_allowed": "Only the team’s admins can pay its invoices.",
+      "already_paid": "This invoice is already paid.",
+      "payments_unavailable": "Online payment isn’t available in this market yet. Please pay by bank transfer.",
+      "checkout_failed": "We couldn’t open the payment page. Please try again.",
+      "payment_failed": "The payment didn’t go through. Nothing was charged; you can try again.",
+      "payment_pending": "We’re waiting for the payment to be confirmed. This page will show it as paid once it is.",
+      "refund_due": "This invoice was already paid, so this payment will be refunded. Contact us through Help if you have questions.",
+      "rate_limited": "Too many attempts. Please wait a while and try again."
+    }
   },
   "adminBusiness": {
     "nav": "Business billing",
     "title": "Business billing",
-    "intro": "Turn monthly invoicing on for trusted businesses, and mark invoices paid when their bank transfer arrives.",
+    "intro": "Turn monthly invoicing on for trusted businesses. Businesses can pay invoices online; mark one paid here when a bank transfer arrives.",
     "saved": "Billing saved.",
     "paid": "Invoice marked as paid.",
     "none": "No business accounts in your markets yet.",
@@ -2474,14 +2498,25 @@
       "invalid_terms": "Choose payment terms.",
       "reference_required": "Enter the transfer reference (3 to 100 characters).",
       "already_paid": "That invoice is already paid.",
-      "invalid_bank_details": "Enter a payee name (2 to 100 characters) and bank details (5 to 500)."
+      "invalid_bank_details": "Enter a payee name (2 to 100 characters) and bank details (5 to 500).",
+      "wrong_status": "That payment isn’t waiting for a refund."
     },
     "bankTitle": "Bank details on invoices",
     "bankHelp": "Printed on every open invoice in the market, exactly as written.",
     "payee": "Payee name",
     "bankDetails": "Bank, account name and number, branch or sort code",
     "saveBank": "Save bank details",
-    "bankSaved": "Bank details saved."
+    "bankSaved": "Bank details saved.",
+    "paidOnlineLine": "Paid online {date}, reference {reference}",
+    "refunded": "Marked as refunded.",
+    "refundDueTitle": "Invoice payments to refund",
+    "refundDueHelp": "Money paid online that wasn’t owed. Refund it in the payment provider’s dashboard or by bank transfer, then enter the reference.",
+    "refundDueReason": {
+      "already_paid": "Invoice was already paid",
+      "amount_mismatch": "Amount didn’t match the invoice"
+    },
+    "refundReference": "Refund reference",
+    "markRefunded": "Mark refunded"
   },
   "invite": {
     "title": "Invite friends",

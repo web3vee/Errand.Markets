@@ -8,6 +8,10 @@ import { money } from '@/server/format';
 import { Notice } from '@/ui/forms/fields';
 import { Badge } from '@/ui/primitives/badge';
 import { Container } from '@/ui/primitives/container';
+import { getBusiness } from '@/modules/business/service';
+import { paymentsForInvoice } from '@/modules/payments/invoice-payments';
+import { SubmitButton } from '@/ui/forms/submit-button';
+import { payInvoiceAction } from '../../../actions';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -15,9 +19,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t('invoicing.invoiceTitle') };
 }
 
-/** One monthly invoice (docs/architecture/22): its lines, what's due and how to pay. Admins and finance only (RLS). */
-export default async function InvoicePage({ params }: { params: Promise<{ locale: string; market: string; id: string; invoiceId: string }> }) {
+/**
+ * One monthly invoice (docs/architecture/22): its lines, what's due and how to pay (online by card or bank
+ * link, or by bank transfer). Admins and finance only (RLS); only the team's admins can pay.
+ */
+export default async function InvoicePage({ params, searchParams }: { params: Promise<{ locale: string; market: string; id: string; invoiceId: string }>; searchParams: Promise<{ paid?: string; perr?: string }> }) {
   const { locale, market: slug, id, invoiceId } = await params;
+  const sp = await searchParams;
   setRequestLocale(locale);
   const base = `/${locale}/${slug}/account/business/${id}`;
   const { session, market } = await requireAccount(locale, slug, `${base}/invoices/${invoiceId}`);
@@ -25,6 +33,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
   if (!d || d.invoice.businessId !== id) notFound();
   const { invoice: i } = d;
   const bank = await billingDetails(defaultDb(), market.id);
+  const team = await getBusiness(defaultDb(), session.claims, id);
+  const canPay = i.status === 'open' && team?.role === 'admin';
+  const payments = await paymentsForInvoice(defaultDb(), session.claims, i.id);
+  const paidOnline = i.paidVia === 'online' ? payments.find((p) => p.id === i.paymentId) : undefined;
   const t = await getTranslations();
   const format = await getFormatter();
   const day = (x: Date) => format.dateTime(x, { dateStyle: 'medium', timeZone: market.timezone });
@@ -48,16 +60,33 @@ export default async function InvoicePage({ params }: { params: Promise<{ locale
         <div><dt className="text-small text-ink-3">{t('invoicing.issued')}</dt><dd className="text-h3">{day(i.issuedAt)}</dd></div>
         <div><dt className="text-small text-ink-3">{i.paidAt ? t('invoicing.paidOn') : t('invoicing.due')}</dt><dd className="text-h3">{day(i.paidAt ?? i.dueAt)}</dd></div>
       </dl>
+      {sp.paid && i.status === 'paid' ? <div className="mt-6 print:hidden"><Notice tone="success">{t('invoicing.paidOnlineThanks')}</Notice></div> : null}
+      {sp.perr ? (
+        <div className="mt-6 print:hidden" data-testid="pay-error">
+          <Notice tone="danger">{t.has(`invoicing.payErrors.${sp.perr}`) ? t(`invoicing.payErrors.${sp.perr}` as never) : t('common.error')}</Notice>
+        </div>
+      ) : null}
       <div className="mt-6">
         {i.status === 'paid'
-          ? <Notice tone="success">{t('invoicing.paidNotice', { reference: i.paidReference ?? '' })}</Notice>
+          ? <Notice tone="success">{paidOnline ? t('invoicing.paidOnlineNotice', { reference: i.paidReference ?? '' }) : t('invoicing.paidNotice', { reference: i.paidReference ?? '' })}</Notice>
           : <Notice tone={i.overdue ? 'danger' : 'neutral'}>{t(i.overdue ? 'invoicing.payOverdue' : 'invoicing.howToPay', { number: i.number })}</Notice>}
       </div>
+
+      {/* Pay online (22): card or bank link at the provider's checkout. Admins only; the invoice is paid when the provider confirms. */}
+      {canPay ? (
+        <section className="mt-6 rounded-md border border-line p-4 print:hidden" data-testid="pay-online">
+          <h2 className="font-medium">{t('invoicing.payOnlineTitle')}</h2>
+          <p className="mt-1 text-small text-ink-2">{t('invoicing.payOnlineHelp')}</p>
+          <form action={payInvoiceAction.bind(null, locale, slug, id, i.id)} className="mt-3">
+            <SubmitButton size="lg">{t('invoicing.payOnline', { amount: money(market, i.amountMinor) })}</SubmitButton>
+          </form>
+        </section>
+      ) : i.status === 'open' && team ? <p className="mt-6 text-small text-ink-3 print:hidden">{t('invoicing.payAdminsOnly')}</p> : null}
 
       {/* Bank details (27): where to send the transfer, as finance set them for the market. */}
       {i.status !== 'paid' ? (
         <section className="mt-6 rounded-md border border-line p-4 text-small" data-testid="bank-details">
-          <h2 className="font-medium">{t('invoicing.bankTitle')}</h2>
+          <h2 className="font-medium">{t(canPay ? 'invoicing.bankTitleOr' : 'invoicing.bankTitle')}</h2>
           {bank ? (
             <>
               <p className="mt-1">{t('invoicing.payee', { name: bank.payeeName })}</p>

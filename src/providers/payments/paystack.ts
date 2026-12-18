@@ -42,7 +42,7 @@ export class PaystackPayments implements PaymentProvider {
    * Paystack requires an email for every transaction, but we sign people in by phone. We send a
    * per-customer address on a domain we control that discards mail (PAYSTACK_CUSTOMER_EMAIL_DOMAIN_NG).
    */
-  async createCheckout(ctx: ProviderContext, input: { intentId: string; amount: Money; customer: { id: string; email: string | null }; returnUrl: string; description: string }) {
+  async createCheckout(ctx: ProviderContext, input: { intentId: string; amount: Money; customer: { id: string; email: string | null }; returnUrl: string; description: string; methods?: ('card' | 'bank')[] }) {
     if (input.amount.currency !== this.cfg.currency) throw new Error(`paystack: ${input.amount.currency} payment on a ${this.cfg.currency} account`);
     const data = await this.call<{ authorization_url: string; reference: string }>('POST', '/transaction/initialize', {
       email: input.customer.email ?? `${input.customer.id}@${this.cfg.customerEmailDomain}`,
@@ -51,6 +51,8 @@ export class PaystackPayments implements PaymentProvider {
       reference: input.intentId,
       callback_url: input.returnUrl,
       metadata: { intent_id: input.intentId, market: ctx.market.code, description: input.description },
+      // Paystack channels: `bank` is pay-with-bank (bank link), `bank_transfer` a one-off account to transfer to.
+      ...(input.methods ? { channels: input.methods.flatMap((m) => (m === 'card' ? ['card'] : ['bank', 'bank_transfer'])) } : {}),
     });
     return { providerRef: data.reference, checkoutUrl: data.authorization_url };
   }

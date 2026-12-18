@@ -9,6 +9,9 @@ import {
 import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireAccount } from '@/server/context';
 import { onBusinessInvite, onBusinessJoined } from '@/server/workflows';
+import { startInvoiceCheckout } from '@/server/payments';
+import { PaymentError } from '@/modules/payments/service';
+import { InvoicePaymentError } from '@/modules/payments/invoice-payments';
 
 /** Business accounts (docs/architecture/18): every action re-checks the session and the caller's role. */
 
@@ -114,4 +117,20 @@ export async function closeBusinessAction(locale: string, slug: string, business
   const { account } = await requireAccount(locale, slug, bizPath(locale, slug, businessId));
   if (form.get('confirm') !== 'on') redirect(`${bizPath(locale, slug, businessId)}?err=confirm_close#close`);
   await run(bizPath(locale, slug, businessId), () => closeBusiness(defaultDb(), account.id, businessId), 'closed');
+}
+
+/** Business invoicing (22): a team admin pays an open invoice online (card or bank link) at the provider's checkout. */
+export async function payInvoiceAction(locale: string, slug: string, businessId: string, invoiceId: string) {
+  const to = `${bizPath(locale, slug, businessId)}/invoices/${invoiceId}`;
+  const { account, market } = await requireAccount(locale, slug, to);
+  const limit = await hitRateLimit(defaultDb(), `invoice_pay:${account.id}`, 20, 3600);
+  if (!limit.allowed) redirect(`${to}?perr=rate_limited`);
+  let url: string;
+  try {
+    url = await startInvoiceCheckout(market, locale, { id: account.id, phoneE164: account.phoneE164 ?? '', email: account.email }, invoiceId);
+  } catch (e) {
+    if (!(e instanceof PaymentError) && !(e instanceof InvoicePaymentError)) throw e;
+    redirect(`${to}?perr=${encodeURIComponent(e.code)}`);
+  }
+  redirect(url);
 }

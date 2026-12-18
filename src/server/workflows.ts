@@ -187,6 +187,16 @@ export async function onTip(f: { errandId: string; marketId: string; runnerId: s
   await payRunnerIfAutomated(f.runnerId, f.marketId);
 }
 
+/** Business invoicing (22): an invoice was paid online; the business's admins are told. */
+export async function onInvoicePaid(i: { invoiceId: string; businessId: string; marketId: string; number: string; amountMinor: bigint }) {
+  const m = await getMarketById(i.marketId);
+  const { businessAdmins } = await import('@/modules/business/invoicing');
+  const admins = await businessAdmins(defaultDb(), i.businessId);
+  const amount = m ? (await import('@/lib/money')).formatMoney(i.amountMinor, m.currency, m.formatLocale) : '';
+  await send(admins.ids, i.marketId, 'business_invoice_paid', { business: admins.name, number: i.number, amount,
+    url: path(m?.slug, `/account/business/${i.businessId}/invoices/${i.invoiceId}`) });
+}
+
 export async function onDispute(f: Fulfilment & { raisedRole: 'customer' | 'runner' }) {
   const other = f.raisedRole === 'customer' ? f.runnerId : f.customerId;
   if (other) await send([other], f.marketId, 'errand_disputed', { title: f.title, errandId: f.errandId, url: await errandUrl(f) });

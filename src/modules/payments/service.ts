@@ -20,6 +20,7 @@ import { applyPayoutOutcome } from './payouts';
 import { openChargeback } from './oversight';
 import { isAccountProvider } from '../business/domain/billing';
 import { creditAvailable, discountsFor, PromoError } from '../growth/promos';
+import { applyInvoicePaymentFailed, applyInvoicePaymentSucceeded, invoicePaymentById, type InvoicePaymentResult } from './invoice-payments';
 
 export class PaymentError extends Error {
   constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
@@ -88,7 +89,7 @@ export async function abandonIntent(db: Db, intentId: string, reason: string) {
 // ── Applying provider truth ──────────────────────────────────────────────────
 export type TipPaid = { tipId: string; errandId: string; marketId: string; customerId: string; runnerId: string; title: string; amountMinor: bigint };
 export type Funded = { errandId: string; marketId: string; customerId: string; runnerId: string | null; title: string };
-export type ApplyResult = { funded: Funded | null; refundIds: string[]; topup?: { errandId: string; marketId: string; runnerId: string | null; title: string; amountMinor: bigint }; tip?: TipPaid; payout?: { id: string; runnerId: string; marketId: string; outcome: 'paid' | 'failed' | 'reversed' } };
+export type ApplyResult = { funded: Funded | null; refundIds: string[]; invoice?: InvoicePaymentResult; topup?: { errandId: string; marketId: string; runnerId: string | null; title: string; amountMinor: bigint }; tip?: TipPaid; payout?: { id: string; runnerId: string; marketId: string; outcome: 'paid' | 'failed' | 'reversed' } };
 
 /**
  * A payment succeeded (verified). Posts escrow_funded and moves the errand to `funded`. If the errand
@@ -156,7 +157,13 @@ export async function ingestPaymentWebhook(db: Db, input: {
     const results: ApplyResult[] = [];
     let applied = false;
     for (const ev of input.verified.events) {
-      if (ev.type === 'payment.succeeded') { results.push(await applyPaymentSucceeded(tx, ev, now)); applied = true; }
+      // Invoice payments (22) share the provider and webhook; their reference is a business_invoice_payments id.
+      const invoicePayment = ev.type === 'payment.succeeded' || ev.type === 'payment.failed' ? await invoicePaymentById(tx, ev.intentId) : null;
+      if (invoicePayment && ev.type === 'payment.succeeded') {
+        results.push({ funded: null, refundIds: [], invoice: await applyInvoicePaymentSucceeded(tx, { paymentId: invoicePayment.id, providerRef: ev.providerRef, amount: ev.amount, fee: ev.fee }, now) });
+        applied = true;
+      } else if (invoicePayment && ev.type === 'payment.failed') { await applyInvoicePaymentFailed(tx, { paymentId: invoicePayment.id, reason: ev.reason }); applied = true; }
+      else if (ev.type === 'payment.succeeded') { results.push(await applyPaymentSucceeded(tx, ev, now)); applied = true; }
       else if (ev.type === 'payment.failed') { await applyPaymentFailed(tx, ev); applied = true; }
       else if (ev.type === 'refund.succeeded' || ev.type === 'refund.failed') { await applyRefundOutcome(tx, ev, now); applied = true; }
       else if (ev.type === 'chargeback.opened') { await openChargeback(tx, ev); applied = true; }
