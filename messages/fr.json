@@ -916,7 +916,9 @@
       "schedule_ended": "Cette programmation est terminée.",
       "schedule_not_paused": "Cette programmation n’est pas en pause.",
       "schedule_not_active": "Cette programmation n’est pas active.",
-      "priority_unavailable": "Les missions urgentes ne sont pas proposées ici pour le moment. Décochez « Urgente » et réessayez."
+      "priority_unavailable": "Les missions urgentes ne sont pas proposées ici pour le moment. Décochez « Urgente » et réessayez.",
+      "save_label": "Donnez un nom au lieu que vous enregistrez.",
+      "saved_places_full": "Vous pouvez enregistrer jusqu’à {max} lieux. Utilisez un nom existant ou supprimez-en un dans Lieux enregistrés."
     },
     "heldForReview": "Merci — votre mission est en cours d’examen avant sa mise en ligne. Nous vous préviendrons.",
     "posted": "Votre mission est en ligne. Nous vous préviendrons quand un Runner l’acceptera.",
@@ -950,7 +952,14 @@
     "copied": "Rempli à partir de « {title} ». Vérifiez les détails, puis publiez.",
     "copiedWeekly": "Rempli à partir de « {title} », pour une publication chaque semaine. Choisissez les jours et l’heure, puis programmez.",
     "priority": "Urgente : montrez-la d’abord aux Runners (+{rate})",
-    "priorityHint": "Les missions urgentes passent en tête de liste des Runners. Le supplément revient entièrement à votre Runner."
+    "priorityHint": "Les missions urgentes passent en tête de liste des Runners. Le supplément revient entièrement à votre Runner.",
+    "savedPick": "Utiliser un lieu enregistré",
+    "savedPickNone": "Un nouveau lieu",
+    "saveThis": "Enregistrer ce lieu pour la prochaine fois",
+    "saveUpdate": "Mettre à jour « {label} » avec ces informations",
+    "saveLabel": "Nom de ce lieu",
+    "saveLabelHint": "Par exemple Maison, Bureau ou la boutique de maman.",
+    "saveLimit": "Vous avez atteint le nombre maximal de lieux enregistrés. Utilisez un nom existant pour remplacer ce lieu."
   },
   "errands": {
     "title": "Mes missions",
@@ -2216,6 +2225,42 @@
     "postForShort": "Lui proposer une course",
     "remove": "Retirer",
     "removeName": "Retirer {name}"
+  },
+  "places": {
+    "title": "Lieux enregistrés",
+    "lead": "Les lieux où vous envoyez souvent des Runners, comme la maison ou le travail. Choisissez-en un en publiant une course au lieu de retaper les indications. Cette liste n’est visible que par vous. Un Runner ne voit un lieu que sur une course, après votre paiement.",
+    "saved": "Lieu enregistré.",
+    "removed": "Lieu supprimé. Les courses qui l’ont utilisé gardent leurs informations.",
+    "empty": "Aucun lieu enregistré pour l’instant. Enregistrez-en un ici, ou cochez « Enregistrer ce lieu pour la prochaine fois » en publiant une course.",
+    "areaClosed": "Cette zone n’est plus desservie",
+    "use": "Utiliser pour une course",
+    "edit": "Modifier",
+    "editName": "Modifier {label}",
+    "remove": "Supprimer",
+    "removeName": "Supprimer {label}",
+    "full": "Vous avez {max} lieux enregistrés, le maximum. Supprimez-en un pour en ajouter un autre.",
+    "add": "Ajouter un lieu",
+    "recentTitle": "De vos courses récentes",
+    "recentLead": "Des lieux que vous avez déjà utilisés. Donnez un nom à l’un d’eux pour l’enregistrer.",
+    "label": "Nom",
+    "labelHint": "Par exemple Maison, Bureau ou la boutique de maman.",
+    "labelPlaceholder": "Nom, p. ex. Maison",
+    "saveRecent": "Enregistrer",
+    "save": "Enregistrer le lieu",
+    "saving": "Enregistrement…",
+    "addTitle": "Ajouter un lieu",
+    "formLead": "Donnez-lui un nom, puis la zone et les indications dont un Runner a besoin pour le trouver.",
+    "editTitle": "Modifier le lieu",
+    "editLead": "Les changements s’appliquent aux courses que vous publierez. Les courses déjà publiées gardent leurs informations.",
+    "errors": {
+      "too_many": "Vous pouvez enregistrer jusqu’à {max} lieux. Supprimez-en un d’abord.",
+      "label": "Donnez un nom à ce lieu.",
+      "label_taken": "Vous avez déjà un lieu portant ce nom. Choisissez-en un autre ou modifiez celui-là.",
+      "landmark": "Décrivez comment trouver le lieu (3 à 200 caractères).",
+      "invalid_area": "Choisissez une zone que nous desservons.",
+      "pin_outside_area": "Votre position n’est pas dans la zone choisie. Choisissez de nouveau la zone ou utilisez votre position sur place.",
+      "not_found": "Ce lieu est introuvable."
+    }
   },
   "scheduled": {
     "title": "Courses programmées",

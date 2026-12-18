@@ -39,6 +39,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   }) : null;
   const shortcuts = [
     { href: `/${locale}/${slug}/account/runners`, label: t('rehire.listTitle') },
+    { href: `/${locale}/${slug}/account/places`, label: t('places.title') },
     { href: `/${locale}/${slug}/account/business`, label: t('business.listTitle') },
     { href: `/${locale}/${slug}/notifications/settings`, label: t('notifySettings.title') },
     { href: `/${locale}/${slug}/account/invite`, label: t('invite.title') },

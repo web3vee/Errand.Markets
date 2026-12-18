@@ -62,6 +62,9 @@ export async function exportAccountData(db: Db, userId: string, now = new Date()
         from safety_alerts where raised_by = ${uid} order by created_at`),
       locationsShared: await rows(tx, sql`select errand_id, lat, lng, accuracy_m, recorded_at from errand_locations where runner_id = ${uid} order by recorded_at`),
       savedRunners: await rows(tx, sql`select runner_id, created_at as saved_at from favourite_runners where customer_id = ${uid} order by created_at`),
+      // Saved places (docs/architecture/31).
+      savedPlaces: await rows(tx, sql`select sp.label, a.slug as area, sp.lat, sp.lng, sp.pin_source, sp.landmark, sp.contact_name, sp.contact_phone_e164,
+        sp.created_at, sp.updated_at, sp.last_used_at from saved_places sp join service_areas a on a.id = sp.service_area_id where sp.user_id = ${uid} order by sp.created_at`),
       scheduledErrands: await rows(tx, sql`select id, title, kind, weekdays, local_time, until_date, first_run_at, next_run_at, status, runs, created_at
         from errand_schedules where customer_id = ${uid} order by created_at`),
       businessAccounts: await rows(tx, sql`select b.id, b.name, m.role, m.created_at as joined_at, b.status from business_members m

@@ -12,6 +12,8 @@ import { hitRateLimit } from '@/modules/platform/rate-limit';
 import { defaultDb, requireVerifiedPhone } from '@/server/context';
 import { onErrandPublished } from '@/server/workflows';
 import { createSchedule, ScheduleError } from '@/modules/schedules/service';
+import { markPlacesUsed, PlaceError, placesToAdd, savePlace } from '@/modules/places/service';
+import { cleanPlaceLabel, MAX_SAVED_PLACES } from '@/modules/places/domain/places';
 
 export type PostState = { error?: string; field?: string } | null;
 
@@ -22,6 +24,9 @@ const Stop = z.object({
   landmark: z.string().trim().min(3).max(200),
   contactName: z.string().trim().max(60).nullable(), contactPhone: z.string().trim().max(32).nullable(),
   instructions: z.string().trim().max(300).nullable(),
+  // Saved places (31): the saved place this stop came from, and a name to save it under.
+  savedPlaceId: z.string().uuid().nullable().optional(),
+  saveAs: z.string().max(80).nullable().optional(),
 });
 const Payload = z.object({
   categoryKey: z.string().regex(/^[a-z_]+$/),
@@ -47,7 +52,7 @@ const Payload = z.object({
 });
 
 export async function postErrandAction(locale: string, marketSlug: string, _prev: PostState, form: FormData): Promise<PostState> {
-  const { account, market } = await requireVerifiedPhone(locale, marketSlug, `/${locale}/${marketSlug}/errands/new`);
+  const { account, market, session } = await requireVerifiedPhone(locale, marketSlug, `/${locale}/${marketSlug}/errands/new`);
   const t = await getTranslations({ locale });
   const fmt = (m: bigint) => formatMoney(m, market.currency, market.formatLocale);
   let raw: unknown;
@@ -81,6 +86,30 @@ export async function postErrandAction(locale: string, marketSlug: string, _prev
     stops.push({ kind: s.kind, serviceAreaId: s.serviceAreaId, lat: s.lat, lng: s.lng, pinSource: s.pinSource, landmark: s.landmark,
       contactName: s.contactName || null, contactPhoneE164: phone, instructions: s.instructions || null });
   }
+  // Saved places (31): check the limit before posting, so a full list doesn't leave a half-done post.
+  const toSave = p.stops.map((s, i) => ({ stop: stops[i]!, label: s.saveAs === null || s.saveAs === undefined ? null : cleanPlaceLabel(s.saveAs) }));
+  if (p.stops.some((s, i) => typeof s.saveAs === 'string' && toSave[i]!.label === null)) {
+    return { error: t('post.errors.save_label'), field: 'stops' };
+  }
+  const labels = toSave.flatMap((x) => (x.label ? [x.label] : []));
+  if (labels.length) {
+    const { count, adding } = await placesToAdd(defaultDb(), session.claims, labels);
+    if (count + adding > MAX_SAVED_PLACES) return { error: t('post.errors.saved_places_full', { max: MAX_SAVED_PLACES }), field: 'stops' };
+  }
+  const afterPosting = async () => {
+    for (const x of toSave) {
+      if (!x.label) continue;
+      try {
+        await savePlace(defaultDb(), { userId: account.id, onClash: 'replace', place: { label: x.label, serviceAreaId: x.stop.serviceAreaId, lat: x.stop.lat, lng: x.stop.lng,
+          pinSource: x.stop.pinSource, landmark: x.stop.landmark, contactName: x.stop.contactName, contactPhoneE164: x.stop.contactPhoneE164 } });
+      } catch (e) {
+        // The errand is already posted; a place that can't be saved (checked above) mustn't undo that.
+        if (!(e instanceof PlaceError)) throw e;
+      }
+    }
+    await markPlacesUsed(defaultDb(), account.id, p.stops.flatMap((s) => (s.savedPlaceId ? [s.savedPlaceId] : [])));
+  };
+
   const windowEnd = p.windowKind === 'by_time' && p.windowLocal ? zonedLocalToUtc(p.windowLocal, market.timezone) : null;
   if (p.windowKind === 'by_time' && !windowEnd) return { error: t('post.errors.invalid_window'), field: 'window' };
 
@@ -101,6 +130,7 @@ export async function postErrandAction(locale: string, marketSlug: string, _prev
       if (e instanceof ErrandError) return errandError(e);
       throw e;
     }
+    await afterPosting();
     redirect(`/${locale}/${marketSlug}/errands/scheduled?ok=created`);
   }
 
@@ -115,6 +145,7 @@ export async function postErrandAction(locale: string, marketSlug: string, _prev
     if (e instanceof ErrandError) return errandError(e);
     throw e;
   }
+  await afterPosting();
   if (outcome.status === 'open') await onErrandPublished(outcome.errandId);
   redirect(`/${locale}/${marketSlug}/errands/${outcome.errandId}?${outcome.heldForReview ? 'held=1' : outcome.status === 'open' ? 'posted=1' : 'draft=1'}`);
 

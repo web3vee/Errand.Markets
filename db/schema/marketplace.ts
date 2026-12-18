@@ -23,6 +23,32 @@ export const places = pgTable('places', {
   createdAt,
 });
 
+/**
+ * Saved places (docs/architecture/31): a customer's own reusable stops ("Home", "Office"). Private to
+ * them; an errand gets its own copy in `places`, so editing or deleting a saved place never changes an
+ * errand, and Runners never see this table. No pin (null lat/lng) means "the area's centre".
+ */
+export const savedPlaces = pgTable(
+  'saved_places',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id').notNull().references(() => users.id),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    label: text('label').notNull(),
+    serviceAreaId: uuid('service_area_id').notNull().references(() => serviceAreas.id),
+    lat: numeric('lat', { precision: 9, scale: 6 }),
+    lng: numeric('lng', { precision: 9, scale: 6 }),
+    pinSource: pinSource('pin_source').notNull(),
+    landmark: text('landmark').notNull(),
+    contactName: text('contact_name'),
+    contactPhoneE164: text('contact_phone_e164'),
+    createdAt,
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('saved_places_label').on(t.userId, sql`lower(${t.label})`)],
+);
+
 export const errands = pgTable(
   'errands',
   {

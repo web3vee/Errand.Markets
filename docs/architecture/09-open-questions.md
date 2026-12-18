@@ -57,6 +57,7 @@
 | Q58 | **Price guidance from data** (29). How many taken errands like it before the suggested range comes from them rather than ops' starting range? | 20, from the last 90 days, most specific first: same area and distance, then same distance, then the kind of errand anywhere. | Built with default |
 | Q59 | **"Raise the price" nudge** (29). When, how often, how? | Once per errand, 2 hours after posting or halfway to expiry if sooner (not with under 15 min left), push and in-app, suggesting the typical price (or the top of the range if it's already above typical). | Built with default |
 | Q60 | **Starting price ranges** (29) per market and kind of errand, used until there's enough data. | Please provide (or ops set them at `/admin/pricing`). Until then a kind of errand shows no guidance until 20 errands like it have been taken. | Launch |
+| Q61 | **Saved places per person** (31). How many places can a customer save? | 10, one per name. Built with default |
 
 ## Blocking Stage 3 (auth)
 

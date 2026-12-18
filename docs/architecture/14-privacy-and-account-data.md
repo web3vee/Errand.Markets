@@ -32,6 +32,7 @@ This page covers the Terms of Service and Privacy Policy pages, "Download my dat
 | Safety alerts they raised; live locations they shared as a Runner ([15](./15-safety.md)) | How staff handled an alert (resolution notes) |
 | Payments, refunds, payouts, bank accounts (last 4) | File contents (uploads are listed, not attached) |
 | Identity checks (status, dates, reason code) | |
+| Saved places: name, area, pin, landmark, contact ([31](./31-saved-places.md)) | |
 | Notifications, push devices, count of people they blocked | |
 
 Money is in minor units, as text. The format is versioned (`format`, `version`).
@@ -64,6 +65,7 @@ The checks and the changes run in one transaction, under `FOR UPDATE` on the use
 | All roles revoked | Errands, events, offers, disputes, reports, ratings (the other side's record too) |
 | Runner profile: bio and emergency contact nulled, set offline; service areas removed | Messages and support messages (append-only; the other person still sees them) |
 | Their places: contact name, phone, address text and landmark cleared; pin rounded to 2 decimals (~1 km) | KYC verification rows, including the ID-number hash, so a banned person can't return with the same ID |
+| Saved places ([31](./31-saved-places.md)): deleted entirely | |
 | Payout accounts: full encrypted number and provider recipient removed (last 4 and bank name kept) | Their other uploaded files, for 180 days (see *Uploaded files* below) |
 | Push subscriptions, notifications and their deliveries, blocks they made, sandbox SMS outbox rows | Safety alerts they raised (evidence, like disputes) |
 | Live locations they shared as a Runner ([15](./15-safety.md)) | |
