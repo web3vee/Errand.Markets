@@ -98,7 +98,7 @@ checked with the palette validator against each mode's surface. Dark mode has it
 
 ## Not built yet
 
-- Alerts by SMS or email, per-admin alert settings, thresholds per market.
+- This daily summary is push only, with fixed thresholds. Operational problems (errands nobody takes, people waiting, money stuck) are [staff alerts](./32-staff-alerts.md), with channels per person and thresholds per market.
 - Category breakdowns, cohorts by week, export to CSV.
 - Precomputed rollups. The queries scan one market's errands in the period, using the
   `errands_market_status` and `errand_events_errand` indexes. That is fine at current volume; add a

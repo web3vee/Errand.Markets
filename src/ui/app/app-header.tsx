@@ -9,8 +9,10 @@ import { signOutAction } from './sign-out-action';
 import { LanguageSwitcher } from '@/ui/i18n/language-switcher';
 import { Dropdown } from '@/ui/primitives/dropdown';
 
-export async function AppHeader({ locale, marketSlug, marketName, account, sandbox, unread = 0, unreadChats = 0, unreadSupport = 0, languages = [] }: {
+export async function AppHeader({ locale, marketSlug, marketName, account, sandbox, unread = 0, unreadChats = 0, unreadSupport = 0, languages = [], openAlerts = 0 }: {
   locale: string; marketSlug: string; marketName: string; account: Account | null; sandbox: boolean; unread?: number; unreadChats?: number; unreadSupport?: number;
+  /** Staff alerts (32) the admin may see that are open (counted in the admin area only). */
+  openAlerts?: number;
   /** The market's UI languages; a switcher shows when there is more than one. */
   languages?: string[];
 }) {
@@ -25,6 +27,7 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
   const badge = unread ? pill(unread, 'unread-count') : null;
   const chatBadge = unreadChats ? pill(unreadChats, 'unread-chats') : null;
   const supportBadge = unreadSupport ? pill(unreadSupport, 'unread-support') : null;
+  const alertsBadge = openAlerts ? pill(openAlerts, 'open-alerts') : null;
   const links: { href: string; label: string; aria?: string; badge?: React.ReactNode; lead?: React.ReactNode }[] = account ? [
     { href: `${base}/errands`, label: t('nav.myErrands') },
     ...(isRunner ? [{ href: `${base}/${approved ? 'runner/errands' : 'runner/verify'}`, label: t('nav.findErrands') }] : []),
@@ -39,6 +42,7 @@ export async function AppHeader({ locale, marketSlug, marketName, account, sandb
     ...(isOps || isFinance ? [{ href: `/${locale}/admin/health`, label: t('adminHealth.nav') }] : []),
     ...(isFinance ? [{ href: `/${locale}/admin/payouts`, label: t('adminPayouts.nav') }, { href: `/${locale}/admin/refunds`, label: t('adminRefunds.nav') }, { href: `/${locale}/admin/business`, label: t('adminBusiness.nav') }, { href: `/${locale}/admin/promos`, label: t('adminPromos.nav') }] : []),
     ...(isConfig ? [{ href: `/${locale}/admin/setup`, label: t('adminSetup.nav') }] : []),
+    ...(isOps || isFinance || isSupport || isConfig ? [{ href: `/${locale}/admin/alerts`, label: t('adminAlerts.nav'), aria: openAlerts ? t('adminAlerts.navCount', { count: openAlerts }) : undefined, badge: alertsBadge }] : []),
   ] : [];
   return (
     <header className="border-b border-line print:hidden">

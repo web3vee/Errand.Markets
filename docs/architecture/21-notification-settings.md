@@ -22,6 +22,9 @@ Each notification type has a category and an `urgent` flag (`NOTIFICATION_TYPES`
 The locked categories are what someone needs to get paid, stay safe and keep their account working
 (Q47). The database refuses them in the off lists as well.
 
+Staff alerts ([32](./32-staff-alerts.md)) are in the account category, so these settings don't switch
+them off; staff choose push, text and email per kind of alert on `/admin/alerts` instead.
+
 ## Quiet hours
 
 A start and end time in market time (may run past midnight). Push and SMS for notifications that can

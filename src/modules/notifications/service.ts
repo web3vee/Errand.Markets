@@ -82,6 +82,11 @@ export const NOTIFICATION_TYPES = {
   payment_receipt: { push: false, sms: false, email: true, category: 'money', urgent: false },
   refund_receipt: { push: true, sms: false, email: true, category: 'money', urgent: false },
   business_invoice_due_soon: { push: true, sms: false, email: true, category: 'money', urgent: false },
+  // Staff alerts (32): to staff whose permission covers the market. Each person chooses push, SMS and
+  // email per kind of alert (passed as `channels`); 'account' so the general settings don't switch them off.
+  staff_alert: { push: true, sms: true, email: true, category: 'account', urgent: false },
+  staff_alert_urgent: { push: true, sms: true, email: true, category: 'account', urgent: true },
+  staff_alert_resolved: { push: true, sms: false, email: false, category: 'account', urgent: false },
 } as const satisfies Record<string, TypeSpec>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 
@@ -90,7 +95,11 @@ export type NotificationType = keyof typeof NOTIFICATION_TYPES;
  * `coalesceKey`: skip users who already have an UNREAD notification with the same key
  * (e.g. one "new messages" alert per conversation, not one per message).
  */
-export async function notify(db: Db, input: { userIds: string[]; marketId: string; type: NotificationType; payload: Record<string, unknown>; coalesceKey?: string; now?: Date }) {
+export async function notify(db: Db, input: {
+  userIds: string[]; marketId: string; type: NotificationType; payload: Record<string, unknown>; coalesceKey?: string; now?: Date;
+  /** Narrow the channels per person (staff alerts, 32): a channel goes out only if this allows it too. */
+  channels?: Map<string, { push: boolean; sms: boolean; email: boolean }>;
+}) {
   const ids = [...new Set(input.userIds)];
   if (!ids.length) return [];
   return asSystem(db, `notifications.notify ${input.type}`, async (tx) => {
@@ -112,7 +121,9 @@ export async function notify(db: Db, input: { userIds: string[]; marketId: strin
     await tx.insert(notifications).values(rows);
     const deliveries = rows.flatMap((n) => {
       const p = prefs.get(n.userId) ?? DEFAULT_PREFS;
-      const ch = channelsFor(spec, p);
+      const base = channelsFor(spec, p);
+      const only = input.channels?.get(n.userId);
+      const ch = only ? { push: base.push && only.push, sms: base.sms && only.sms, email: base.email && only.email } : base;
       const notBefore = m ? quietUntil(now, p, m.timeZone, spec.urgent) : null;
       return [
         ...(ch.push ? [{ id: uuidv7(), notificationId: n.id, channel: 'push' as const, notBefore }] : []),

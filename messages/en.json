@@ -811,6 +811,18 @@
     "price_nudge": {
       "title": "Nobody has taken “{title}” yet",
       "body": "Errands like it usually go for about {amount}. Raise the price to get it taken sooner."
+    },
+    "staff_alert": {
+      "title": "{market}, {kind, select, unfilled_errands {errands nobody has taken} kyc_waiting {identity checks waiting} disputes_waiting {disputes waiting} support_waiting {support chats waiting} refunds_stuck {refunds stuck} payouts_failed {failed payouts} recon_issues {payments that don’t match the books} setup_failing {setup check failing} other {an alert}}",
+      "body": "{reminder, select, yes {Still open. } other {}}{count, plural, one {One to deal with} other {# to deal with}}. Open Staff alerts for details."
+    },
+    "staff_alert_urgent": {
+      "title": "Urgent in {market}, {kind, select, unfilled_errands {errands nobody has taken} kyc_waiting {identity checks waiting} disputes_waiting {disputes waiting} support_waiting {support chats waiting} refunds_stuck {refunds stuck} payouts_failed {failed payouts} recon_issues {payments that don’t match the books} setup_failing {setup check failing} other {an alert}}",
+      "body": "{reminder, select, yes {Still open. } other {}}{count, plural, one {One to deal with} other {# to deal with}}. Open Staff alerts for details."
+    },
+    "staff_alert_resolved": {
+      "title": "Cleared in {market}, {kind, select, unfilled_errands {errands nobody has taken} kyc_waiting {identity checks waiting} disputes_waiting {disputes waiting} support_waiting {support chats waiting} refunds_stuck {refunds stuck} payouts_failed {failed payouts} recon_issues {payments that don’t match the books} setup_failing {setup check failing} other {an alert}}",
+      "body": "Nothing is waiting for this any more."
     }
   },
   "errandStatus": {
@@ -2191,6 +2203,76 @@
     "nudged": "Told to raise the price",
     "raisedAfterNudge": "{share} raised it",
     "filledAfterNudge": "Taken after being told"
+  },
+  "adminAlerts": {
+    "nav": "Alerts",
+    "navCount": "Alerts, {count} open",
+    "title": "Staff alerts",
+    "lead": "Problems in your markets that need someone: errands nobody takes, people waiting, money stuck, setup failing. An alert opens once, reminds every 4 hours until someone picks it up, and clears by itself when the problem is gone. You see the kinds your permissions cover.",
+    "open": "Open",
+    "openEmpty": "Nothing needs attention right now.",
+    "recent": "Cleared in the last 7 days",
+    "recentEmpty": "None.",
+    "urgent": "Urgent",
+    "count": "{count, plural, =0 {Nothing waiting} one {# to deal with} other {# to deal with}}",
+    "oldest": "oldest {ago}",
+    "openedAt": "Opened {when}",
+    "resolvedAt": "Cleared {when}",
+    "ackBy": "{name} is on it",
+    "someone": "Someone",
+    "snoozedUntil": "Snoozed until {when}",
+    "openPage": "Open",
+    "ack": "I’m on it",
+    "snooze": "Snooze",
+    "snoozeFor": "Snooze for",
+    "hours": "{count, plural, one {# hour} other {# hours}}",
+    "subs": "How you hear about alerts",
+    "subsLead": "Every alert also appears in your notifications. Text messages and email need a phone number or email address on your account. Urgent alerts don’t wait for your quiet hours.",
+    "push": "Push",
+    "sms": "Text message",
+    "email": "Email",
+    "channelFor": "{channel} for {kind}",
+    "saveSubs": "Save how I hear",
+    "settings": "Thresholds for {market}",
+    "settingsLead": "When each kind of alert opens in this market. You can change the kinds your permissions cover.",
+    "market": "Market",
+    "show": "Show",
+    "enabled": "On",
+    "minutes": "Waiting at least (minutes)",
+    "minCount": "Alert when at least",
+    "save": "Save",
+    "saveFor": "Save {kind}",
+    "kinds": {
+      "unfilled_errands": "Errands nobody has taken",
+      "kyc_waiting": "Identity checks waiting for a decision",
+      "disputes_waiting": "Disputes waiting",
+      "support_waiting": "Support chats waiting for a reply",
+      "refunds_stuck": "Refunds stuck",
+      "payouts_failed": "Failed payouts",
+      "recon_issues": "Payments that don’t match the books",
+      "setup_failing": "Setup check failing"
+    },
+    "help": {
+      "unfilled_errands": "Open errands no Runner has accepted after this long (not counting ones still offered to a saved Runner first).",
+      "kyc_waiting": "Runners whose identity check came back and wait for an admin’s decision.",
+      "disputes_waiting": "Open disputes nobody has resolved after this long.",
+      "support_waiting": "Support chats where the person wrote last and nobody from staff has answered.",
+      "refunds_stuck": "Refunds the provider refused or that need doing by hand, and ones still not sent after this long.",
+      "payouts_failed": "Runners whose latest payout failed. Clears when a new payout is made.",
+      "recon_issues": "Differences between the payment provider and our books, found by the daily reconciliation.",
+      "setup_failing": "The setup check, run once a day: a provider key, credit or setting that fails."
+    },
+    "ok": {
+      "acknowledged": "Marked as yours. No more reminders for this alert.",
+      "snoozed": "Snoozed. No reminders until then.",
+      "settings": "Thresholds saved. They apply from the next check (within 5 minutes).",
+      "subscriptions": "Saved how you hear about alerts."
+    },
+    "errors": {
+      "not_found": "That alert couldn’t be found.",
+      "not_allowed": "That alert has already cleared.",
+      "invalid": "Check the numbers: waiting time 0 to 43,200 minutes, and at least 1 to 1,000."
+    }
   },
   "rehire": {
     "heldTitle": "Offered to {name} first",
