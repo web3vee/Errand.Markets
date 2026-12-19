@@ -3,7 +3,7 @@ import { MARKETS, newPage, rand, signIn } from './helpers';
 
 /**
  * Small follow-ups to scheduled errands (docs/architecture/19): "Post this again" and "Repeat every week"
- * from a finished errand fill in a new one; a schedule can be edited in place.
+ * from a finished errand fill in a new one; a schedule can be edited in place, places included.
  */
 const m = MARKETS.ng;
 
@@ -63,4 +63,17 @@ test('post again, repeat weekly, then edit the schedule in place — NG', async 
   await expect(edited.getByTestId('schedule-rule')).toContainText('Every Tue, Fri at 6:30 PM');
   await expect(edited.getByTestId('schedule-rule')).toContainText('₦2,000.00');
   await expect(edited.getByTestId('schedule-next')).toContainText(/^Next: (Tue|Fri), /);
+
+  // Its places too: a new drop-off landmark and a stop first, kept when the edit form opens again.
+  await edited.getByRole('link', { name: `Edit “${title} and milk”` }).click();
+  await expect(cora.locator('#dropoff-landmark')).toHaveValue('Green gate by the pharmacy, Wuse 2');
+  await cora.locator('#dropoff-landmark').fill('Blue door, flat 4, Wuse 2');
+  await cora.getByLabel('The Runner needs to go somewhere first').check();
+  await cora.locator('#pickup-area').selectOption({ label: m.area });
+  await cora.locator('#pickup-landmark').fill('The usual bakery by the roundabout');
+  await cora.getByRole('button', { name: 'Save changes' }).click();
+  await expect(cora).toHaveURL(/errands\/scheduled\?ok=edited/);
+  await cora.getByTestId('schedule').filter({ hasText: `${title} and milk` }).getByRole('link', { name: `Edit “${title} and milk”` }).click();
+  await expect(cora.locator('#dropoff-landmark')).toHaveValue('Blue door, flat 4, Wuse 2');
+  await expect(cora.locator('#pickup-landmark')).toHaveValue('The usual bakery by the roundabout');
 });

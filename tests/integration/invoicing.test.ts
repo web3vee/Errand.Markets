@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { asUser } from '../../db/client';
-import { businessAccounts, businessInvoiceItems, businessInvoices, errands, paymentIntents, runnerProfiles, serviceAreas } from '../../db/schema';
+import { businessAccounts, businessInvoiceItems, businessInvoicePayments, businessInvoices, errands, paymentIntents, runnerProfiles, serviceAreas } from '../../db/schema';
 import { becomeRunner, updateRunnerProfile } from '@/modules/identity/service';
 import { acceptErrand, createErrand } from '@/modules/errands/service';
 import { cancelByCustomer, startErrand } from '@/modules/errands/fulfilment';
@@ -9,7 +9,9 @@ import { createBusiness, inviteMember, respondToInvite, BusinessError } from '@/
 import { billingDetails, billingFor, businessesForFinance, invoiceDetail, invoicesDueSoon, issueInvoices, listInvoices, markInvoicePaid, newlyOverdue, saveBillingDetails, setBilling } from '@/modules/business/invoicing';
 import { chargeErrandToBusiness, chargeTopupToBusiness, chargedToBusiness } from '@/modules/payments/on-account';
 import { trialBalance } from '@/modules/payments/ledger';
-import { beginFunding, executeRefund, PaymentError, requestTopup } from '@/modules/payments/service';
+import { beginFunding, executeRefund, ingestPaymentWebhook, PaymentError, requestTopup } from '@/modules/payments/service';
+import { attachInvoiceCheckout, beginInvoicePayment, invoicePaymentsToRefund, markInvoicePaymentRefunded, paymentsForInvoice } from '@/modules/payments/invoice-payments';
+import { internalChecks } from '@/modules/payments/oversight';
 import { SandboxPayments } from '@/providers/payments/sandbox';
 import type { ProviderContext } from '@/providers/types';
 import { firstAreaSlug } from '../fixtures/markets';
@@ -180,5 +182,111 @@ describe.each(['NG', 'VC'] as const)('invoice billing — %s', (code) => {
     expect((await db().select().from(businessAccounts).where(eq(businessAccounts.id, businessId)))[0]).toMatchObject({ billing: 'card', creditLimitMinor: null });
     const later = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 2, 12));
     expect((await issueInvoices(db(), later, [businessId]))).toHaveLength(1);
+  });
+});
+
+describe.each(['NG', 'VC'] as const)('paying an invoice online — %s', (code) => {
+  /** An invoice-billed team with one issued invoice for one errand charged to it. */
+  async function issued() {
+    const m = await market(code);
+    const t = await team(code);
+    const fin = await makeAdmin(code, ['finance']);
+    await setBilling(db(), { adminId: fin.id, scope: [m.id], businessId: t.businessId, billing: 'invoice', creditLimitMinor: 1_000_000n, termsDays: 14 });
+    const a = await accepted(code, t.pat, t.businessId);
+    await chargeErrandToBusiness(db(), { customerId: t.pat.id, errandId: a.errandId });
+    const now = new Date();
+    const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 2, 12));
+    const [inv] = await issueInvoices(db(), next, [t.businessId]);
+    return { m, fin, ...t, inv: inv!, pos: { id: t.businessId, marketId: m.id, currency: m.currencyCode } };
+  }
+  const webhook = (marketId: string, ev: { type: 'payment.succeeded'; intentId: string; amountMinor: bigint; currency: string } | { type: 'payment.failed'; intentId: string }, eventId = `evt-${crypto.randomUUID()}`) =>
+    ingestPaymentWebhook(db(), { providerKey: 'sandbox-pay', marketId, rawPayload: {}, verified: { valid: true, eventId, eventType: ev.type, events: [
+      ev.type === 'payment.succeeded'
+        ? { type: 'payment.succeeded', intentId: ev.intentId, providerRef: `sandbox-${ev.intentId}`, amount: { amountMinor: ev.amountMinor, currency: ev.currency } }
+        : { type: 'payment.failed', intentId: ev.intentId, providerRef: `sandbox-${ev.intentId}`, reason: 'declined' },
+    ] } });
+
+  it('an admin pays by card or bank link: the invoice is paid when the provider confirms, once', async () => {
+    const { m, ada, pat, val, inv, pos } = await issued();
+    const stranger = await makeUser(code, 'Sam');
+    // Only the team's admins can pay; others don't even find it.
+    await expect(beginInvoicePayment(db(), { payerId: pat.id, invoiceId: inv.invoiceId, provider: 'sandbox-pay' })).rejects.toMatchObject({ code: 'not_allowed' });
+    await expect(beginInvoicePayment(db(), { payerId: val.id, invoiceId: inv.invoiceId, provider: 'sandbox-pay' })).rejects.toMatchObject({ code: 'not_allowed' });
+    await expect(beginInvoicePayment(db(), { payerId: stranger.id, invoiceId: inv.invoiceId, provider: 'sandbox-pay' })).rejects.toMatchObject({ code: 'not_found' });
+
+    const { payment, reuse } = await beginInvoicePayment(db(), { payerId: ada.id, invoiceId: inv.invoiceId, provider: 'sandbox-pay' });
+    expect(reuse).toBe(false);
+    expect(payment).toMatchObject({ amountMinor: inv.amountMinor, status: 'created' });
+    await attachInvoiceCheckout(db(), payment.id, { providerRef: `sandbox-${payment.id}`, checkoutUrl: `/pay/sandbox?i=${payment.id}` });
+    // Back at the invoice before paying: the same checkout.
+    expect(await beginInvoicePayment(db(), { payerId: ada.id, invoiceId: inv.invoiceId, provider: 'sandbox-pay' })).toMatchObject({ reuse: true, payment: { id: payment.id } });
+    // Admins and finance can see it; posters can't.
+    expect((await paymentsForInvoice(db(), ada.claims, inv.invoiceId)).map((p) => p.id)).toEqual([payment.id]);
+    expect(await paymentsForInvoice(db(), pat.claims, inv.invoiceId)).toEqual([]);
+
+    const r = await webhook(m.id, { type: 'payment.succeeded', intentId: payment.id, amountMinor: inv.amountMinor, currency: m.currencyCode }, `evt-${payment.id}`);
+    expect(r.results[0]?.invoice?.paid).toMatchObject({ invoiceId: inv.invoiceId, payerId: ada.id, amountMinor: inv.amountMinor });
+    const [row] = await db().select().from(businessInvoices).where(eq(businessInvoices.id, inv.invoiceId));
+    expect(row).toMatchObject({ status: 'paid', paidVia: 'online', paymentId: payment.id, paidReference: `sandbox-${payment.id}`, markedPaidBy: null });
+    expect(await billingFor(db(), pos)).toMatchObject({ owedMinor: 0n, overdue: false });
+    expect((await webhook(m.id, { type: 'payment.succeeded', intentId: payment.id, amountMinor: inv.amountMinor, currency: m.currencyCode }, `evt-${payment.id}`)).outcome).toBe('duplicate');
+    await expect(beginInvoicePayment(db(), { payerId: ada.id, invoiceId: inv.invoiceId, provider: 'sandbox-pay' })).rejects.toMatchObject({ code: 'already_paid' });
+    await rejects(markInvoicePaid(db(), { adminId: (await makeAdmin(code, ['finance'])).id, scope: [m.id], invoiceId: inv.invoiceId, reference: 'TRF-1' }), BusinessError, 'already_paid');
+    await expect(trialBalance(db(), m.id, m.currencyCode)).resolves.toBe(0n);
+
+    // Clients only read; a paid payment and invoice are final.
+    await expectDbError(asUser(db(), ada.claims, (tx) => tx.insert(businessInvoicePayments).values({ id: crypto.randomUUID(), invoiceId: inv.invoiceId, businessId: pos.id, marketId: m.id,
+      payerId: ada.id, provider: 'sandbox-pay', amountMinor: inv.amountMinor, currency: m.currencyCode })), /permission denied/);
+    await expectDbError(db().update(businessInvoicePayments).set({ status: 'failed' }).where(eq(businessInvoicePayments.id, payment.id)), /cannot go from succeeded/);
+    await expectDbError(db().update(businessInvoices).set({ paidVia: 'transfer' }).where(eq(businessInvoices.id, inv.invoiceId)), /final/);
+  });
+
+  it('a declined payment can be tried again; only admins of that business can start one, for the whole invoice', async () => {
+    const { m, ada, pat, inv, pos } = await issued();
+    const { payment } = await beginInvoicePayment(db(), { payerId: ada.id, invoiceId: inv.invoiceId, provider: 'sandbox-pay' });
+    await attachInvoiceCheckout(db(), payment.id, { providerRef: `sandbox-${payment.id}`, checkoutUrl: '/x' });
+    await webhook(m.id, { type: 'payment.failed', intentId: payment.id });
+    expect((await db().select().from(businessInvoicePayments).where(eq(businessInvoicePayments.id, payment.id)))[0]!.status).toBe('failed');
+    const again = await beginInvoicePayment(db(), { payerId: ada.id, invoiceId: inv.invoiceId, provider: 'sandbox-pay' });
+    expect(again.reuse).toBe(false);
+    expect(again.payment.id).not.toBe(payment.id);
+    // Straight in the database: not for part of it, and not by a poster.
+    const row = { invoiceId: inv.invoiceId, businessId: pos.id, marketId: m.id, provider: 'sandbox-pay', currency: m.currencyCode };
+    await expectDbError(db().insert(businessInvoicePayments).values({ ...row, id: crypto.randomUUID(), payerId: ada.id, amountMinor: 1n }), /whole invoice/);
+    await expectDbError(db().insert(businessInvoicePayments).values({ ...row, id: crypto.randomUUID(), payerId: pat.id, amountMinor: inv.amountMinor }), /admins/);
+  });
+
+  it('paid twice (online after a transfer was marked) or the wrong amount: held for finance to refund', async () => {
+    const { m, fin, ada, inv } = await issued();
+    const { payment } = await beginInvoicePayment(db(), { payerId: ada.id, invoiceId: inv.invoiceId, provider: 'sandbox-pay' });
+    await attachInvoiceCheckout(db(), payment.id, { providerRef: `sandbox-${payment.id}`, checkoutUrl: '/x' });
+    // The transfer arrives first; the online checkout is dropped…
+    await markInvoicePaid(db(), { adminId: fin.id, scope: [m.id], invoiceId: inv.invoiceId, reference: 'TRF-555' });
+    expect((await db().select().from(businessInvoicePayments).where(eq(businessInvoicePayments.id, payment.id)))[0]).toMatchObject({ status: 'expired', failureReason: 'paid_by_transfer' });
+    // …but the card was charged anyway: that money isn't kept.
+    const r = await webhook(m.id, { type: 'payment.succeeded', intentId: payment.id, amountMinor: inv.amountMinor, currency: m.currencyCode });
+    expect(r.results[0]?.invoice).toMatchObject({ paid: null, refundDue: { paymentId: payment.id, reason: 'already_paid' } });
+    expect((await db().select().from(businessInvoices).where(eq(businessInvoices.id, inv.invoiceId)))[0]).toMatchObject({ paidVia: 'transfer', paidReference: 'TRF-555' });
+    await expect(trialBalance(db(), m.id, m.currencyCode)).resolves.toBe(0n);
+    const findings = await internalChecks(db(), { id: m.id, currency: m.currencyCode });
+    expect(findings).toContainEqual(expect.objectContaining({ kind: 'invoice_payment_refund_due', subjectKey: payment.id }));
+    expect((await invoicePaymentsToRefund(db(), [m.id])).map((p) => p.id)).toContain(payment.id);
+    expect(await invoicePaymentsToRefund(db(), [])).toEqual([]);
+
+    await expect(markInvoicePaymentRefunded(db(), { adminId: fin.id, scope: [m.id], paymentId: payment.id, reference: 'x' })).rejects.toMatchObject({ code: 'reference_required' });
+    await expect(markInvoicePaymentRefunded(db(), { adminId: fin.id, scope: [], paymentId: payment.id, reference: 'RF-1' })).rejects.toMatchObject({ code: 'not_found' });
+    await markInvoicePaymentRefunded(db(), { adminId: fin.id, scope: [m.id], paymentId: payment.id, reference: 'RF-123' });
+    await expect(markInvoicePaymentRefunded(db(), { adminId: fin.id, scope: [m.id], paymentId: payment.id, reference: 'RF-123' })).rejects.toMatchObject({ code: 'wrong_status' });
+    expect((await internalChecks(db(), { id: m.id, currency: m.currencyCode })).some((f) => f.subjectKey === payment.id)).toBe(false);
+    await expect(trialBalance(db(), m.id, m.currencyCode)).resolves.toBe(0n);
+
+    // The wrong amount: held too, and the invoice stays open.
+    const other = await issued();
+    const { payment: p2 } = await beginInvoicePayment(db(), { payerId: other.ada.id, invoiceId: other.inv.invoiceId, provider: 'sandbox-pay' });
+    const r2 = await webhook(m.id, { type: 'payment.succeeded', intentId: p2.id, amountMinor: other.inv.amountMinor - 1n, currency: m.currencyCode });
+    expect(r2.results[0]?.invoice?.refundDue).toMatchObject({ reason: 'amount_mismatch' });
+    expect((await db().select().from(businessInvoices).where(eq(businessInvoices.id, other.inv.invoiceId)))[0]!.status).toBe('open');
+    expect((await db().select().from(businessInvoicePayments).where(eq(businessInvoicePayments.id, p2.id)))[0]).toMatchObject({ status: 'refund_due', receivedMinor: other.inv.amountMinor - 1n });
+    await expect(trialBalance(db(), m.id, m.currencyCode)).resolves.toBe(0n);
   });
 });

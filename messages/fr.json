@@ -772,7 +772,7 @@
     },
     "business_invoice_issued": {
       "title": "Facture {number} pour {business}",
-      "body": "{amount} pour le mois dernier, à régler avant le {due}. Payez par virement en indiquant {number}."
+      "body": "{amount} pour le mois dernier, à régler avant le {due}. Payez en ligne, ou par virement en indiquant {number}."
     },
     "business_invoice_overdue": {
       "title": "La facture {number} est en retard",
@@ -798,7 +798,7 @@
     },
     "business_invoice_due_soon": {
       "title": "La facture {number} arrive à échéance",
-      "body": "{business} doit {amount}, à régler avant le {when}. Payez par virement en indiquant {number}."
+      "body": "{business} doit {amount}, à régler avant le {when}. Payez en ligne, ou par virement en indiquant {number}."
     },
     "team_errand_handled": {
       "title": "{name} a {action, select, confirmed {confirmé} other {annulé}} « {title} »",
@@ -823,6 +823,10 @@
     "staff_alert_resolved": {
       "title": "Réglé à {market}, {kind, select, unfilled_errands {courses que personne n’a prises} kyc_waiting {vérifications d’identité en attente} disputes_waiting {litiges en attente} support_waiting {conversations d’assistance en attente} refunds_stuck {remboursements bloqués} payouts_failed {versements échoués} recon_issues {paiements qui ne correspondent pas aux comptes} setup_failing {vérification de la configuration en échec} other {une alerte}}",
       "body": "Plus rien n’attend à ce sujet."
+    },
+    "business_invoice_paid": {
+      "title": "La facture {number} est payée",
+      "body": "{business} a payé {amount} en ligne. Merci."
     }
   },
   "errandStatus": {
@@ -1428,7 +1432,9 @@
     "sandboxManualRefunds": "Les remboursements de ce paiement doivent être faits par l’équipe (pour essayer l’écran Remboursements de l’admin)",
     "returning": "Vérification de votre paiement…",
     "notFound": "Paiement introuvable.",
-    "back": "Retour à la mission"
+    "back": "Retour à la mission",
+    "sandboxInvoiceMethods": "Une facture : le vrai paiement propose la carte et la banque.",
+    "backToInvoice": "Retour à la facture"
   },
   "earnings": {
     "title": "Gains",
@@ -1547,7 +1553,8 @@
       "payout_stuck": "Virement toujours en cours après 24 heures",
       "provider_payment_unrecorded": "Le prestataire a un paiement que nous n’avons pas enregistré",
       "amount_mismatch": "Montant différent de celui du prestataire",
-      "payment_missing_at_provider": "Nous avons enregistré un paiement que le prestataire ne liste pas"
+      "payment_missing_at_provider": "Nous avons enregistré un paiement que le prestataire ne liste pas",
+      "invoice_payment_refund_due": "Un paiement de facture doit être remboursé"
     }
   },
   "adminRefunds": {
@@ -2361,7 +2368,10 @@
       "not_paused": "Cette programmation n’est pas en pause.",
       "not_active": "Cette programmation n’est pas active.",
       "invalid_price": "Saisissez un prix supérieur à zéro.",
-      "invalid_title": "Donnez-lui un titre de 3 à 80 caractères, et des détails de 2 000 caractères au plus."
+      "invalid_title": "Donnez-lui un titre de 3 à 80 caractères, et des détails de 2 000 caractères au plus.",
+      "invalid_stops": "Ajoutez une livraison, et au plus un autre arrêt.",
+      "invalid_items": "Vérifiez les articles : chacun doit avoir un nom, une quantité de 1 à 999 et un prix.",
+      "invalid_runner": "Choisissez un de vos Runners enregistrés."
     },
     "new": "Programmer une course",
     "empty": "Rien n’est programmé. En publiant une course, choisissez « Plus tard » ou « Chaque semaine ».",
@@ -2399,9 +2409,10 @@
     "edit": "Modifier",
     "editName": "Modifier « {title} »",
     "editTitle": "Modifier la course programmée",
-    "editLead": "Changez ce qui est publié et quand. Les courses déjà publiées ne changent pas.",
-    "editHelp": "Les lieux, les articles et l’équipe restent les mêmes. Pour les changer, arrêtez celle-ci et programmez une nouvelle course.",
-    "save": "Enregistrer"
+    "editLead": "Modifiez ce qui est publié, où et quand. Les courses déjà publiées ne changent pas.",
+    "editHelp": "Le type de course, sa fréquence et l’équipe restent les mêmes. Pour les changer, arrêtez celle-ci et programmez une nouvelle course.",
+    "save": "Enregistrer",
+    "runnerUnavailable": "{name} (ne prend pas de courses pour le moment)"
   },
   "tips": {
     "title": "Laisser un pourboire à {name} ?",
@@ -2511,8 +2522,8 @@
     "due": "À régler avant le",
     "paidOn": "Payée le",
     "paidNotice": "Payée, référence {reference}. Merci.",
-    "howToPay": "Payez par virement en indiquant {number} comme référence. Nous la marquons payée à réception du virement.",
-    "payOverdue": "Cette facture est en retard. Payez par virement en indiquant {number} ; la facturation à l’équipe reprend dès réception.",
+    "howToPay": "Payez en ligne par carte ou par banque, ou par virement en indiquant {number} comme référence. Un virement est marqué payé à sa réception.",
+    "payOverdue": "Cette facture est en retard. Payez en ligne, ou par virement en indiquant {number} ; la facturation à l’équipe reprend dès qu’elle est payée.",
     "linesCaption": "Lignes de la facture {number}",
     "col": {
       "what": "Objet",
@@ -2528,12 +2539,30 @@
     "bankTitle": "Payer par virement bancaire",
     "payee": "Bénéficiaire : {name}",
     "quote": "Indiquez {number} comme référence.",
-    "bankMissing": "Nos coordonnées bancaires seront bientôt affichées ici. Contactez-nous via l’aide si vous en avez besoin maintenant."
+    "bankMissing": "Nos coordonnées bancaires seront bientôt affichées ici. Contactez-nous via l’aide si vous en avez besoin maintenant.",
+    "payOnlineTitle": "Payer en ligne",
+    "payOnlineHelp": "Par carte ou directement depuis votre compte bancaire. La facture est marquée payée dès que le paiement est confirmé.",
+    "payOnline": "Payer {amount}",
+    "payAdminsOnly": "Seuls les administrateurs de l’équipe peuvent payer cette facture.",
+    "paidOnlineThanks": "Paiement reçu. Merci.",
+    "paidOnlineNotice": "Payée en ligne, référence {reference}. Merci.",
+    "bankTitleOr": "Ou payer par virement",
+    "payErrors": {
+      "not_found": "Nous n’avons pas trouvé cette facture.",
+      "not_allowed": "Seuls les administrateurs de l’équipe peuvent payer ses factures.",
+      "already_paid": "Cette facture est déjà payée.",
+      "payments_unavailable": "Le paiement en ligne n’est pas encore disponible sur ce marché. Merci de payer par virement.",
+      "checkout_failed": "Nous n’avons pas pu ouvrir la page de paiement. Veuillez réessayer.",
+      "payment_failed": "Le paiement n’a pas abouti. Rien n’a été débité ; vous pouvez réessayer.",
+      "payment_pending": "Nous attendons la confirmation du paiement. Cette page l’affichera comme payée dès qu’elle arrivera.",
+      "refund_due": "Cette facture était déjà payée : ce paiement sera remboursé. Contactez-nous via l’Aide pour toute question.",
+      "rate_limited": "Trop de tentatives. Veuillez patienter un moment puis réessayer."
+    }
   },
   "adminBusiness": {
     "nav": "Facturation entreprises",
     "title": "Facturation des entreprises",
-    "intro": "Activez la facturation mensuelle pour les entreprises de confiance, et marquez les factures payées à réception de leur virement.",
+    "intro": "Activez la facturation mensuelle pour les entreprises de confiance. Les entreprises peuvent payer leurs factures en ligne ; marquez-en une payée ici à réception d’un virement.",
     "saved": "Facturation enregistrée.",
     "paid": "Facture marquée comme payée.",
     "none": "Pas encore de compte entreprise dans vos marchés.",
@@ -2560,14 +2589,25 @@
       "invalid_terms": "Choisissez un délai de paiement.",
       "reference_required": "Saisissez la référence du virement (3 à 100 caractères).",
       "already_paid": "Cette facture est déjà payée.",
-      "invalid_bank_details": "Saisissez un bénéficiaire (2 à 100 caractères) et des coordonnées (5 à 500)."
+      "invalid_bank_details": "Saisissez un bénéficiaire (2 à 100 caractères) et des coordonnées (5 à 500).",
+      "wrong_status": "Ce paiement n’attend pas de remboursement."
     },
     "bankTitle": "Coordonnées bancaires sur les factures",
     "bankHelp": "Imprimées sur chaque facture ouverte du marché, telles qu’écrites.",
     "payee": "Nom du bénéficiaire",
     "bankDetails": "Banque, titulaire et numéro de compte, code agence",
     "saveBank": "Enregistrer les coordonnées",
-    "bankSaved": "Coordonnées bancaires enregistrées."
+    "bankSaved": "Coordonnées bancaires enregistrées.",
+    "paidOnlineLine": "Payée en ligne le {date}, référence {reference}",
+    "refunded": "Marqué comme remboursé.",
+    "refundDueTitle": "Paiements de factures à rembourser",
+    "refundDueHelp": "Argent payé en ligne qui n’était pas dû. Remboursez-le depuis le tableau de bord du prestataire de paiement ou par virement, puis saisissez la référence.",
+    "refundDueReason": {
+      "already_paid": "La facture était déjà payée",
+      "amount_mismatch": "Le montant ne correspondait pas à la facture"
+    },
+    "refundReference": "Référence du remboursement",
+    "markRefunded": "Marquer remboursé"
   },
   "invite": {
     "title": "Inviter des proches",

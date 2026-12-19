@@ -42,10 +42,27 @@ export async function chargeTopupToBusiness(customerId: string, topupId: string)
   await afterApply([await charge(defaultDb(), { customerId, topupId })]);
 }
 
+/**
+ * Business invoicing (22): a team admin pays an open invoice online, by card or bank link, through the
+ * market's payment provider. Same checkout, webhook and return page as an errand payment.
+ */
+export async function startInvoiceCheckout(market: Market, locale: string, payer: Customer, invoiceId: string) {
+  const m = await import('@/modules/payments/invoice-payments');
+  return checkout(market, locale, payer, async (provider) => {
+    const { payment, reuse } = await m.beginInvoicePayment(defaultDb(), { payerId: payer.id, invoiceId, provider });
+    return { intent: payment, reuse };
+  }, `Invoice ${invoiceId}`, { attach: m.attachInvoiceCheckout, abandon: m.abandonInvoicePayment, methods: ['card', 'bank'] });
+}
+
 /** Who pays. Email (Google accounts have one) goes to the provider; Paystack needs one per payment. */
 type Customer = { id: string; phoneE164: string; email?: string | null };
 type Begin = (provider: string) => Promise<{ intent: { id: string; amountMinor: bigint; currency: string; checkoutUrl: string | null }; reuse: boolean }>;
-async function checkout(market: Market, locale: string, customer: Customer, begin: Begin, description: string) {
+type CheckoutOptions = {
+  attach: (db: ReturnType<typeof defaultDb>, id: string, r: { providerRef: string; checkoutUrl: string }) => Promise<void>;
+  abandon: (db: ReturnType<typeof defaultDb>, id: string, reason: string) => Promise<void>;
+  methods?: ('card' | 'bank')[];
+};
+async function checkout(market: Market, locale: string, customer: Customer, begin: Begin, description: string, opts: CheckoutOptions = { attach: attachCheckout, abandon: abandonIntent }) {
   const db = defaultDb();
   const { ctx, payment } = providersFor(market, locale);
   let provider;
@@ -61,12 +78,12 @@ async function checkout(market: Market, locale: string, customer: Customer, begi
   try {
     const out = await provider.createCheckout(ctx, {
       intentId: intent.id, amount: { amountMinor: intent.amountMinor, currency: intent.currency }, customer: { id: customer.id, phoneE164: customer.phoneE164, email: customer.email ?? null },
-      returnUrl: `${base}/${locale}/${market.slug}/pay/return?i=${intent.id}`, description,
+      returnUrl: `${base}/${locale}/${market.slug}/pay/return?i=${intent.id}`, description, ...(opts.methods ? { methods: opts.methods } : {}),
     });
-    await attachCheckout(db, intent.id, out);
+    await opts.attach(db, intent.id, out);
     return out.checkoutUrl;
   } catch (e) {
-    await abandonIntent(db, intent.id, String(e));
+    await opts.abandon(db, intent.id, String(e));
     reportError('checkout.failed', e, { market: market.code, provider: provider.key, intentId: intent.id });
     throw new PaymentError('checkout_failed');
   }
@@ -88,6 +105,13 @@ async function afterApply(results: ApplyResult[]) {
     if (r.tip) {
       const { onTip } = await import('./workflows');
       await onTip(r.tip);
+    }
+    if (r.invoice?.paid) {
+      const { onInvoicePaid } = await import('./workflows');
+      await onInvoicePaid(r.invoice.paid);
+    }
+    if (r.invoice?.refundDue) {
+      alert('invoice_payment.refund_due', { paymentId: r.invoice.refundDue.paymentId, reason: r.invoice.refundDue.reason }, { level: 'warning', fingerprint: ['invoice_payment.refund_due'] });
     }
     if (r.payout && r.payout.outcome !== 'reversed') {
       const { notifyPayout } = await import('./payouts');
@@ -158,6 +182,26 @@ export async function recheckOnReturn(intentId: string) {
   if (truth?.status === 'succeeded') await afterApply([await applyVerifiedPayment(db, { intentId: intent.id, providerRef: truth.providerRef, amount: truth.amount, fee: truth.fee })]);
   else if (truth?.status === 'failed') await asSystem(db, 'payments.recheck failed', (tx) => applyPaymentFailed(tx, { intentId: intent.id, reason: truth.reason }));
   return intentForRecheck(db, intentId);
+}
+
+/**
+ * A team admin came back from paying an invoice (22). As for errands, the redirect proves nothing: we ask
+ * the provider where we can. Returns the payment as it stands, or null if it isn't one.
+ */
+export async function recheckInvoicePaymentOnReturn(paymentId: string) {
+  const db = defaultDb();
+  const m = await import('@/modules/payments/invoice-payments');
+  const p = await m.invoicePaymentById(db, paymentId);
+  if (!p || (p.status !== 'pending' && p.status !== 'created')) return p;
+  const market = await getMarketById(p.marketId);
+  if (!market?.id) return p;
+  const { ctx, payment } = providersFor(market, market.uiLanguages[0] ?? 'en');
+  const provider = payment();
+  if (!provider.capabilities.statusQuery) return p;
+  const truth = await provider.getPayment(ctx, p.id).catch(() => null);
+  if (truth?.status === 'succeeded') await afterApply([{ funded: null, refundIds: [], invoice: await m.applyVerifiedInvoicePayment(db, { paymentId: p.id, providerRef: truth.providerRef, amount: truth.amount, fee: truth.fee }) }]);
+  else if (truth?.status === 'failed') await asSystem(db, 'payments.invoice recheck failed', (tx) => m.applyInvoicePaymentFailed(tx, { paymentId: p.id, reason: truth.reason }));
+  return m.invoicePaymentById(db, paymentId);
 }
 
 /** Send requested refunds to the provider (after the transaction that created them has committed). */

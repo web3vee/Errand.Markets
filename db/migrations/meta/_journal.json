@@ -421,6 +421,20 @@
       "when": 1797637736665,
       "tag": "0059_staff_alerts_security",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797639663426,
+      "tag": "0060_invoice_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797639664562,
+      "tag": "0061_invoice_payments_security",
+      "breakpoints": true
     }
   ]
 }

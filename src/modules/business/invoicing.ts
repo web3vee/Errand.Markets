@@ -4,8 +4,8 @@
  * - Finance staff turn invoice billing on for a business, with a credit limit and payment terms.
  * - On the 1st of each month (market time) the sweep issues one invoice per business for everything on
  *   its account that isn't invoiced yet: charges and top-ups, less refunds (as credits).
- * - The business pays by bank transfer; finance marks it paid with the reference. While an invoice is
- *   overdue, nothing more can be charged to the account (posters can still pay by card).
+ * - The business pays online (card or bank link, payments/invoice-payments.ts), or by bank transfer that
+ *   finance marks paid with the reference. While an invoice is overdue, nothing more can be charged to the account (posters can still pay by card).
  */
 import { and, asc, desc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { asSystem, asUser, type Db, type JwtClaims } from '../../../db/client';
@@ -13,6 +13,7 @@ import { businessAccounts, businessInvoiceItems, businessInvoices, businessMembe
 import { uuidv7 } from '@/lib/ids';
 import { post } from '../payments/ledger';
 import { accountPosition } from '../payments/on-account';
+import { expireInvoiceCheckouts } from '../payments/invoice-payments';
 import { accountProvider, BILLING_MODES, dueDate, INVOICED_KINDS, invoiceNumber, isOverdue, periodToInvoice, TERMS_CHOICES } from './domain/billing';
 import { BusinessError } from './service';
 
@@ -100,7 +101,9 @@ export async function markInvoicePaid(db: Db, input: { adminId: string; scope: S
     const [i] = await tx.select().from(businessInvoices).where(eq(businessInvoices.id, input.invoiceId)).for('update');
     if (!i || !inScope(input.scope, i.marketId)) throw new BusinessError('not_found');
     if (i.status !== 'open') throw new BusinessError('already_paid');
-    await tx.update(businessInvoices).set({ status: 'paid', paidAt: now, paidReference: reference, markedPaidBy: input.adminId }).where(eq(businessInvoices.id, i.id));
+    await tx.update(businessInvoices).set({ status: 'paid', paidAt: now, paidVia: 'transfer', paidReference: reference, markedPaidBy: input.adminId }).where(eq(businessInvoices.id, i.id));
+    // An online checkout someone started is dropped; if it's paid anyway, that money is held for a refund.
+    await expireInvoiceCheckouts(tx, i.id, 'paid_by_transfer');
     await post(tx, { marketId: i.marketId, currency: i.currency, kind: 'invoice_paid', idempotencyKey: `invoice_paid:${i.id}`, createdBy: input.adminId, memo: { invoiceId: i.id, reference },
       legs: [
         { purpose: 'bank_operating', owner: { type: 'platform' }, side: 'debit', amountMinor: i.amountMinor },

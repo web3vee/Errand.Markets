@@ -119,6 +119,8 @@ export interface PaymentProvider {
   readonly capabilities: PaymentCapabilities;
   createCheckout(ctx: ProviderContext, input: {
     intentId: string; amount: Money; customer: { id: string; phoneE164: string; email: string | null }; returnUrl: string; description: string;
+    /** Ways to pay offered at checkout, where the provider lets us choose (invoices: card or bank link). Absent: the provider's default. */
+    methods?: ('card' | 'bank')[];
   }): Promise<{ providerRef: string; checkoutUrl: string }>;
   /** Provider truth. Only called when `capabilities.statusQuery`. */
   getPayment(ctx: ProviderContext, intentId: string): Promise<NormalizedPayment>;

@@ -102,6 +102,10 @@ export const businessInvoices = pgTable(
     paidAt: timestamp('paid_at', { withTimezone: true }),
     paidReference: text('paid_reference'),
     markedPaidBy: uuid('marked_paid_by').references(() => users.id),
+    /** How it was paid: `transfer` (finance marked a bank transfer) or `online` (card or bank link, 22). */
+    paidVia: text('paid_via'),
+    /** The online payment that paid it, when paid online. */
+    paymentId: uuid('payment_id'),
     overdueNotifiedAt: timestamp('overdue_notified_at', { withTimezone: true }),
     /** The reminder a few days before it's due (27). */
     dueRemindedAt: timestamp('due_reminded_at', { withTimezone: true }),
@@ -122,6 +126,44 @@ export const businessInvoiceItems = pgTable(
     at: timestamp('at', { withTimezone: true }).notNull(),
   },
   (t) => [index('business_invoice_items_invoice').on(t.invoiceId)],
+);
+
+/**
+ * Paying an invoice online (docs/architecture/22): a business admin pays by card or bank link through the
+ * market's payment provider. Our id is the provider's reference, like payment_intents. At most one live
+ * attempt per invoice. Money that arrives for an invoice that's already paid (or the wrong amount) is
+ * held as `refund_due` until finance refunds it.
+ */
+export const businessInvoicePayments = pgTable(
+  'business_invoice_payments',
+  {
+    id: uuid('id').primaryKey(),
+    invoiceId: uuid('invoice_id').notNull().references(() => businessInvoices.id),
+    businessId: uuid('business_id').notNull().references(() => businessAccounts.id),
+    marketId: uuid('market_id').notNull().references(() => markets.id),
+    payerId: uuid('payer_id').notNull().references(() => users.id),
+    provider: text('provider').notNull(),
+    providerRef: text('provider_ref'),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    /** created | pending | succeeded | failed | expired | refund_due | refunded */
+    status: text('status').notNull().default('created'),
+    checkoutUrl: text('checkout_url'),
+    providerFeeMinor: bigint('provider_fee_minor', { mode: 'bigint' }),
+    /** What actually arrived, when it differs from amount_minor or the invoice was already paid. */
+    receivedMinor: bigint('received_minor', { mode: 'bigint' }),
+    failureReason: text('failure_reason'),
+    succeededAt: timestamp('succeeded_at', { withTimezone: true }),
+    refundReference: text('refund_reference'),
+    refundedBy: uuid('refunded_by').references(() => users.id),
+    refundedAt: timestamp('refunded_at', { withTimezone: true }),
+    createdAt,
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('business_invoice_payments_invoice').on(t.invoiceId),
+    uniqueIndex('business_invoice_payments_one_live').on(t.invoiceId).where(sql`status in ('created', 'pending', 'succeeded')`),
+  ],
 );
 
 /** Where businesses send bank transfers for invoices, per market (27). Set by finance. */

@@ -3,7 +3,7 @@
  */
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { asSystem, type Db, type Tx } from '../../../db/client';
-import { chargebacks, disputes, errands, errandTips, paymentIntents, payouts, reconciliationIssues, refunds } from '../../../db/schema';
+import { businessInvoicePayments, chargebacks, disputes, errands, errandTips, paymentIntents, payouts, reconciliationIssues, refunds } from '../../../db/schema';
 import { uuidv7 } from '@/lib/ids';
 import type { Money } from '@/providers/types';
 import { recordEvent } from '../errands/service';
@@ -118,6 +118,10 @@ export async function internalChecks(db: Db, market: { id: string; currency: str
   const stuckPayouts = await db.select({ id: payouts.id, status: payouts.status }).from(payouts)
     .where(and(eq(payouts.marketId, market.id), eq(payouts.status, 'processing'), lt(payouts.createdAt, new Date(now.getTime() - H24))));
   for (const p of stuckPayouts) out.push({ kind: 'payout_stuck', subjectKey: p.id, detail: {} });
+  // An invoice paid twice (or for the wrong amount, 22): finance refunds it from /admin/business.
+  const held = await db.select({ id: businessInvoicePayments.id, received: businessInvoicePayments.receivedMinor, reason: businessInvoicePayments.failureReason }).from(businessInvoicePayments)
+    .where(and(eq(businessInvoicePayments.marketId, market.id), eq(businessInvoicePayments.status, 'refund_due')));
+  for (const h of held) out.push({ kind: 'invoice_payment_refund_due', subjectKey: h.id, detail: { amountMinor: h.received?.toString() ?? null, reason: h.reason } });
   return out;
 }
 
@@ -126,6 +130,13 @@ export async function providerChecks(db: Db, market: { id: string }, provider: s
   const out: Finding[] = [];
   const ours = await db.select({ id: paymentIntents.id, amount: paymentIntents.amountMinor, status: paymentIntents.status, succeededAt: paymentIntents.succeededAt }).from(paymentIntents)
     .where(and(eq(paymentIntents.marketId, market.id), eq(paymentIntents.provider, provider)));
+  // Invoice payments (22) go through the same provider: money that arrived counts as recorded, whatever happened next.
+  const invoicePaid = await db.select({ id: businessInvoicePayments.id, amount: sql<string>`coalesce(${businessInvoicePayments.receivedMinor}, ${businessInvoicePayments.amountMinor})::text`,
+    status: businessInvoicePayments.status, succeededAt: businessInvoicePayments.succeededAt }).from(businessInvoicePayments)
+    .where(and(eq(businessInvoicePayments.marketId, market.id), eq(businessInvoicePayments.provider, provider)));
+  for (const p of invoicePaid) {
+    ours.push({ id: p.id, amount: BigInt(p.amount), status: (['succeeded', 'refund_due', 'refunded'].includes(p.status) ? 'succeeded' : 'pending') as typeof ours[number]['status'], succeededAt: p.succeededAt });
+  }
   const byId = new Map(ours.map((o) => [o.id, o]));
   const theirs = new Map(settled.map((s) => [s.intentId, s]));
   for (const s of settled) {
@@ -164,7 +175,7 @@ export async function recordFindings(db: Db, marketId: string, kinds: string[], 
     return { total: findings.length, opened };
   });
 }
-export const INTERNAL_KINDS = ['trial_balance', 'escrow_left', 'payouts_in_transit', 'refund_stuck', 'payout_stuck'];
+export const INTERNAL_KINDS = ['trial_balance', 'escrow_left', 'payouts_in_transit', 'refund_stuck', 'payout_stuck', 'invoice_payment_refund_due'];
 export const PROVIDER_KINDS = ['provider_payment_unrecorded', 'amount_mismatch', 'payment_missing_at_provider'];
 
 export async function listIssues(db: Db, scope: Scope) {

@@ -12,7 +12,7 @@ import { cleanWeekdays, firstRunAllowed, isLocalDate, isLocalTime, isWindowChoic
  */
 
 export class ScheduleError extends Error {
-  constructor(public readonly code: 'not_found' | 'invalid_time' | 'invalid_days' | 'invalid_until' | 'invalid_window' | 'no_runs' | 'too_many' | 'ended' | 'not_paused' | 'not_active' | 'invalid_title') { super(code); }
+  constructor(public readonly code: 'not_found' | 'invalid_time' | 'invalid_days' | 'invalid_until' | 'invalid_window' | 'no_runs' | 'too_many' | 'ended' | 'not_paused' | 'not_active' | 'invalid_title' | 'invalid_stops' | 'invalid_items' | 'invalid_runner') { super(code); }
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -156,7 +156,17 @@ export async function skipNextRun(db: Db, customerId: string, scheduleId: string
   });
 }
 
-export type ScheduleEdit = { title: string; description: string; priceMinor: bigint; windowMinutes: number | null; rule: RuleInput };
+/**
+ * What an edit changes. Title, details, price, time window and the rule are always sent; places, items and
+ * the saved Runner are changed only when given (undefined keeps what the schedule has).
+ */
+export type ScheduleEdit = {
+  title: string; description: string; priceMinor: bigint; windowMinutes: number | null; rule: RuleInput;
+  stops?: StopInput[];
+  requiresPurchase?: boolean; items?: { name: string; qty: number; estUnitPriceMinor: bigint }[];
+  /** Rehire (17): offered first to this saved Runner; null for everyone. */
+  offerFirstTo?: string | null;
+};
 
 /** The fields the edit form shows, for the owner only (RLS). */
 export async function scheduleForEdit(db: Db, claims: JwtClaims, scheduleId: string) {
@@ -168,26 +178,47 @@ export async function scheduleForEdit(db: Db, claims: JwtClaims, scheduleId: str
 }
 
 /**
- * Edit a schedule in place: what's posted (title, details, price, time window) and when. Its kind
- * (once or weekly), places, items and team stay as they are; for those, stop it and schedule a new
- * one. The template is checked again as for a new schedule, and the next run is worked out afresh
- * from now. A paused schedule stays paused. Errands it already posted don't change.
+ * Edit a schedule in place: what's posted (title, details, price, time window, places, items, the saved
+ * Runner) and when. Its kind (once or weekly), category and team stay as they are. The template is checked
+ * again as for a new schedule, and the next run is worked out afresh from now. A paused schedule stays
+ * paused. Errands it already posted don't change.
  */
 export async function updateSchedule(db: Db, customerId: string, scheduleId: string, edit: ScheduleEdit, now = new Date()) {
   if (!isWindowChoice(edit.windowMinutes)) throw new ScheduleError('invalid_window');
   // Same limits as the post form (its schema checks them there).
   if (edit.title.trim().length < 3 || edit.title.trim().length > 80 || edit.description.length > 2000) throw new ScheduleError('invalid_title');
+  if (edit.stops && (edit.stops.length < 1 || edit.stops.length > 3)) throw new ScheduleError('invalid_stops');
+  if (edit.items && (edit.items.length > 30 || edit.items.some((i) => !i.name.trim() || i.name.length > 80 || !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 999 || i.estUnitPriceMinor < 0n))) {
+    throw new ScheduleError('invalid_items');
+  }
+  if (edit.offerFirstTo && !UUID.test(edit.offerFirstTo)) throw new ScheduleError('invalid_runner');
   const current = await asSystem(db, 'schedules.update read (owner)', (tx) => own(tx, customerId, scheduleId));
   if (current.status === 'ended') throw new ScheduleError('ended');
   if (edit.rule.kind !== current.kind) throw new ScheduleError('invalid_time');
   const { rule, first } = planRule(edit.rule, await timezoneOf(db, current.marketId), now);
-  const template: ScheduleTemplate = { ...(current.template as ScheduleTemplate), title: edit.title, description: edit.description, priceMinor: edit.priceMinor.toString(), windowMinutes: edit.windowMinutes };
-  await validateErrandInput(db, { ...errandInputFor({ ...current, template }, first, false), scheduleId: null }, first);
+  const was = current.template as ScheduleTemplate;
+  const requiresPurchase = edit.requiresPurchase ?? was.requiresPurchase;
+  const template: ScheduleTemplate = {
+    ...was, title: edit.title, description: edit.description, priceMinor: edit.priceMinor.toString(), windowMinutes: edit.windowMinutes,
+    requiresPurchase,
+    items: !requiresPurchase ? [] : edit.items ? edit.items.map((i) => ({ name: i.name.trim(), qty: i.qty, estUnitPriceMinor: i.estUnitPriceMinor.toString() })) : was.items,
+    stops: edit.stops ?? was.stops,
+    offerFirstTo: edit.offerFirstTo === undefined ? was.offerFirstTo : edit.offerFirstTo,
+  };
+  const input = { ...errandInputFor({ ...current, template }, first, false), scheduleId: null };
+  try {
+    await validateErrandInput(db, input, first);
+  } catch (e) {
+    // A saved Runner the schedule already had who can't take errands right now: kept, as each run falls back to
+    // everyone (Q44). Choosing one who's unavailable is refused.
+    if (!(e instanceof ErrandError) || e.code !== 'saved_runner_unavailable' || template.offerFirstTo !== was.offerFirstTo) throw e;
+    await validateErrandInput(db, { ...input, offerFirstTo: null }, first);
+  }
   return asSystem(db, 'schedules.update (owner)', async (tx) => {
     const s = await own(tx, customerId, scheduleId);
     if (s.status === 'ended') throw new ScheduleError('ended');
     await tx.update(errandSchedules).set({
-      title: edit.title, template, nextRunAt: first,
+      title: edit.title, template, nextRunAt: first, updatedAt: now,
       ...(rule.kind === 'once' ? { firstRunAt: first } : { weekdays: rule.weekdays, localTime: rule.localTime, untilDate: rule.untilDate }),
     }).where(eq(errandSchedules.id, s.id));
     return { nextRunAt: first };

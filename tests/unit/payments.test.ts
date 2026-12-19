@@ -57,6 +57,12 @@ describe('Paystack adapter', () => {
     expect(c.url).toBe('https://api.paystack.co/transaction/initialize');
     expect((c.init.headers as Record<string, string>).authorization).toBe(`Bearer ${secretKey}`);
     expect(JSON.parse(String(c.init.body))).toMatchObject({ amount: '262500', currency: 'NGN', reference: 'i-1', email: 'u-1@customers.example', callback_url: 'https://app/r' });
+    expect(JSON.parse(String(c.init.body)).channels).toBeUndefined(); // Paystack's own default for errands
+  });
+  it('initialize for an invoice offers card and bank (pay-with-bank and bank transfer)', async () => {
+    const p = new PaystackPayments({ secretKey, customerEmailDomain: 'customers.example', currency: 'NGN', fetch: fakeFetch({ status: true, message: 'ok', data: { authorization_url: 'https://checkout.paystack.com/y', reference: 'p-1' } }) });
+    await p.createCheckout(ctx, { intentId: 'p-1', amount: { amountMinor: 500000n, currency: 'NGN' }, customer: { id: 'u-1', email: null }, returnUrl: 'https://app/r', description: 'Invoice', methods: ['card', 'bank'] });
+    expect(JSON.parse(String(calls.at(-1)!.init.body)).channels).toEqual(['card', 'bank', 'bank_transfer']);
   });
   it('verify maps status, amount and fees', async () => {
     const p = new PaystackPayments({ secretKey, customerEmailDomain: 'x', currency: 'NGN', fetch: fakeFetch({ status: true, message: 'ok', data: { status: 'success', reference: 'i-1', amount: 262500, currency: 'NGN', fees: 4038 } }) });
