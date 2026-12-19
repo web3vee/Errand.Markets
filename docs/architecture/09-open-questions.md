@@ -58,6 +58,7 @@
 | Q59 | **"Raise the price" nudge** (29). When, how often, how? | Once per errand, 2 hours after posting or halfway to expiry if sooner (not with under 15 min left), push and in-app, suggesting the typical price (or the top of the range if it's already above typical). | Built with default |
 | Q60 | **Starting price ranges** (29) per market and kind of errand, used until there's enough data. | Please provide (or ops set them at `/admin/pricing`). Until then a kind of errand shows no guidance until 20 errands like it have been taken. | Launch |
 | Q61 | **Saved places per person** (31). How many places can a customer save? | 10, one per name. Built with default |
+| Q62 | **Staff alert thresholds and reminders** (32). When should each kind of alert open, and how often should an open one remind? | Errands nobody took: 3 or more after 60 min. Support chats: 1 after 60 min. Identity checks, disputes, refunds: 1 after 24 h. Failed payouts, money mismatches, setup failures: at once. Remind every 4 hours until acknowledged or snoozed. Ops can change thresholds per market. Built with default |
 
 ## Blocking Stage 3 (auth)
 

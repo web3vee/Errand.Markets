@@ -407,6 +407,20 @@
       "when": 1797635675903,
       "tag": "0057_saved_places_security",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797637735766,
+      "tag": "0058_staff_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797637736665,
+      "tag": "0059_staff_alerts_security",
+      "breakpoints": true
     }
   ]
 }
