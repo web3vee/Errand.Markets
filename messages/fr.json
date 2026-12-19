@@ -812,6 +812,18 @@
       "title": "Personne n’a encore pris « {title} »",
       "body": "Les courses de ce type se font généralement autour de {amount}. Augmentez le prix pour qu’elle soit prise plus vite."
     },
+    "staff_alert": {
+      "title": "{market}, {kind, select, unfilled_errands {courses que personne n’a prises} kyc_waiting {vérifications d’identité en attente} disputes_waiting {litiges en attente} support_waiting {conversations d’assistance en attente} refunds_stuck {remboursements bloqués} payouts_failed {versements échoués} recon_issues {paiements qui ne correspondent pas aux comptes} setup_failing {vérification de la configuration en échec} other {une alerte}}",
+      "body": "{reminder, select, yes {Toujours ouvert. } other {}}{count, plural, one {Un élément à traiter} other {# éléments à traiter}}. Ouvrez Alertes de l’équipe pour le détail."
+    },
+    "staff_alert_urgent": {
+      "title": "Urgent à {market}, {kind, select, unfilled_errands {courses que personne n’a prises} kyc_waiting {vérifications d’identité en attente} disputes_waiting {litiges en attente} support_waiting {conversations d’assistance en attente} refunds_stuck {remboursements bloqués} payouts_failed {versements échoués} recon_issues {paiements qui ne correspondent pas aux comptes} setup_failing {vérification de la configuration en échec} other {une alerte}}",
+      "body": "{reminder, select, yes {Toujours ouvert. } other {}}{count, plural, one {Un élément à traiter} other {# éléments à traiter}}. Ouvrez Alertes de l’équipe pour le détail."
+    },
+    "staff_alert_resolved": {
+      "title": "Réglé à {market}, {kind, select, unfilled_errands {courses que personne n’a prises} kyc_waiting {vérifications d’identité en attente} disputes_waiting {litiges en attente} support_waiting {conversations d’assistance en attente} refunds_stuck {remboursements bloqués} payouts_failed {versements échoués} recon_issues {paiements qui ne correspondent pas aux comptes} setup_failing {vérification de la configuration en échec} other {une alerte}}",
+      "body": "Plus rien n’attend à ce sujet."
+    },
     "business_invoice_paid": {
       "title": "La facture {number} est payée",
       "body": "{business} a payé {amount} en ligne. Merci."
@@ -2199,6 +2211,76 @@
     "raisedAfterNudge": "{share} l’ont augmenté",
     "filledAfterNudge": "Prises après l’invitation"
   },
+  "adminAlerts": {
+    "nav": "Alertes",
+    "navCount": "Alertes, {count} ouvertes",
+    "title": "Alertes de l’équipe",
+    "lead": "Les problèmes de vos marchés qui demandent quelqu’un : courses que personne ne prend, personnes qui attendent, argent bloqué, configuration en échec. Une alerte s’ouvre une fois, relance toutes les 4 heures jusqu’à ce que quelqu’un s’en charge, et se ferme seule quand le problème a disparu. Vous voyez les types couverts par vos permissions.",
+    "open": "Ouvertes",
+    "openEmpty": "Rien ne demande d’attention pour l’instant.",
+    "recent": "Réglées ces 7 derniers jours",
+    "recentEmpty": "Aucune.",
+    "urgent": "Urgent",
+    "count": "{count, plural, =0 {Rien en attente} one {# à traiter} other {# à traiter}}",
+    "oldest": "le plus ancien {ago}",
+    "openedAt": "Ouverte le {when}",
+    "resolvedAt": "Réglée le {when}",
+    "ackBy": "{name} s’en charge",
+    "someone": "Quelqu’un",
+    "snoozedUntil": "En pause jusqu’au {when}",
+    "openPage": "Ouvrir",
+    "ack": "Je m’en charge",
+    "snooze": "Mettre en pause",
+    "snoozeFor": "Mettre en pause pendant",
+    "hours": "{count, plural, one {# heure} other {# heures}}",
+    "subs": "Comment recevoir les alertes",
+    "subsLead": "Chaque alerte apparaît aussi dans vos notifications. Les SMS et e-mails demandent un numéro ou une adresse e-mail sur votre compte. Les alertes urgentes n’attendent pas la fin de vos heures calmes.",
+    "push": "Notification",
+    "sms": "SMS",
+    "email": "E-mail",
+    "channelFor": "{channel} pour {kind}",
+    "saveSubs": "Enregistrer",
+    "settings": "Seuils pour {market}",
+    "settingsLead": "Quand chaque type d’alerte s’ouvre dans ce marché. Vous pouvez modifier les types couverts par vos permissions.",
+    "market": "Marché",
+    "show": "Afficher",
+    "enabled": "Activée",
+    "minutes": "Attente d’au moins (minutes)",
+    "minCount": "Alerter à partir de",
+    "save": "Enregistrer",
+    "saveFor": "Enregistrer {kind}",
+    "kinds": {
+      "unfilled_errands": "Courses que personne n’a prises",
+      "kyc_waiting": "Vérifications d’identité en attente de décision",
+      "disputes_waiting": "Litiges en attente",
+      "support_waiting": "Conversations d’assistance sans réponse",
+      "refunds_stuck": "Remboursements bloqués",
+      "payouts_failed": "Versements échoués",
+      "recon_issues": "Paiements qui ne correspondent pas aux comptes",
+      "setup_failing": "Vérification de la configuration en échec"
+    },
+    "help": {
+      "unfilled_errands": "Courses ouvertes qu’aucun Runner n’a acceptées après ce délai (sans compter celles encore proposées d’abord à un Runner enregistré).",
+      "kyc_waiting": "Runners dont la vérification d’identité est revenue et attend la décision d’un administrateur.",
+      "disputes_waiting": "Litiges ouverts que personne n’a réglés après ce délai.",
+      "support_waiting": "Conversations où la personne a écrit en dernier sans réponse de l’équipe.",
+      "refunds_stuck": "Remboursements refusés par le prestataire ou à faire à la main, et ceux toujours pas envoyés après ce délai.",
+      "payouts_failed": "Runners dont le dernier versement a échoué. Se règle quand un nouveau versement est fait.",
+      "recon_issues": "Écarts entre le prestataire de paiement et nos comptes, trouvés par le rapprochement quotidien.",
+      "setup_failing": "La vérification de la configuration, une fois par jour : une clé, un crédit ou un réglage de prestataire en échec."
+    },
+    "ok": {
+      "acknowledged": "Vous vous en chargez. Plus de relances pour cette alerte.",
+      "snoozed": "En pause. Pas de relance d’ici là.",
+      "settings": "Seuils enregistrés. Ils s’appliquent à la prochaine vérification (sous 5 minutes).",
+      "subscriptions": "Vos préférences d’alerte sont enregistrées."
+    },
+    "errors": {
+      "not_found": "Cette alerte est introuvable.",
+      "not_allowed": "Cette alerte est déjà réglée.",
+      "invalid": "Vérifiez les nombres : attente de 0 à 43 200 minutes, et de 1 à 1 000."
+    }
+  },
   "rehire": {
     "heldTitle": "Proposée d’abord à {name}",
     "heldBody": "La personne a jusqu’à {time} pour accepter. Ensuite, la course sera ouverte à tous les Runners.",
@@ -2346,7 +2428,11 @@
     "thanks": "Merci. Tout lui revient.",
     "youWereTipped": "Le client vous a laissé {amount} de pourboire",
     "runnerNote": "Il est ajouté à vos gains, sans commission.",
-    "noteLabel": "Un mot pour {name} (facultatif)"
+    "noteLabel": "Un mot pour {name} (facultatif)",
+    "rateTipTitle": "Laisser un pourboire à {name}",
+    "optional": "Facultatif",
+    "rateTipNone": "Pas de pourboire",
+    "rateTipNote": "Tout revient à {name}, sans frais. Vous le payez au paiement après l’envoi de votre note."
   },
   "notifySettings": {
     "title": "Réglages des notifications",

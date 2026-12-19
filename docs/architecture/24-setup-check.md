@@ -41,4 +41,4 @@ A missing or malformed setting is reported by its variable name, using the same 
 
 - **Not yet run against real accounts.** Each check follows the provider's public API; the Termii and Dojah ones are as unverified as those adapters. The first staging run will confirm them.
 - **Webhooks aren't tested end to end.** The check lists the addresses; a provider's "send test webhook" button is the way to prove they arrive.
-- **No schedule.** It runs when asked. A daily run with an alert (key expired, Termii credit gone) would be a small follow-up.
+- **Daily run:** the sweep runs it once a day per market and opens a staff alert for config admins when a check fails (key expired, Termii credit gone); see [32](./32-staff-alerts.md). The page still runs it on demand.

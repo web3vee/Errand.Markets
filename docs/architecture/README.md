@@ -35,6 +35,7 @@
 | 29 | [Price guidance](./29-price-guidance.md) | What errands like this usually pay, shown while posting (from taken errands, or ops' starting range), a warning below it, a one-tap "raise the price" nudge when nobody takes an errand, ops controls at `/admin/pricing`, and fill rates in and below range on the health page |
 | 30 | [Profiles](./30-profiles.md) | Profile photos (cropped square, seen only by people who've had an errand together and staff), the kinds of errand a Runner likes doing, a profile-strength checklist for Runners, and redesigned Account and Runner profile screens |
 | 31 | [Saved places](./31-saved-places.md) | Customers save places they use often (home, office) and pick one for any stop when posting; managed at Account → Saved places, with recent stops to save in one tap. Private to the owner; errands keep their own copy |
+| 32 | [Staff alerts](./32-staff-alerts.md) | Checks every 5 minutes for errands nobody takes, people waiting (identity checks, disputes, support), stuck refunds, failed payouts, money that doesn't match and a failing daily setup check; tells the right staff once, reminds until someone's on it, and says when it clears; `/admin/alerts` with channels per person and thresholds per market |
 
 Repo root also has [`.env.example`](../../.env.example) with every secret namespaced per market.
 

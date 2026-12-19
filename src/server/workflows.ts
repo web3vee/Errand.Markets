@@ -14,8 +14,9 @@ import { enqueue, registerInline } from './jobs';
 import { reportError } from './observability';
 
 /** Side effects after state changes: notifications (and later: payments, timers). */
-async function send(userIds: string[], marketId: string, type: NotificationType, payload: Record<string, unknown>, coalesceKey?: string) {
-  const deliveryIds = await notify(defaultDb(), { userIds, marketId, type, payload, coalesceKey });
+async function send(userIds: string[], marketId: string, type: NotificationType, payload: Record<string, unknown>, coalesceKey?: string,
+  channels?: Map<string, { push: boolean; sms: boolean; email: boolean }>) {
+  const deliveryIds = await notify(defaultDb(), { userIds, marketId, type, payload, coalesceKey, channels });
   for (const id of deliveryIds) await enqueue('notifications/deliver', { deliveryId: id });
 }
 
@@ -259,6 +260,7 @@ export async function sweep(now = new Date()) {
   const held = await runNotificationHolds(now);
   const invoicing = await runInvoicing(now);
   const healthAlerts = await runHealthAlerts(now);
+  const staffAlerts = await runStaffAlertChecks(now);
   const referralRewards = await runReferrals(null);
   const receipts = await runReceipts(now);
   const refundsRetried = await retryRefunds();
@@ -268,7 +270,7 @@ export async function sweep(now = new Date()) {
   const { eraseDeletedIdentities, removeDueMedia } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
   const mediaRemoved = await removeDueMedia(now);
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, priceNudges: nudges, ...scheduled, ...held, ...invoicing, healthAlerts, referralRewards, receipts, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, priceNudges: nudges, ...scheduled, ...held, ...invoicing, healthAlerts, staffAlerts, referralRewards, receipts, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
 }
 
 /** Price guidance (29): tell customers whose errand nobody has taken what price usually gets one like it taken. */
@@ -307,6 +309,45 @@ async function runNotificationHolds(now: Date) {
  * Marketplace health (16, Q33): once a day per market, tell its ops admins what the last 7 days show
  * (one notification, the findings listed). The page has the detail.
  */
+/**
+ * Staff alerts (32): check each market for problems staff should act on and tell them once when one
+ * starts, every few hours while nobody has picked it up, and when it's resolved. The setup check (24)
+ * runs once a day per market.
+ */
+async function runStaffAlertChecks(now: Date) {
+  try {
+    const db = defaultDb();
+    const { runStaffAlerts, setupChecksDue } = await import('@/modules/alerts/service');
+    const { setupFinding, ALERT_KINDS } = await import('@/modules/alerts/domain/alerts');
+    const setup = new Map<string, ReturnType<typeof setupFinding>>();
+    const due = await setupChecksDue(db, now);
+    if (due.length) {
+      const { providerReport } = await import('./provider-check');
+      const report = await providerReport(due.map((d) => d.code), { platform: true }).catch((e) => { reportError('staff_alerts.setup_failed', e); return null; });
+      if (report) {
+        const platform = report.platform.flatMap((g) => g.results);
+        for (const d of due) {
+          const mr = report.markets.find((r) => r.code === d.code);
+          if (mr) setup.set(d.id, setupFinding([...platform, ...mr.groups.flatMap((g) => g.results)]));
+        }
+      }
+    }
+    const notices = await runStaffAlerts(db, now, { setup });
+    for (const n of notices) {
+      const m = await getMarketById(n.marketId);
+      const type: NotificationType = n.event === 'resolved' ? 'staff_alert_resolved' : ALERT_KINDS[n.kind].urgent ? 'staff_alert_urgent' : 'staff_alert';
+      const waited = n.oldestAt ? Math.max(1, Math.round((now.getTime() - n.oldestAt.getTime()) / 60_000)) : 0;
+      await send(n.recipients.map((r) => r.userId), n.marketId, type,
+        { kind: n.kind, market: m?.code ?? '', count: n.count, waited, reminder: n.event === 'reminder' ? 'yes' : 'no', alertId: n.alertId, url: `/en/admin/alerts?market=${m?.slug ?? ''}` },
+        undefined, new Map(n.recipients.map((r) => [r.userId, r.channels])));
+    }
+    return notices.length;
+  } catch (e) {
+    reportError('staff_alerts.failed', e);
+    return -1;
+  }
+}
+
 async function runHealthAlerts(now: Date) {
   const { healthAlertsDue } = await import('@/modules/insights/alerts');
   const due = await healthAlertsDue(defaultDb(), now).catch((e) => { console.error(JSON.stringify({ level: 'error', msg: 'health_alerts.failed', error: String(e) })); return []; });
