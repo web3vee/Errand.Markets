@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { approveRunnerInDb, grantAdmin, MARKETS, newPage, rand, signIn } from './helpers';
+import { approveRunnerInDb, grantAdmin, issueInvoicesInDb, MARKETS, newPage, rand, signIn } from './helpers';
 
 /**
  * Business invoicing (docs/architecture/22) in the browser: finance turns monthly invoicing on for a
  * team; its admin charges an accepted errand to the team instead of paying by card, and sees what the
- * team owes. Issuing invoices and marking them paid are covered in invoicing.test.ts (they need a new month).
+ * team owes; the invoice is issued (a test shortcut: it needs a new month) and the admin pays it online at
+ * the sandbox checkout. Marking a transfer paid is covered in invoicing.test.ts.
  */
 const m = MARKETS.ng;
 
@@ -76,4 +77,30 @@ test('invoice billing: finance turns it on, the team charges an errand to its ac
 
   await rita.goto(url);
   await expect(rita.getByRole('button', { name: 'Start errand' })).toBeVisible();
+
+  // Next month's invoice, paid online by the team's admin (card or bank link at the provider's checkout).
+  const businessId = teamUrl.split('/').at(-1)!;
+  const [invoiceId] = issueInvoicesInDb(businessId);
+  await ada.goto(`${teamUrl}/invoices/${invoiceId}`);
+  await expect(ada.getByTestId('invoice-status')).toHaveText('Open');
+  await expect(ada.getByTestId('bank-details')).toContainText('Or pay by bank transfer');
+  await ada.getByTestId('pay-online').getByRole('button', { name: 'Pay ₦2,625.00' }).click();
+  await expect(ada).toHaveURL(/pay\/sandbox/);
+  await expect(ada.getByTestId('checkout-amount')).toHaveText('₦2,625.00');
+  await ada.getByRole('button', { name: 'Decline' }).click();
+  await expect(ada.getByTestId('pay-error')).toContainText('didn’t go through');
+  await ada.getByTestId('pay-online').getByRole('button', { name: 'Pay ₦2,625.00' }).click();
+  await ada.getByRole('button', { name: /^Pay / }).click();
+  await expect(ada).toHaveURL(new RegExp(`invoices/${invoiceId}\\?paid=1`));
+  await expect(ada.getByText('Payment received. Thank you.')).toBeVisible();
+  await expect(ada.getByTestId('invoice-status')).toHaveText('Paid');
+  await expect(ada.getByTestId('pay-online')).toHaveCount(0);
+  await ada.goto(teamUrl);
+  await expect(ada.getByTestId('owed')).toHaveText('₦0.00');
+
+  // Finance sees it paid online, with nothing to mark.
+  await fin.goto('/en/admin/business');
+  const paid = fin.getByTestId('admin-business').filter({ hasText: name });
+  await expect(paid.getByTestId('admin-invoices')).toContainText('Paid online');
+  await expect(paid.getByRole('button', { name: 'Mark paid' })).toHaveCount(0);
 });

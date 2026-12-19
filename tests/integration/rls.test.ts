@@ -83,7 +83,7 @@ describe('privilege allow-list', () => {
     expect(rows.map((r) => `${r.grantee}:${r.table_name}:${r.privs}`)).toEqual([
       'anon:errand_categories:SELECT', 'anon:market_fee_schedules:SELECT', 'anon:markets:SELECT', 'anon:prohibited_items:SELECT',
       'anon:runner_rules:SELECT', 'anon:service_areas:SELECT',
-      'authenticated:admin_audit_log:SELECT', 'authenticated:admin_grants:SELECT', 'authenticated:blocks:SELECT', 'authenticated:business_accounts:SELECT', 'authenticated:business_invites:SELECT', 'authenticated:business_invoice_items:SELECT', 'authenticated:business_invoices:SELECT', 'authenticated:business_members:SELECT',
+      'authenticated:admin_audit_log:SELECT', 'authenticated:admin_grants:SELECT', 'authenticated:blocks:SELECT', 'authenticated:business_accounts:SELECT', 'authenticated:business_invites:SELECT', 'authenticated:business_invoice_items:SELECT', 'authenticated:business_invoice_payments:SELECT', 'authenticated:business_invoices:SELECT', 'authenticated:business_members:SELECT',
       'authenticated:conversation_reads:SELECT',
       'authenticated:conversations:SELECT', 'authenticated:customer_profiles:SELECT', 'authenticated:disputes:SELECT', 'authenticated:errand_categories:SELECT', 'authenticated:errand_events:SELECT',
       'authenticated:errand_items:SELECT', 'authenticated:errand_locations:SELECT', 'authenticated:errand_schedules:SELECT', 'authenticated:errand_stops:SELECT', 'authenticated:errand_tips:SELECT', 'authenticated:errands:SELECT', 'authenticated:favourite_runners:SELECT', 'authenticated:handover_codes:SELECT', 'authenticated:kyc_verifications:SELECT',

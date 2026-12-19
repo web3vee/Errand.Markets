@@ -73,3 +73,11 @@ export function nudgeInDb(errandId: string, amountMinor: bigint) {
   if (!/^[0-9a-f-]{36}$/.test(errandId)) throw new Error('not an errand id');
   execFileSync('psql', [DB, '-qc', `update errands set price_nudged_at=now(), price_nudge_minor=${amountMinor.toString()} where id='${errandId}' and status='open'`]);
 }
+
+/** Test shortcut (the monthly timing is covered in invoicing.test.ts): issue a business's invoice now, in the LOCAL db. Returns the invoice ids. */
+export function issueInvoicesInDb(businessId: string): string[] {
+  if (!/@(localhost|127\.0\.0\.1)[:/]/.test(DB)) throw new Error('only on a local database');
+  if (!/^[0-9a-f-]{36}$/.test(businessId)) throw new Error('not a business id');
+  const out = execFileSync('pnpm', ['-s', 'tsx', '--conditions=react-server', '--env-file-if-exists=.env.local', 'tests/e2e/issue-invoices.ts', businessId], { stdio: ['ignore', 'pipe', 'inherit'] }).toString();
+  return JSON.parse(out.trim().split('\n').at(-1) ?? '[]') as string[];
+}

@@ -8,11 +8,11 @@ month** by bank transfer.
 
 | Who | What |
 |---|---|
-| Finance staff (`/admin/business`, `finance` permission, their markets only) | Turn invoice billing on with a **credit limit** and **payment terms** (7, 14 or 30 days), or back to card. Mark an invoice **paid** with the bank transfer's reference. |
+| Finance staff (`/admin/business`, `finance` permission, their markets only) | Turn invoice billing on with a **credit limit** and **payment terms** (7, 14 or 30 days), or back to card. Mark an invoice **paid** with the bank transfer's reference. Refund an online payment that wasn't owed. |
 | Team admins and posters | On an accepted errand posted for the team: "Charge {amount} to {team}" next to the card button. A top-up on an errand charged to the team can go on the account too. Viewers can't charge. |
-| Team admins | See billing on the team page: what's owed, the limit, what's left, and the invoices, each with its lines. Told when an invoice is issued (`business_invoice_issued`, push) and when it's overdue (`business_invoice_overdue`, push and SMS). |
+| Team admins | See billing on the team page: what's owed, the limit, what's left, and the invoices, each with its lines. **Pay an open invoice online** by card or bank link, or by bank transfer. Told when an invoice is issued (`business_invoice_issued`, push) and when it's overdue (`business_invoice_overdue`, push and SMS), and when one is paid online (`business_invoice_paid`, push). |
 
-Posters can always pay by card instead; nothing about the errand changes after it's paid.
+Posters can always pay an errand by card instead; nothing about the errand changes after it's paid.
 
 ## Rules
 
@@ -21,8 +21,8 @@ Posters can always pay by card instead; nothing about the errand changes after i
 - On the **1st of each month (market time)** the sweep issues one invoice per business for everything
   on its account up to the end of last month that isn't on an invoice yet: errand charges and top-ups,
   less refunds as credits. No invoice when the total isn't positive; the rest carries over.
-- Due date: issue date + terms. From then on it's overdue and the account is blocked until finance marks
-  it paid. Admins are told once.
+- Due date: issue date + terms. From then on it's overdue and the account is blocked until it's paid
+  (online, or a transfer finance marks). Admins are told once.
 - Switching a business back to card stops new charges; what's already owed is still invoiced.
 
 ## Money
@@ -34,11 +34,35 @@ The business's account is a pseudo payment provider, `invoice:<business id>`, wi
 |---|---|
 | Charge (errand or top-up) | A `payment_intents` row from provider `invoice:<id>`, applied as succeeded at once: `escrow_funded` / `topup_funded` (provider clearing → errand escrow). No provider fee. |
 | Refund (cancellation, dispute, unspent items) | `refund_initiated` then, straight away, `refund_settled` (no provider to call): the clearing account goes back down — a credit on the next invoice. |
-| Invoice paid | `invoice_paid`: bank operating → provider clearing `invoice:<id>`. |
+| Invoice paid by transfer | `invoice_paid`: bank operating → provider clearing `invoice:<id>`. |
+| Invoice paid online | `invoice_paid`: provider clearing (Paystack, sandbox…) → provider clearing `invoice:<id>`; the provider's fee as `provider_fee`. Same idempotency key as by transfer, so an invoice settles once. |
+| Online payment not owed | `invoice_payment_held`: provider clearing → refunds payable. Then, when finance refunds it, `invoice_payment_refunded`: refunds payable → provider clearing. |
 
 What the business owes is the balance of its clearing account. Card reconciliation (14) looks only at
 real providers, so these never show up as mismatches. The monthly statement (18) counts an account
 charge as "Paid", like a card payment.
+
+## Paying online
+
+On an open invoice, team admins see **Pay {amount}**. It opens the market's payment provider checkout
+for the whole invoice, offering card and bank (on Paystack: `channels` card, `bank` (pay with bank) and
+`bank_transfer`). It's the errand payment path (13): our `business_invoice_payments.id` is the provider's
+reference; money moves only on a signed webhook re-checked with the provider, or a status query when the
+admin comes back (`/pay/return`); replays are no-ops. The invoice turns `paid` (`paid_via = online`,
+`payment_id`, `paid_reference` = provider reference) when the provider confirms. Back on the invoice
+page the admin sees "Payment received", "waiting for confirmation" or "didn't go through, try again".
+
+- One live attempt per invoice. Going back to the invoice reuses the same checkout; a failed one can be
+  tried again. Posters and viewers can't pay; finance staff see the invoice but don't pay it.
+- **Paid twice.** If finance marks a transfer while a checkout is open, the checkout is dropped. A payment
+  that still arrives for a paid invoice, or for a different amount, isn't kept: it's held as
+  `refund_due`, appears under **Invoice payments to refund** on `/admin/business` and as a reconciliation
+  finding (`invoice_payment_refund_due`), and finance refunds it in the provider's dashboard or by
+  transfer, then enters the reference (audited, `business.invoice_payment_refunded`).
+- Daily provider reconciliation counts invoice payments alongside errand payments.
+- In live mode a market without a card provider (Saint Vincent, until Scotiabank ECom+) shows "Online
+  payment isn't available in this market yet" and the bank details as before. Sandbox: the test checkout
+  works for invoices too.
 
 ## Data
 
@@ -49,6 +73,11 @@ charge as "Paid", like a card payment.
   overdue_notified_at)`, one per business per period.
 - `business_invoice_items (invoice_id, ledger_transaction_id unique, errand_id, kind, amount_minor
   signed, at)`: each ledger movement is invoiced once.
+- `business_invoices.paid_via transfer|online`, `payment_id`.
+- `business_invoice_payments (id = provider reference, invoice_id, business_id, market_id, payer_id,
+  provider, provider_ref, amount_minor, currency, status created|pending|succeeded|failed|expired|
+  refund_due|refunded, checkout_url, provider_fee_minor, received_minor, failure_reason, succeeded_at,
+  refund_reference, refunded_by, refunded_at)`.
 
 ## Security
 
@@ -61,10 +90,14 @@ charge as "Paid", like a card payment.
   ledger movement on that business's account (kind, amount, errand), and a deferred check makes the items
   add up to the invoice.
 - Billing changes and "mark paid" are audited (`business.billing_set`, `business.invoice_paid`).
+- Invoice payments: the business's admins and finance staff read (RLS); clients never write. A trigger
+  checks a new payment is for the whole open invoice, in its business and market, by one of its admins;
+  only forward status changes are allowed and a succeeded or refunded payment is final. An invoice paid
+  online must point at a succeeded payment of itself for its amount; paid by transfer needs who marked it.
 
 ## Not built yet
 
-- Paying an invoice online by card or bank link (finance marks transfers by hand).
+- Refunding an online payment that wasn't owed through the provider's API (finance refunds it by hand).
 - PDF invoices and tax lines (VAT), and the platform's bank details on the invoice page.
 - Reminders before the due date, and late fees.
 - Issuing an invoice early (closing a business mid-month waits for the 1st).

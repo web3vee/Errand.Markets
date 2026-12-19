@@ -70,7 +70,7 @@ export default async function SandboxCheckout({ params, searchParams }: { params
           <SubmitButton size="lg" name="outcome" value="pay">{t('pay', { amount })}</SubmitButton>
           <SubmitButton size="lg" variant="secondary" name="outcome" value="decline">{t('decline')}</SubmitButton>
         </form>
-      ) : <p className="mt-6"><a className="underline" href={intent.back}>{t('back')}</a></p>}
+      ) : <p className="mt-6"><a className="underline" href={intent.back}>{t(intent.invoice ? 'backToInvoice' : 'back')}</a></p>}
     </Container>
   );
 }
