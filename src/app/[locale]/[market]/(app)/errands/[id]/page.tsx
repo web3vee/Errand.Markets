@@ -27,6 +27,8 @@ import { RehirePanel } from './rehire-panel';
 import { TipPanel } from './tip-panel';
 import { NudgePanel } from './nudge-panel';
 import { tipForErrand, tipLimitFor } from '@/modules/payments/tips';
+import { tipPresets, tipWindowOpen } from '@/modules/payments/domain/tips';
+import { ratingWindowOpen } from '@/modules/errands/domain/fulfilment';
 import { isSaved } from '@/modules/rehire/service';
 import { errandBusiness } from '@/modules/business/service';
 import { chargedToBusiness } from '@/modules/payments/on-account';
@@ -109,6 +111,9 @@ export default async function ErrandDetail({ params, searchParams }: {
   // Tips (20): the errand's tip and, for the customer, the limit.
   const tip = role && (e.status === 'confirmed' || e.status === 'paid_out') ? await tipForErrand(db, session.claims, id) : null;
   const tipMax = isCustomer && e.runnerId ? await tipLimitFor(db, e) : 0n;
+  // One-tap tipping from the rating step: offered while the customer still has to rate and can tip.
+  const rateTip = isCustomer && !myRating && tip?.status !== 'paid' && ratingWindowOpen(e.confirmedAt, new Date()) && tipWindowOpen(e, new Date())
+    ? tipPresets(e.priceMinor, market.currency.minorUnit, tipMax).map((p) => ({ value: p.toString(), label: money(market, p) })) : null;
   const refundRows = isCustomer ? (await paymentsForErrand(db, session.claims, id)).refunds.map((r) => ({ id: r.id, amount: money(market, r.amountMinor), status: r.status })) : [];
 
   return (
@@ -155,10 +160,10 @@ export default async function ErrandDetail({ params, searchParams }: {
       {role ? (
         <FulfilmentPanel e={e} role={role} locale={locale} slug={slug} market={market} sandbox={sandbox} otherName={otherId ? names.get(otherId) ?? '' : ''}
           dispute={dispute} myRating={myRating} theirRating={theirRating} theirRatingHidden={otherRated && !theirRating} now={new Date()}
-          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} onAccount={onAccount} discount={discount} />
+          payTotal={payTotal} cancelFee={cancelFee} refundRows={refundRows} heldPayment={heldPayment} topups={topups} askHandover={!!handoverState && !handoverState.verified} onAccount={onAccount} discount={discount} rateTip={rateTip} />
       ) : null}
 
-      {role && e.runnerId ? (
+      {role && e.runnerId && !rateTip?.length ? (
         <TipPanel e={e} role={role} tip={tip} cap={tipMax} minorUnit={market.currency.minorUnit} fmt={(m) => money(market, m)}
           otherName={otherId ? names.get(otherId) ?? '' : ''} locale={locale} slug={slug} />
       ) : null}
