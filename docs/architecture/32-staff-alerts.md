@@ -16,7 +16,7 @@ Every sweep (5 minutes). Each kind goes to staff with that permission (or `super
 | Identity checks waiting for a decision | ops | Runners whose check came back (`in_review`) | 1, waiting 24 h | |
 | Disputes waiting | ops | Open disputes | 1, waiting 24 h | |
 | Support chats waiting for a reply | support | Open chats where the person wrote last | 1, waiting 60 min | |
-| Refunds stuck | finance | Refunds `failed` or `manual_required`, and ones not sent after the wait | 1, waiting 24 h | |
+| Refunds stuck | finance | Refunds `failed` or `manual_required`, and ones not sent after the wait; invoice payments not owed (22) that were refused, or aren't back after the wait | 1, waiting 24 h | |
 | Failed payouts | finance | Runners whose latest payout failed (a newer payout clears it) | 1 | ✓ |
 | Payments that don't match the books | finance | Open reconciliation issues (13) | 1 | ✓ |
 | Setup check failing | config | Checks that **fail** in the setup check (24), run **once a day** per market with the platform checks | 1 | ✓ |

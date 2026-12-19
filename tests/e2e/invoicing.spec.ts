@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Browser } from '@playwright/test';
 import { approveRunnerInDb, grantAdmin, issueInvoicesInDb, MARKETS, newPage, rand, signIn } from './helpers';
 
 /**
@@ -9,7 +9,8 @@ import { approveRunnerInDb, grantAdmin, issueInvoicesInDb, MARKETS, newPage, ran
  */
 const m = MARKETS.ng;
 
-test('invoice billing: finance turns it on, the team charges an errand to its account — NG', async ({ browser }) => {
+/** Finance turns invoicing on for a new team, whose admin charges an errand to it; then its invoice is issued. */
+async function invoicedTeam(browser: Browser) {
   const ada = await newPage(browser);
   await signIn(ada, 'ng', m.phone(), 'Ada Admin');
   const name = `Kola Foods ${rand(5)}`;
@@ -78,9 +79,14 @@ test('invoice billing: finance turns it on, the team charges an errand to its ac
   await rita.goto(url);
   await expect(rita.getByRole('button', { name: 'Start errand' })).toBeVisible();
 
-  // Next month's invoice, paid online by the team's admin (card or bank link at the provider's checkout).
   const businessId = teamUrl.split('/').at(-1)!;
   const [invoiceId] = issueInvoicesInDb(businessId);
+  return { ada, fin, name, teamUrl, invoiceId: invoiceId! };
+}
+
+test('invoice billing: finance turns it on, the team charges an errand to its account and pays online — NG', async ({ browser }) => {
+  const { ada, fin, name, teamUrl, invoiceId } = await invoicedTeam(browser);
+  // Next month's invoice, paid online by the team's admin (card or bank link at the provider's checkout).
   await ada.goto(`${teamUrl}/invoices/${invoiceId}`);
   await expect(ada.getByTestId('invoice-status')).toHaveText('Open');
   await expect(ada.getByTestId('bank-details')).toContainText('Or pay by bank transfer');
@@ -103,4 +109,35 @@ test('invoice billing: finance turns it on, the team charges an errand to its ac
   const paid = fin.getByTestId('admin-business').filter({ hasText: name });
   await expect(paid.getByTestId('admin-invoices')).toContainText('Paid online');
   await expect(paid.getByRole('button', { name: 'Mark paid' })).toHaveCount(0);
+});
+
+test('an invoice paid twice: the online payment goes back, and finance finishes a refund the provider can’t do — NG', async ({ browser }) => {
+  const { ada, fin, name, teamUrl, invoiceId } = await invoicedTeam(browser);
+  // Ada opens the checkout…
+  await ada.goto(`${teamUrl}/invoices/${invoiceId}`);
+  await ada.getByTestId('pay-online').getByRole('button', { name: 'Pay ₦2,625.00' }).click();
+  await expect(ada).toHaveURL(/pay\/sandbox/);
+  // …while finance marks the bank transfer that arrived.
+  await fin.goto('/en/admin/business');
+  const row = fin.getByTestId('admin-business').filter({ hasText: name });
+  await row.getByLabel('Bank transfer reference').fill('TRF-E2E-1');
+  await row.getByRole('button', { name: 'Mark paid' }).click();
+  await expect(fin.getByText('Invoice marked as paid.')).toBeVisible();
+
+  // The card is charged anyway (this provider can only refund by hand): the money isn't kept.
+  await ada.getByLabel(/Refunds of this payment need staff/).check();
+  await ada.getByRole('button', { name: /^Pay / }).click();
+  await expect(ada).toHaveURL(new RegExp(`invoices/${invoiceId}\\?perr=refund_due`));
+  await expect(ada.getByTestId('pay-error')).toContainText('we’re refunding it');
+  await expect(ada.getByTestId('invoice-status')).toHaveText('Paid');
+
+  await fin.goto('/en/admin/business');
+  const item = fin.getByTestId('refund-due-item').filter({ hasText: name });
+  await expect(item).toHaveAttribute('data-state', 'manual');
+  await expect(item).toContainText('can’t refund through its API');
+  await expect(item.getByRole('button', { name: 'Send again' })).toHaveCount(0);
+  await item.getByLabel('Refund reference').fill('RF-E2E-1');
+  await item.getByRole('button', { name: 'Mark refunded' }).click();
+  await expect(fin.getByText('Marked as refunded.')).toBeVisible();
+  await expect(fin.getByTestId('refund-due-item').filter({ hasText: name })).toHaveCount(0);
 });

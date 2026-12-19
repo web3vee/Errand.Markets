@@ -11,6 +11,7 @@ import { SubmitButton } from '@/ui/forms/submit-button';
 import { Badge } from '@/ui/primitives/badge';
 import { Container } from '@/ui/primitives/container';
 import { localized } from '@/lib/localized-text';
+import { invoicePaymentsToRefund } from '@/modules/payments/invoice-payments';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -56,7 +57,9 @@ export default async function Refunds({ params, searchParams }: { params: Promis
   const t = await getTranslations();
   const format = await getFormatter();
   const sp = await searchParams;
-  const [list, markets] = await Promise.all([refundsNeedingAttention(defaultDb(), scope), marketSource().list()]);
+  const [list, markets, invoiceRefunds] = await Promise.all([refundsNeedingAttention(defaultDb(), scope), marketSource().list(), invoicePaymentsToRefund(defaultDb(), scope)]);
+  // Invoice payments that weren't owed (22) are handled on the business page; point there when finance must act.
+  const invoiceAttention = invoiceRefunds.filter((p) => p.stuck || p.status === 'refund_failed' || (p.status === 'refund_due' && !!p.refundFailureReason)).length;
   const byId = new Map(markets.map((m) => [m.id, m]));
   const now = Date.now();
   return (
@@ -67,6 +70,11 @@ export default async function Refunds({ params, searchParams }: { params: Promis
       {sp.retried ? <div className="mt-4"><Notice tone="success">{t('adminRefunds.retried')}</Notice></div> : null}
       {sp.error ? <div className="mt-4"><Notice tone="danger">{t.has(`adminRefunds.errors.${sp.error}`) ? t(`adminRefunds.errors.${sp.error}` as never) : t('common.error')}</Notice></div> : null}
 
+      {invoiceAttention > 0 ? (
+        <div className="mt-4" data-testid="invoice-refunds"><Notice>
+          {t('adminRefunds.invoiceRefunds', { count: invoiceAttention })} <Link className="underline" href={`/${locale}/admin/business#refund-due`}>{t('adminRefunds.invoiceRefundsLink')}</Link>
+        </Notice></div>
+      ) : null}
       {list.length === 0 ? <p className="mt-8 text-ink-2" data-testid="no-refunds">{t('adminRefunds.none')}</p> : (
         <ul className="mt-8 border-t border-line" data-testid="refunds">
           {list.map((r) => {

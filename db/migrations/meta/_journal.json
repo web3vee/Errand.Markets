@@ -435,6 +435,20 @@
       "when": 1797639664562,
       "tag": "0061_invoice_payments_security",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797675693432,
+      "tag": "0062_invoice_refunds",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797675694570,
+      "tag": "0063_invoice_refunds_security",
+      "breakpoints": true
     }
   ]
 }

@@ -43,8 +43,14 @@ export async function measure(tx: Tx, marketId: string, kind: Exclude<AlertKind,
     support_waiting: sql`select count(*)::int as n, min(last_message_at) as oldest from support_threads
       where market_id = ${marketId} and status = 'open' and not last_message_from_staff and last_message_at < ${cutoff}`,
     // Refunds the provider refused or that need doing by hand, and ones still not sent after a while.
-    refunds_stuck: sql`select count(*)::int as n, min(created_at) as oldest from refunds
-      where market_id = ${marketId} and (status in ('failed', 'manual_required') or (status in ('requested', 'pending') and created_at < ${cutoff}))`,
+    // Invoice payments that weren't owed (22) count too: refused or by hand, or still not back after a while.
+    refunds_stuck: sql`select count(*)::int as n, min(at) as oldest from (
+        select created_at as at from refunds
+          where market_id = ${marketId} and (status in ('failed', 'manual_required') or (status in ('requested', 'pending') and created_at < ${cutoff}))
+        union all
+        select succeeded_at from business_invoice_payments
+          where market_id = ${marketId} and (status = 'refund_failed' or (status in ('refund_due', 'refund_pending') and succeeded_at < ${cutoff}))
+      ) s`,
     // A Runner's latest payout failed (a newer one, paid or on its way, means it was dealt with).
     payouts_failed: sql`select count(*)::int as n, min(p.updated_at) as oldest from payouts p
       where p.market_id = ${marketId} and p.status = 'failed'

@@ -827,6 +827,10 @@
     "business_invoice_paid": {
       "title": "La facture {number} est payée",
       "body": "{business} a payé {amount} en ligne. Merci."
+    },
+    "business_invoice_refunded": {
+      "title": "Paiement remboursé",
+      "body": "Les {amount} payés en ligne pour la facture {number} n’étaient pas dus : nous les avons remboursés. Cela peut prendre quelques jours."
     }
   },
   "errandStatus": {
@@ -1554,7 +1558,7 @@
       "provider_payment_unrecorded": "Le prestataire a un paiement que nous n’avons pas enregistré",
       "amount_mismatch": "Montant différent de celui du prestataire",
       "payment_missing_at_provider": "Nous avons enregistré un paiement que le prestataire ne liste pas",
-      "invoice_payment_refund_due": "Un paiement de facture doit être remboursé"
+      "invoice_payment_refund_due": "Le remboursement d’un paiement de facture demande une action"
     }
   },
   "adminRefunds": {
@@ -1608,7 +1612,9 @@
       "out_of_scope": "Ce remboursement est hors de vos marchés.",
       "not_found": "Remboursement introuvable.",
       "reference_required": "Saisissez une référence de 3 à 100 caractères."
-    }
+    },
+    "invoiceRefunds": "{count, plural, one {# paiement de facture doit} other {# paiements de factures doivent}} aussi être {count, plural, one {remboursé} other {remboursés}}.",
+    "invoiceRefundsLink": "Voir les comptes entreprise"
   },
   "adminSetup": {
     "nav": "Vérification",
@@ -2555,7 +2561,7 @@
       "checkout_failed": "Nous n’avons pas pu ouvrir la page de paiement. Veuillez réessayer.",
       "payment_failed": "Le paiement n’a pas abouti. Rien n’a été débité ; vous pouvez réessayer.",
       "payment_pending": "Nous attendons la confirmation du paiement. Cette page l’affichera comme payée dès qu’elle arrivera.",
-      "refund_due": "Cette facture était déjà payée : ce paiement sera remboursé. Contactez-nous via l’Aide pour toute question.",
+      "refund_due": "Ce paiement n’était pas nécessaire (la facture était déjà payée, ou le montant était différent) : nous le remboursons. Cela peut prendre quelques jours.",
       "rate_limited": "Trop de tentatives. Veuillez patienter un moment puis réessayer."
     }
   },
@@ -2590,7 +2596,7 @@
       "reference_required": "Saisissez la référence du virement (3 à 100 caractères).",
       "already_paid": "Cette facture est déjà payée.",
       "invalid_bank_details": "Saisissez un bénéficiaire (2 à 100 caractères) et des coordonnées (5 à 500).",
-      "wrong_status": "Ce paiement n’attend pas de remboursement."
+      "wrong_status": "Ce paiement ne peut pas être modifié ainsi pour le moment."
     },
     "bankTitle": "Coordonnées bancaires sur les factures",
     "bankHelp": "Imprimées sur chaque facture ouverte du marché, telles qu’écrites.",
@@ -2601,13 +2607,26 @@
     "paidOnlineLine": "Payée en ligne le {date}, référence {reference}",
     "refunded": "Marqué comme remboursé.",
     "refundDueTitle": "Paiements de factures à rembourser",
-    "refundDueHelp": "Argent payé en ligne qui n’était pas dû. Remboursez-le depuis le tableau de bord du prestataire de paiement ou par virement, puis saisissez la référence.",
+    "refundDueHelp": "Argent payé en ligne qui n’était pas dû. Il est remboursé automatiquement par le prestataire de paiement ; chaque ligne indique s’il faut agir.",
     "refundDueReason": {
       "already_paid": "La facture était déjà payée",
       "amount_mismatch": "Le montant ne correspondait pas à la facture"
     },
     "refundReference": "Référence du remboursement",
-    "markRefunded": "Marquer remboursé"
+    "markRefunded": "Marquer remboursé",
+    "refundState": {
+      "sending": "En cours d’envoi au prestataire de paiement.",
+      "erroring": "L’envoi échoue. L’application réessaie toutes les quelques minutes ; vérifiez l’erreur, ou remboursez à la main.",
+      "pending": "Envoyé. En attente de confirmation du prestataire.",
+      "stuck": "Envoyé il y a plus de 24 heures, sans confirmation. Si le tableau de bord du prestataire le montre payé, saisissez sa référence.",
+      "failed": "Le prestataire a refusé ce remboursement. Renvoyez-le, ou remboursez par virement et saisissez la référence.",
+      "manual": "Ce prestataire ne peut pas rembourser par son API. Remboursez depuis son tableau de bord ou par virement, puis saisissez la référence.",
+      "provider_changed": "Le marché utilise désormais un autre prestataire de paiement. Remboursez depuis le tableau de bord de l’ancien prestataire ou par virement, puis saisissez la référence."
+    },
+    "refundLastError": "Dernière erreur : {error}",
+    "refundProviderRef": "remboursement {ref}",
+    "retryRefund": "Renvoyer",
+    "retried": "Renvoyé au prestataire de paiement."
   },
   "invite": {
     "title": "Inviter des proches",

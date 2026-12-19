@@ -110,8 +110,11 @@ async function afterApply(results: ApplyResult[]) {
       const { onInvoicePaid } = await import('./workflows');
       await onInvoicePaid(r.invoice.paid);
     }
-    if (r.invoice?.refundDue) {
-      alert('invoice_payment.refund_due', { paymentId: r.invoice.refundDue.paymentId, reason: r.invoice.refundDue.reason }, { level: 'warning', fingerprint: ['invoice_payment.refund_due'] });
+    // Money for an invoice that wasn't owed goes straight back through the provider.
+    if (r.invoice?.refundDue) await sendInvoiceRefunds([r.invoice.refundDue.paymentId]);
+    if (r.invoice?.refunded) {
+      const { onInvoicePaymentRefunded } = await import('./workflows');
+      await onInvoicePaymentRefunded(r.invoice.refunded);
     }
     if (r.payout && r.payout.outcome !== 'reversed') {
       const { notifyPayout } = await import('./payouts');
@@ -221,6 +224,48 @@ export async function retryRefunds() {
   const due = await refundsToSend(defaultDb());
   await sendRefunds(due.map((d) => d.id));
   return due.length;
+}
+
+/**
+ * Send invoice payments' refunds (22) to the provider that took them, after the transaction that held the
+ * money has committed. Tells the payer when one goes through; alerts when finance has to step in.
+ */
+export async function sendInvoiceRefunds(paymentIds: string[]) {
+  const db = defaultDb();
+  const m = await import('@/modules/payments/invoice-payments');
+  let sent = 0;
+  for (const id of paymentIds) {
+    const p = await m.invoicePaymentById(db, id);
+    const market = p ? await getMarketById(p.marketId) : null;
+    if (!p || !market?.id) continue;
+    const { ctx, payment } = providersFor(market, market.uiLanguages[0] ?? 'en');
+    try {
+      const out = await m.executeInvoiceRefund(db, id, payment(), ctx);
+      if (out.status !== 'skipped') sent++;
+      if (out.refunded) {
+        const { onInvoicePaymentRefunded } = await import('./workflows');
+        await onInvoicePaymentRefunded(out.refunded);
+      }
+      if (out.status === 'failed') alert('invoice_payment.refund_failed', { paymentId: id, reason: out.reason }, { level: 'warning', fingerprint: ['invoice_payment.refund_failed'] });
+    } catch (e) {
+      reportError('invoice_refund.failed', e, { market: market.code, paymentId: id });
+    }
+  }
+  return sent;
+}
+
+/** Sweeper: send invoice refunds that are still waiting (new, or the last send errored). */
+export async function retryInvoiceRefunds() {
+  const m = await import('@/modules/payments/invoice-payments');
+  const due = await m.invoiceRefundsToSend(defaultDb());
+  return sendInvoiceRefunds(due.map((d) => d.id));
+}
+
+/** Finance: send an invoice refund the provider refused to it again, now. */
+export async function retryInvoiceRefundNow(input: { adminId: string; scope: 'all' | string[]; paymentId: string }) {
+  const m = await import('@/modules/payments/invoice-payments');
+  await m.reopenInvoiceRefund(defaultDb(), input);
+  await sendInvoiceRefunds([input.paymentId]);
 }
 
 /** Finance: send a failed or waiting refund to the provider again, now. */

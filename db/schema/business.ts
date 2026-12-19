@@ -146,7 +146,10 @@ export const businessInvoicePayments = pgTable(
     providerRef: text('provider_ref'),
     amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
     currency: char('currency', { length: 3 }).notNull(),
-    /** created | pending | succeeded | failed | expired | refund_due | refunded */
+    /**
+     * created | pending | succeeded | failed | expired, then for money that wasn't owed:
+     * refund_due (to send) | refund_pending (with the provider) | refund_failed (finance acts) | refunded
+     */
     status: text('status').notNull().default('created'),
     checkoutUrl: text('checkout_url'),
     providerFeeMinor: bigint('provider_fee_minor', { mode: 'bigint' }),
@@ -154,6 +157,13 @@ export const businessInvoicePayments = pgTable(
     receivedMinor: bigint('received_minor', { mode: 'bigint' }),
     failureReason: text('failure_reason'),
     succeededAt: timestamp('succeeded_at', { withTimezone: true }),
+    /** When the refund was last sent to the provider, and the provider's id for it. */
+    refundSentAt: timestamp('refund_sent_at', { withTimezone: true }),
+    refundProviderRef: text('refund_provider_ref'),
+    /** Why the last refund attempt didn't go through ('manual_required': the provider can't refund by API). */
+    refundFailureReason: text('refund_failure_reason'),
+    /** provider (its refund API) | manual (finance, with a reference) */
+    refundedVia: text('refunded_via'),
     refundReference: text('refund_reference'),
     refundedBy: uuid('refunded_by').references(() => users.id),
     refundedAt: timestamp('refunded_at', { withTimezone: true }),
@@ -162,6 +172,7 @@ export const businessInvoicePayments = pgTable(
   },
   (t) => [
     index('business_invoice_payments_invoice').on(t.invoiceId),
+    index('business_invoice_payments_refunds').on(t.status).where(sql`status in ('refund_due', 'refund_pending', 'refund_failed')`),
     uniqueIndex('business_invoice_payments_one_live').on(t.invoiceId).where(sql`status in ('created', 'pending', 'succeeded')`),
   ],
 );

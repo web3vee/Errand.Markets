@@ -66,7 +66,8 @@ export default async function SandboxCheckout({ params, searchParams }: { params
       </dl>
       {open ? (
         <form action={decide.bind(null, locale, slug, intent.id)} className="mt-6 flex flex-col gap-3">
-          {intent.invoice ? <p className="text-small text-ink-2">{t('sandboxInvoiceMethods')}</p> : <Checkbox name="manualRefunds" label={t('sandboxManualRefunds')} />}
+          {intent.invoice ? <p className="text-small text-ink-2">{t('sandboxInvoiceMethods')}</p> : null}
+          <Checkbox name="manualRefunds" label={t('sandboxManualRefunds')} />
           <SubmitButton size="lg" name="outcome" value="pay">{t('pay', { amount })}</SubmitButton>
           <SubmitButton size="lg" variant="secondary" name="outcome" value="decline">{t('decline')}</SubmitButton>
         </form>

@@ -198,6 +198,14 @@ export async function onInvoicePaid(i: { invoiceId: string; businessId: string; 
     url: path(m?.slug, `/account/business/${i.businessId}/invoices/${i.invoiceId}`) });
 }
 
+/** Money paid online for an invoice that wasn't owed is back (22): tell whoever paid it. */
+export async function onInvoicePaymentRefunded(r: { invoiceId: string; businessId: string; marketId: string; number: string; amountMinor: bigint; payerId: string }) {
+  const m = await getMarketById(r.marketId);
+  const amount = m ? (await import('@/lib/money')).formatMoney(r.amountMinor, m.currency, m.formatLocale) : '';
+  await send([r.payerId], r.marketId, 'business_invoice_refunded', { number: r.number, amount,
+    url: path(m?.slug, `/account/business/${r.businessId}/invoices/${r.invoiceId}`) });
+}
+
 export async function onDispute(f: Fulfilment & { raisedRole: 'customer' | 'runner' }) {
   const other = f.raisedRole === 'customer' ? f.runnerId : f.customerId;
   if (other) await send([other], f.marketId, 'errand_disputed', { title: f.title, errandId: f.errandId, url: await errandUrl(f) });
@@ -264,13 +272,15 @@ export async function sweep(now = new Date()) {
   const referralRewards = await runReferrals(null);
   const receipts = await runReceipts(now);
   const refundsRetried = await retryRefunds();
+  const { retryInvoiceRefunds } = await import('./payments');
+  const invoiceRefundsSent = await retryInvoiceRefunds().catch((e) => { reportError('invoice_refunds.failed', e); return -1; });
   const payoutsDone = await payoutSweep(now);
   const { reconcileSweep } = await import('./oversight');
   const recon = await reconcileSweep(now).catch((e) => { reportError('reconcile.failed', e); return { reconciliationFindings: -1 }; });
   const { eraseDeletedIdentities, removeDueMedia } = await import('./account-deletion');
   const identitiesErased = await eraseDeletedIdentities();
   const mediaRemoved = await removeDueMedia(now);
-  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, priceNudges: nudges, ...scheduled, ...held, ...invoicing, healthAlerts, staffAlerts, referralRewards, receipts, refundsRetried, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
+  return { expired: expired.length, autoConfirmed: released.length, reminders: reminders.length, checkInPrompts: checkIns.prompts.length, checkInAlerts: checkIns.alerts.length, locationsPurged, offersLapsed: lapsed.length, priceNudges: nudges, ...scheduled, ...held, ...invoicing, healthAlerts, staffAlerts, referralRewards, receipts, refundsRetried, invoiceRefundsSent, ...payoutsDone, ...recon, identitiesErased, mediaRemoved };
 }
 
 /** Price guidance (29): tell customers whose errand nobody has taken what price usually gets one like it taken. */

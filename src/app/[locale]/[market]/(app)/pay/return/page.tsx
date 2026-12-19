@@ -21,7 +21,7 @@ export default async function PaymentReturn({ params, searchParams }: { params: 
     // Paying a business invoice (22): back to the invoice.
     const p = await recheckInvoicePaymentOnReturn(i);
     if (!p || p.payerId !== account.id) notFound();
-    const q = p.status === 'succeeded' ? 'paid=1' : p.status === 'refund_due' ? 'perr=refund_due' : p.status === 'failed' || p.status === 'expired' ? 'perr=payment_failed' : 'perr=payment_pending';
+    const q = p.status === 'succeeded' ? 'paid=1' : p.status.startsWith('refund') ? 'perr=refund_due' : p.status === 'failed' || p.status === 'expired' ? 'perr=payment_failed' : 'perr=payment_pending';
     redirect(`/${locale}/${slug}/account/business/${p.businessId}/invoices/${p.invoiceId}?${q}`);
   }
   if (intent.customerId !== account.id) notFound();

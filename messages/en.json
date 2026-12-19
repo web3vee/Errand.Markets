@@ -827,6 +827,10 @@
     "business_invoice_paid": {
       "title": "Invoice {number} is paid",
       "body": "{business} paid {amount} online. Thank you."
+    },
+    "business_invoice_refunded": {
+      "title": "Payment refunded",
+      "body": "The {amount} you paid online for invoice {number} wasn’t owed, so we refunded it. It can take a few days to reach you."
     }
   },
   "errandStatus": {
@@ -1554,7 +1558,7 @@
       "provider_payment_unrecorded": "Provider has a payment we didn't record",
       "amount_mismatch": "Amount differs from the provider",
       "payment_missing_at_provider": "We recorded a payment the provider doesn't list",
-      "invoice_payment_refund_due": "An invoice payment needs a refund"
+      "invoice_payment_refund_due": "An invoice payment’s refund needs attention"
     }
   },
   "adminRefunds": {
@@ -1608,7 +1612,9 @@
       "out_of_scope": "This refund is outside your markets.",
       "not_found": "Refund not found.",
       "reference_required": "Enter a reference of 3 to 100 characters."
-    }
+    },
+    "invoiceRefunds": "{count, plural, one {# invoice payment needs} other {# invoice payments need}} a refund too.",
+    "invoiceRefundsLink": "See business accounts"
   },
   "adminSetup": {
     "nav": "Setup check",
@@ -2555,7 +2561,7 @@
       "checkout_failed": "We couldn’t open the payment page. Please try again.",
       "payment_failed": "The payment didn’t go through. Nothing was charged; you can try again.",
       "payment_pending": "We’re waiting for the payment to be confirmed. This page will show it as paid once it is.",
-      "refund_due": "This invoice was already paid, so this payment will be refunded. Contact us through Help if you have questions.",
+      "refund_due": "We didn’t need this payment (the invoice was already paid, or the amount was different), so we’re refunding it. It can take a few days to reach you.",
       "rate_limited": "Too many attempts. Please wait a while and try again."
     }
   },
@@ -2590,7 +2596,7 @@
       "reference_required": "Enter the transfer reference (3 to 100 characters).",
       "already_paid": "That invoice is already paid.",
       "invalid_bank_details": "Enter a payee name (2 to 100 characters) and bank details (5 to 500).",
-      "wrong_status": "That payment isn’t waiting for a refund."
+      "wrong_status": "That payment can’t be changed that way now."
     },
     "bankTitle": "Bank details on invoices",
     "bankHelp": "Printed on every open invoice in the market, exactly as written.",
@@ -2601,13 +2607,26 @@
     "paidOnlineLine": "Paid online {date}, reference {reference}",
     "refunded": "Marked as refunded.",
     "refundDueTitle": "Invoice payments to refund",
-    "refundDueHelp": "Money paid online that wasn’t owed. Refund it in the payment provider’s dashboard or by bank transfer, then enter the reference.",
+    "refundDueHelp": "Money paid online that wasn’t owed. It goes back through the payment provider by itself; each line says whether it needs you.",
     "refundDueReason": {
       "already_paid": "Invoice was already paid",
       "amount_mismatch": "Amount didn’t match the invoice"
     },
     "refundReference": "Refund reference",
-    "markRefunded": "Mark refunded"
+    "markRefunded": "Mark refunded",
+    "refundState": {
+      "sending": "Being sent to the payment provider.",
+      "erroring": "Sending keeps failing. The app tries again every few minutes; check the error, or refund it by hand.",
+      "pending": "Sent. Waiting for the provider to confirm.",
+      "stuck": "Sent over 24 hours ago and not confirmed. If the provider’s dashboard shows it paid, enter its reference.",
+      "failed": "The provider refused this refund. Send it again, or refund it by bank transfer and enter the reference.",
+      "manual": "This provider can’t refund through its API. Refund it in its dashboard or by bank transfer, then enter the reference.",
+      "provider_changed": "The market now uses another payment provider. Refund it in the old provider’s dashboard or by bank transfer, then enter the reference."
+    },
+    "refundLastError": "Last error: {error}",
+    "refundProviderRef": "refund {ref}",
+    "retryRefund": "Send again",
+    "retried": "Sent to the payment provider again."
   },
   "invite": {
     "title": "Invite friends",

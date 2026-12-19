@@ -73,6 +73,7 @@ export const NOTIFICATION_TYPES = {
   business_invoice_issued: { push: true, sms: false, email: true, category: 'money', urgent: false },
   business_invoice_overdue: { push: true, sms: true, email: true, category: 'money', urgent: false },
   business_invoice_paid: { push: true, sms: false, category: 'money', urgent: false },
+  business_invoice_refunded: { push: true, sms: false, category: 'money', urgent: false },
   // Price guidance (29): nobody has taken an errand yet; a price to raise it to.
   price_nudge: { push: true, sms: false, category: 'errands', urgent: false },
   // Marketplace health (16, Q33): the daily check found something; to the market's ops admins.

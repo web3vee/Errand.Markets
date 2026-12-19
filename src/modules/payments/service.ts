@@ -20,7 +20,7 @@ import { applyPayoutOutcome } from './payouts';
 import { openChargeback } from './oversight';
 import { isAccountProvider } from '../business/domain/billing';
 import { creditAvailable, discountsFor, PromoError } from '../growth/promos';
-import { applyInvoicePaymentFailed, applyInvoicePaymentSucceeded, invoicePaymentById, type InvoicePaymentResult } from './invoice-payments';
+import { applyInvoicePaymentFailed, applyInvoicePaymentSucceeded, applyInvoiceRefundOutcome, invoicePaymentById, type InvoicePaymentResult } from './invoice-payments';
 
 export class PaymentError extends Error {
   constructor(public readonly code: string, public readonly detail?: Record<string, unknown>) { super(code); }
@@ -165,7 +165,13 @@ export async function ingestPaymentWebhook(db: Db, input: {
       } else if (invoicePayment && ev.type === 'payment.failed') { await applyInvoicePaymentFailed(tx, { paymentId: invoicePayment.id, reason: ev.reason }); applied = true; }
       else if (ev.type === 'payment.succeeded') { results.push(await applyPaymentSucceeded(tx, ev, now)); applied = true; }
       else if (ev.type === 'payment.failed') { await applyPaymentFailed(tx, ev); applied = true; }
-      else if (ev.type === 'refund.succeeded' || ev.type === 'refund.failed') { await applyRefundOutcome(tx, ev, now); applied = true; }
+      else if (ev.type === 'refund.succeeded' || ev.type === 'refund.failed') {
+        // An invoice payment's refund (22), else an errand's.
+        const inv = await applyInvoiceRefundOutcome(tx, ev, now);
+        if (!inv.matched) await applyRefundOutcome(tx, ev, now);
+        else if (inv.refunded) results.push({ funded: null, refundIds: [], invoice: { paid: null, refundDue: null, refunded: inv.refunded } });
+        applied = true;
+      }
       else if (ev.type === 'chargeback.opened') { await openChargeback(tx, ev); applied = true; }
       else if (ev.type === 'payout.paid' || ev.type === 'payout.failed' || ev.type === 'payout.reversed') {
         const outcome = ev.type === 'payout.paid' ? 'paid' as const : ev.type === 'payout.failed' ? 'failed' as const : 'reversed' as const;

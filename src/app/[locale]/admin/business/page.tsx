@@ -14,6 +14,7 @@ import { Badge } from '@/ui/primitives/badge';
 import { Container } from '@/ui/primitives/container';
 import { localized } from '@/lib/localized-text';
 import { InvoicePaymentError, invoicePaymentsToRefund, markInvoicePaymentRefunded } from '@/modules/payments/invoice-payments';
+import { retryInvoiceRefundNow } from '@/server/payments';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -71,6 +72,25 @@ async function markRefunded(locale: string, paymentId: string, form: FormData) {
   redirect(back(locale, q));
 }
 
+/** Finance: send a refund the provider refused to it again. */
+async function retryRefund(locale: string, paymentId: string) {
+  'use server';
+  const { account, scope } = await requireAdmin('finance');
+  let q = 'retried=1#refund-due';
+  try {
+    await retryInvoiceRefundNow({ adminId: account.id, scope, paymentId });
+  } catch (e) {
+    q = `${errorQuery(e)}#refund-due`;
+  }
+  redirect(back(locale, q));
+}
+
+/** Where a refund of money not owed stands, for finance. */
+const refundState = (p: { status: string; refundFailureReason: string | null; stuck: boolean }) =>
+  p.status === 'refund_due' ? (p.refundFailureReason ? 'erroring' : 'sending')
+  : p.status === 'refund_pending' ? (p.stuck ? 'stuck' : 'pending')
+  : p.refundFailureReason === 'manual_required' ? 'manual' : p.refundFailureReason === 'provider_changed' ? 'provider_changed' : 'failed';
+
 /** Finance: the bank details printed on a market's invoices (27). */
 async function saveBank(locale: string, marketId: string, form: FormData) {
   'use server';
@@ -85,7 +105,7 @@ async function saveBank(locale: string, marketId: string, form: FormData) {
 }
 
 /** Business accounts and their invoices (docs/architecture/22). Finance only, within their markets. */
-export default async function AdminBusiness({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; paid?: string; bank?: string; refunded?: string; error?: string }> }) {
+export default async function AdminBusiness({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string; paid?: string; bank?: string; refunded?: string; retried?: string; error?: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const { scope } = await requireAdmin('finance');
@@ -108,6 +128,7 @@ export default async function AdminBusiness({ params, searchParams }: { params: 
       {sp.paid ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.paid')}</Notice></div> : null}
       {sp.bank ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.bankSaved')}</Notice></div> : null}
       {sp.refunded ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.refunded')}</Notice></div> : null}
+      {sp.retried ? <div className="mt-4"><Notice tone="success">{t('adminBusiness.retried')}</Notice></div> : null}
 
       {toRefund.length > 0 ? (
         <section id="refund-due" className="mt-8" aria-labelledby="refund-due-h" data-testid="refund-due">
@@ -117,17 +138,29 @@ export default async function AdminBusiness({ params, searchParams }: { params: 
             {toRefund.map((p) => {
               const m = byId.get(p.marketId);
               if (!m) return null;
+              const state = refundState(p);
+              const needsYou = p.canRetry || state === 'erroring' || state === 'stuck' || state === 'manual' || state === 'provider_changed';
               return (
-                <li key={p.id} className="flex flex-col gap-2 border-b border-line py-4 text-small">
-                  <span className="font-medium">{p.businessName} · {p.number} · <span className="tabular-nums">{money(m, p.receivedMinor ?? p.amountMinor)}</span></span>
+                <li key={p.id} className="flex flex-col gap-2 border-b border-line py-4 text-small" data-testid="refund-due-item" data-state={state}>
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="font-medium">{p.businessName} · {p.number} · <span className="tabular-nums">{money(m, p.receivedMinor ?? p.amountMinor)}</span></span>
+                    <Badge tone={needsYou ? 'accent' : 'neutral'}>{t(`adminBusiness.refundDueReason.${p.failureReason === 'amount_mismatch' ? 'amount_mismatch' : 'already_paid'}`)}</Badge>
+                  </span>
+                  <span className={needsYou ? 'text-ink' : 'text-ink-2'}>{t(`adminBusiness.refundState.${state}`)}</span>
                   <span className="break-all text-ink-3">
-                    {t(`adminBusiness.refundDueReason.${p.failureReason === 'amount_mismatch' ? 'amount_mismatch' : 'already_paid'}`)} · {p.provider} · {p.providerRef ?? p.id}
+                    {p.provider} · {p.providerRef ?? p.id}{p.refundProviderRef ? ` · ${t('adminBusiness.refundProviderRef', { ref: p.refundProviderRef })}` : ''}
                     {p.succeededAt ? ` · ${format.dateTime(p.succeededAt, { dateStyle: 'medium', timeStyle: 'short', timeZone: m.timezone })}` : ''}
                   </span>
-                  <form action={markRefunded.bind(null, locale, p.id)} className="flex flex-wrap items-end gap-3">
-                    <label className="flex grow flex-col gap-1">{t('adminBusiness.refundReference')}<Input name="reference" required minLength={3} maxLength={100} autoComplete="off" /></label>
-                    <SubmitButton variant="secondary">{t('adminBusiness.markRefunded')}</SubmitButton>
-                  </form>
+                  {p.refundFailureReason && state !== 'manual' && state !== 'provider_changed' ? <span className="break-all text-ink-3">{t('adminBusiness.refundLastError', { error: p.refundFailureReason })}</span> : null}
+                  {p.canRetry ? (
+                    <form action={retryRefund.bind(null, locale, p.id)}><SubmitButton variant="secondary">{t('adminBusiness.retryRefund')}</SubmitButton></form>
+                  ) : null}
+                  {p.canMarkDone ? (
+                    <form action={markRefunded.bind(null, locale, p.id)} className="flex flex-wrap items-end gap-3">
+                      <label className="flex grow flex-col gap-1">{t('adminBusiness.refundReference')}<Input name="reference" required minLength={3} maxLength={100} autoComplete="off" /></label>
+                      <SubmitButton variant="secondary">{t('adminBusiness.markRefunded')}</SubmitButton>
+                    </form>
+                  ) : null}
                 </li>
               );
             })}
