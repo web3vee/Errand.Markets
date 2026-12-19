@@ -827,6 +827,10 @@
     "business_invoice_paid": {
       "title": "La facture {number} est payée",
       "body": "{business} a payé {amount} en ligne. Merci."
+    },
+    "daily_summary": {
+      "title": "Votre résumé du jour",
+      "body": "{count, plural, one {# mise à jour non lue} other {# mises à jour non lues}}. Ouvrez vos notifications pour tout voir."
     }
   },
   "errandStatus": {
@@ -2437,7 +2441,7 @@
   "notifySettings": {
     "title": "Réglages des notifications",
     "back": "Notifications",
-    "lead": "Choisissez ce qui arrive sur votre téléphone. Tout reste listé dans Notifications dans l’app.",
+    "lead": "Choisissez ce qui arrive sur votre téléphone et dans votre boîte mail. Tout reste listé dans Notifications dans l’app.",
     "saved": "Enregistré.",
     "whatTitle": "Ce que nous envoyons",
     "push": "Notification push",
@@ -2475,7 +2479,7 @@
     },
     "lockedTitle": "Toujours activé",
     "lockedBody": "{list}. Ils sont nécessaires pour être payé, rester en sécurité et garder votre compte actif.",
-    "inApp": "Désactiver ici arrête seulement les notifications push et les SMS.",
+    "inApp": "Désactiver quelque chose ici arrête seulement les notifications push, les SMS et les e-mails.",
     "jobsTitle": "Nouvelles courses près de vous",
     "jobsHint": "Comment vous êtes prévenu des courses publiées dans vos zones.",
     "jobs": {
@@ -2493,12 +2497,22 @@
       "locked": "Les messages de paiement, de litige, de sécurité et de compte ne peuvent pas être désactivés.",
       "invalid_quiet": "Choisissez deux heures différentes pour les heures calmes.",
       "invalid_jobs": "Choisissez comment être prévenu des nouvelles courses.",
-      "generic": "Une erreur s’est produite. Veuillez réessayer."
+      "generic": "Une erreur s’est produite. Veuillez réessayer.",
+      "invalid_email": "Ce type de mise à jour ne peut pas être envoyé par e-mail.",
+      "invalid_summary": "Ce type de mise à jour ne peut pas attendre le résumé quotidien."
     },
     "emailTitle": "E-mail",
     "emailHint": "Envoyés à {email}.",
     "emailMoney": "M’envoyer les reçus et factures par e-mail",
-    "emailNone": "Connectez-vous avec Google pour recevoir les reçus et factures par e-mail. Vous les trouverez toujours dans l’application."
+    "emailNone": "Connectez-vous avec Google pour recevoir les reçus et factures par e-mail. Vous les trouverez toujours dans l’application.",
+    "email": "E-mail",
+    "summaryOn": "Plutôt un résumé quotidien",
+    "summaryHint": "Avec un résumé quotidien, ces mises à jour attendent dans l’application et vous recevez une seule notification par jour indiquant combien sont non lues, à la fin des heures calmes (ou à 08:00). Ce qui est urgent, comme une annulation, arrive tout de suite.",
+    "emailOthers": "Vous pouvez aussi choisir E-mail pour chaque type de mise à jour ci-dessus. Rien d’autre n’est envoyé par e-mail sans votre accord.",
+    "mutedTitle": "Courses en sourdine",
+    "mutedHint": "Vous nous avez demandé de ne plus vous prévenir pour ces courses. Leurs mises à jour restent listées dans l’application, et ce qui est urgent vous parvient toujours.",
+    "mutedNone": "Aucune course en sourdine. Vous pouvez en mettre une en sourdine depuis sa page.",
+    "unmute": "Réactiver"
   },
   "invoicing": {
     "title": "Facturation",
@@ -2828,5 +2842,12 @@
       "rate_limited": "Trop d’envois. Réessayez dans une heure.",
       "upload_failed": "Impossible d’enregistrer votre photo. Veuillez réessayer."
     }
+  },
+  "errandMute": {
+    "title": "Mises à jour de cette course",
+    "body": "Mettez cette course en sourdine pour ne plus recevoir de push, de SMS ni d’e-mail à son sujet. Ses mises à jour restent dans l’application, et ce qui est urgent (annulation, retrait du Runner, messages, paiements, sécurité) vous parvient toujours.",
+    "mutedBody": "En sourdine. Ses mises à jour sont listées dans l’application seulement ; ce qui est urgent vous parvient toujours.",
+    "mute": "Mettre en sourdine",
+    "unmute": "Réactiver"
   }
 }

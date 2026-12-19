@@ -25,12 +25,13 @@ email). `receipts_sent` records each one, so a receipt goes out once whatever pa
 
 ## Email
 
-A third delivery channel, next to push and SMS. Only **money documents** are emailed: receipts, invoices
-(issued, due soon, overdue) and paid payouts. It goes to the account's email address, which today means
+A third delivery channel, next to push and SMS. **Money documents** are emailed by default: receipts,
+invoices (issued, due soon, overdue) and paid payouts. Other updates are emailed only to people who
+ask for them, category by category ([21](./21-notification-settings.md)). It goes to the account's email address, which today means
 people who signed in with Google; phone-only accounts get the same notifications in the app and by push.
 
-- **Settings:** "Email me receipts and invoices" on Notification settings (`email_off = {money}`). It's the
-  only email switch; the database refuses anything else. Email never waits for quiet hours.
+- **Settings:** "Email me receipts and invoices" on Notification settings (`email_off = {money}`), and an
+  Email box per switchable category (`email_on`, off by default). Email never waits for quiet hours.
 - **Provider:** sandbox markets write emails to the outbox (`/dev/outbox`). Live, `EMAIL_PROVIDER=resend`
   with `RESEND_API_KEY` and `EMAIL_FROM` (Q55). Without it, email deliveries are skipped
   (`email_not_configured`), nothing else changes.

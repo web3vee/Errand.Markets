@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { asSystem, type Db, type Tx } from '../../../db/client';
 import {
-  blocks, errandLocations, favouriteRunners, notificationDeliveries, notificationPreferences, notifications, payoutAccounts, places, pushSubscriptions, runnerProfiles, runnerServiceAreas, runnerSkills, sandboxOutbox,
+  blocks, errandLocations, errandMutes, favouriteRunners, notificationDeliveries, notificationPreferences, notifications, payoutAccounts, places, pushSubscriptions, runnerProfiles, runnerServiceAreas, runnerSkills, sandboxOutbox,
   errandTips, savedPlaces, userRoles, users,
 } from '../../../db/schema';
 import { ACTIVE_RUNNER_STATUSES } from '@/modules/errands/domain/state-machine';
@@ -96,6 +96,7 @@ export async function deleteAccount(db: Db, userId: string, now = new Date()): P
     await tx.update(errandTips).set({ note: null }).where(eq(errandTips.customerId, userId));
     await tx.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
     await tx.delete(notificationPreferences).where(eq(notificationPreferences.userId, userId));
+    await tx.delete(errandMutes).where(eq(errandMutes.userId, userId));
     const mine = tx.select({ id: notifications.id }).from(notifications).where(eq(notifications.userId, userId));
     await tx.delete(notificationDeliveries).where(inArray(notificationDeliveries.notificationId, mine));
     await tx.delete(notifications).where(eq(notifications.userId, userId));

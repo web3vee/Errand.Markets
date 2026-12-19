@@ -827,6 +827,10 @@
     "business_invoice_paid": {
       "title": "Invoice {number} is paid",
       "body": "{business} paid {amount} online. Thank you."
+    },
+    "daily_summary": {
+      "title": "Your daily summary",
+      "body": "{count, plural, one {# update} other {# updates}} you haven’t read yet. Open your notifications to catch up."
     }
   },
   "errandStatus": {
@@ -2437,7 +2441,7 @@
   "notifySettings": {
     "title": "Notification settings",
     "back": "Notifications",
-    "lead": "Choose what reaches your phone. Everything is still listed under Notifications in the app.",
+    "lead": "Choose what reaches your phone and inbox. Everything is still listed under Notifications in the app.",
     "saved": "Saved.",
     "whatTitle": "What we send",
     "push": "Push",
@@ -2475,7 +2479,7 @@
     },
     "lockedTitle": "Always on",
     "lockedBody": "{list}. You need these to get paid, stay safe and keep your account working.",
-    "inApp": "Switching something off here only stops push and text messages.",
+    "inApp": "Switching something off here only stops push, text messages and email.",
     "jobsTitle": "New errands near you",
     "jobsHint": "How you hear about errands posted in your areas.",
     "jobs": {
@@ -2493,12 +2497,22 @@
       "locked": "Payments, disputes, safety and account messages can't be switched off.",
       "invalid_quiet": "Choose two different times for quiet hours.",
       "invalid_jobs": "Choose how to hear about new errands.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "invalid_email": "That kind of update can’t be emailed.",
+      "invalid_summary": "That kind of update can’t wait for the daily summary."
     },
     "emailTitle": "Email",
     "emailHint": "Sent to {email}.",
     "emailMoney": "Email me receipts and invoices",
-    "emailNone": "Sign in with Google to get receipts and invoices by email. You can always find them in the app."
+    "emailNone": "Sign in with Google to get receipts and invoices by email. You can always find them in the app.",
+    "email": "Email",
+    "summaryOn": "Daily summary instead",
+    "summaryHint": "With a daily summary, those updates wait in the app and you get one notification a day saying how many you haven’t read, when quiet hours end (or at 08:00). Anything urgent, like a cancellation, still comes straight away.",
+    "emailOthers": "You can also choose Email for each kind of update above. Nothing else is emailed unless you tick it.",
+    "mutedTitle": "Muted errands",
+    "mutedHint": "You’ve asked us to stop telling you about these errands. Their updates are still listed in the app, and anything urgent still reaches you.",
+    "mutedNone": "No muted errands. You can mute one from its page.",
+    "unmute": "Unmute"
   },
   "invoicing": {
     "title": "Billing",
@@ -2828,5 +2842,12 @@
       "rate_limited": "Too many uploads. Try again in an hour.",
       "upload_failed": "We couldn't save your photo. Please try again."
     }
+  },
+  "errandMute": {
+    "title": "Updates about this errand",
+    "body": "Mute this errand to stop push, text and email about it. Its updates stay in the app, and anything urgent (it’s cancelled, the Runner withdraws, messages, payments, safety) still reaches you.",
+    "mutedBody": "Muted. Its updates are listed in the app only; anything urgent still reaches you.",
+    "mute": "Mute this errand",
+    "unmute": "Unmute"
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { channelsFor, DEFAULT_PREFS, digestDue, isSwitchable, quietUntil, type Prefs, type TypeSpec } from '@/modules/notifications/domain/preferences';
+import { channelsFor, DEFAULT_PREFS, digestDue, EMAIL_CATEGORIES, isSwitchable, quietUntil, SUMMARY_CATEGORIES, summaryChannels, type Prefs, type TypeSpec } from '@/modules/notifications/domain/preferences';
 import { NOTIFICATION_TYPES } from '@/modules/notifications/service';
 
 const errandUpdate: TypeSpec = { push: true, sms: true, category: 'errands', urgent: false };
@@ -54,5 +54,39 @@ describe('notification settings', () => {
     expect(digestDue(new Date('2027-03-01T08:00Z'), late, null, LAGOS)).toBe(false); // 09:00 local
     expect(digestDue(new Date('2027-03-01T08:30Z'), late, null, LAGOS)).toBe(true);
     expect(digestDue(new Date('2027-03-01T08:30Z'), p({ jobsMode: 'instant' }), null, LAGOS)).toBe(false);
+  });
+
+  it('email: switchable categories only when asked for, never new errands nearby', () => {
+    const completed: TypeSpec = { push: true, sms: true, email: true, category: 'errands', urgent: false };
+    expect(channelsFor(completed, DEFAULT_PREFS).email).toBe(false);
+    expect(channelsFor(completed, p({ emailOn: ['errands'] }))).toEqual({ push: true, sms: true, email: true });
+    expect(channelsFor(completed, p({ emailOn: ['team'] })).email).toBe(false);
+    expect(channelsFor(errandUpdate, p({ emailOn: ['errands'] })).email).toBe(false); // the type can't be emailed
+    expect(EMAIL_CATEGORIES).not.toContain('jobs');
+    expect(NOTIFICATION_TYPES.errand_nearby).not.toHaveProperty('email');
+    for (const k of ['errand_completed', 'new_message', 'schedule_posted', 'business_invite'] as const) expect(NOTIFICATION_TYPES[k]).toMatchObject({ email: true });
+  });
+
+  it('muting an errand and the daily summary hold back what can wait, never what is urgent or locked', () => {
+    const cancelled: TypeSpec = { push: true, sms: true, email: true, category: 'errands', urgent: true };
+    const none = { push: false, sms: false, email: false };
+    expect(channelsFor(errandUpdate, DEFAULT_PREFS, { muted: true })).toEqual(none);
+    expect(channelsFor(errandUpdate, p({ summaryOn: ['errands'] }))).toEqual(none);
+    expect(channelsFor(errandUpdate, p({ summaryOn: ['team'] })).push).toBe(true);
+    expect(channelsFor(cancelled, p({ summaryOn: ['errands'], emailOn: ['errands'] }), { muted: true })).toEqual({ push: true, sms: true, email: true });
+    expect(channelsFor(payment, DEFAULT_PREFS, { muted: true })).toEqual({ push: true, sms: true, email: false });
+    expect(SUMMARY_CATEGORIES).not.toContain('messages');
+  });
+
+  it('summaries go by the channels people chose, never SMS; the summary is due once a day', () => {
+    expect(summaryChannels(p({ jobsMode: 'digest' })).jobs).toEqual({ push: true, sms: false, email: false });
+    expect(summaryChannels(p({ jobsMode: 'digest', pushOff: ['jobs'] })).jobs.push).toBe(false);
+    expect(summaryChannels(p({ summaryOn: ['errands', 'team'], pushOff: ['errands'] })).updates).toEqual({ push: true, sms: false, email: false });
+    expect(summaryChannels(p({ summaryOn: ['errands'], pushOff: ['errands'], emailOn: ['errands'] })).updates).toEqual({ push: false, sms: false, email: true });
+    expect(digestDue(new Date('2027-03-01T07:00Z'), p({ summaryOn: ['scheduled'] }), null, LAGOS)).toBe(true);
+    expect(digestDue(new Date('2027-03-01T07:00Z'), DEFAULT_PREFS, null, LAGOS)).toBe(false);
+    // The summaries themselves aren't held back by the setting that asked for them.
+    expect(NOTIFICATION_TYPES.jobs_digest.category).toBe('account');
+    expect(NOTIFICATION_TYPES.daily_summary).toMatchObject({ category: 'account', sms: false });
   });
 });

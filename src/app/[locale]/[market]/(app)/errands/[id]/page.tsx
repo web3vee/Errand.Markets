@@ -34,6 +34,8 @@ import { errandBusiness } from '@/modules/business/service';
 import { chargedToBusiness } from '@/modules/payments/on-account';
 import { canCopy } from '@/modules/errands/copy';
 import { checkoutPreview } from '@/modules/growth/promos';
+import { isErrandMuted } from '@/modules/notifications/service';
+import { muteErrandAction } from './mute-actions';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -114,6 +116,8 @@ export default async function ErrandDetail({ params, searchParams }: {
   // One-tap tipping from the rating step: offered while the customer still has to rate and can tip.
   const rateTip = isCustomer && !myRating && tip?.status !== 'paid' && ratingWindowOpen(e.confirmedAt, new Date()) && tipWindowOpen(e, new Date())
     ? tipPresets(e.priceMinor, market.currency.minorUnit, tipMax).map((p) => ({ value: p.toString(), label: money(market, p) })) : null;
+  // Notification settings (21): the viewer muted this errand's updates.
+  const muted = role || teamAdmin ? await isErrandMuted(db, session.claims, id) : false;
   const refundRows = isCustomer ? (await paymentsForErrand(db, session.claims, id)).refunds.map((r) => ({ id: r.id, amount: money(market, r.amountMinor), status: r.status })) : [];
 
   return (
@@ -299,6 +303,16 @@ export default async function ErrandDetail({ params, searchParams }: {
           {t('support.errandPrompt')}{' '}
           <Link href={`/${locale}/${slug}/support?errand=${id}`} className="underline" data-testid="errand-help">{t('support.errandLink')}</Link>
         </p>
+      ) : null}
+
+      {role || teamAdmin ? (
+        <section id="mute" aria-labelledby="mute-h" className="mt-10 border-t border-line pt-6" data-testid="errand-mute">
+          <h2 id="mute-h" className="text-h3">{t('errandMute.title')}</h2>
+          <p className="mt-1 text-small text-ink-3">{muted ? t('errandMute.mutedBody') : t('errandMute.body')}</p>
+          <form action={muteErrandAction.bind(null, locale, slug, id, !muted)} className="mt-3">
+            <Button type="submit" variant="secondary">{muted ? t('errandMute.unmute') : t('errandMute.mute')}</Button>
+          </form>
+        </section>
       ) : null}
 
       <section className="mt-10" aria-labelledby="tl-h">

@@ -131,8 +131,12 @@ export const notificationPreferences = pgTable('notification_preferences', {
   userId: uuid('user_id').primaryKey().references(() => users.id),
   /** Categories with push or SMS switched off (never the locked ones). */
   pushOff: text('push_off').array().notNull().default(sql`'{}'::text[]`),
-  /** Email (27): only 'money' (receipts, invoices) can be switched off; nothing else is emailed. */
+  /** Email (27): only 'money' (receipts, invoices) can be switched off. */
   emailOff: text('email_off').array().notNull().default(sql`'{}'::text[]`),
+  /** Switchable categories the person also wants by email (off unless chosen). */
+  emailOn: text('email_on').array().notNull().default(sql`'{}'::text[]`),
+  /** Switchable categories that wait for the daily summary instead of interrupting. */
+  summaryOn: text('summary_on').array().notNull().default(sql`'{}'::text[]`),
   smsOff: text('sms_off').array().notNull().default(sql`'{}'::text[]`),
   /** Quiet hours, HH:MM in the person's market time; both or neither. */
   quietStart: char('quiet_start', { length: 5 }),
@@ -142,6 +146,13 @@ export const notificationPreferences = pgTable('notification_preferences', {
   digestSentAt: timestamp('digest_sent_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** "Stop telling me about this errand" (21): its non-urgent updates stay in the app only. */
+export const errandMutes = pgTable('errand_mutes', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  errandId: uuid('errand_id').notNull().references(() => errands.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.errandId] }), index('errand_mutes_errand_idx').on(t.errandId)]);
 
 export const pushSubscriptions = pgTable('push_subscriptions', {
   id: uuid('id').primaryKey(),

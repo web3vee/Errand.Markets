@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { getPreferences } from '@/modules/notifications/service';
-import { LOCKED, type Category } from '@/modules/notifications/domain/preferences';
+import { getPreferences, mutedErrands } from '@/modules/notifications/service';
+import { EMAIL_CATEGORIES, LOCKED, SUMMARY_CATEGORIES, type Category } from '@/modules/notifications/domain/preferences';
 import { defaultDb, requireAccount } from '@/server/context';
 import { Checkbox, Field, Input, Notice, Radio } from '@/ui/forms/fields';
 import { Button } from '@/ui/primitives/button';
 import { Container } from '@/ui/primitives/container';
-import { savePreferencesAction } from './actions';
+import { savePreferencesAction, unmuteFromSettingsAction } from './actions';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = await getTranslations({ locale: (await params).locale });
@@ -26,7 +26,9 @@ export default async function NotificationSettings({ params, searchParams }: {
   setRequestLocale(locale);
   const { account, session, market } = await requireAccount(locale, slug, `/${locale}/${slug}/notifications/settings`);
   const t = await getTranslations('notifySettings');
-  const p = await getPreferences(defaultDb(), session.claims);
+  const [p, muted] = await Promise.all([getPreferences(defaultDb(), session.claims), mutedErrands(defaultDb(), session.claims)]);
+  const emailOn = p.emailOn ?? [];
+  const summaryOn = p.summaryOn ?? [];
   const sp = await searchParams;
   const isRunner = !!account.runner;
   const shown = SWITCHABLE.map((s) => s.c);
@@ -53,7 +55,11 @@ export default async function NotificationSettings({ params, searchParams }: {
                   <input type="hidden" name={`push_${c}_shown`} value="1" />
                   <Checkbox name={`push_${c}`} defaultChecked={!p.pushOff.includes(c)} label={t('push')} />
                   {sms ? (<><input type="hidden" name={`sms_${c}_shown`} value="1" /><Checkbox name={`sms_${c}`} defaultChecked={!p.smsOff.includes(c)} label={t('sms')} /></>) : null}
+                  {account.email && EMAIL_CATEGORIES.includes(c) ? <Checkbox name={`email_${c}`} defaultChecked={emailOn.includes(c)} label={t('email')} /> : null}
                 </div>
+                {SUMMARY_CATEGORIES.includes(c) ? (
+                  <Checkbox name={`summary_${c}`} defaultChecked={summaryOn.includes(c)} label={t('summaryOn')} className="mt-2" />
+                ) : null}
               </li>
             ))}
             <li className="py-4" data-testid="cat-locked">
@@ -62,6 +68,7 @@ export default async function NotificationSettings({ params, searchParams }: {
             </li>
           </ul>
           <p className="mt-2 text-small text-ink-3">{t('inApp')}</p>
+          <p className="mt-1 text-small text-ink-3">{t('summaryHint')}</p>
         </section>
 
         <section aria-labelledby="email-h" data-testid="email-settings">
@@ -71,6 +78,7 @@ export default async function NotificationSettings({ params, searchParams }: {
               <p className="mt-1 text-small text-ink-3">{t('emailHint', { email: account.email })}</p>
               <input type="hidden" name="email_shown" value="1" />
               <Checkbox name="email_money" defaultChecked={!(p.emailOff ?? []).includes('money')} label={t('emailMoney')} className="mt-3" />
+              <p className="mt-2 text-small text-ink-3">{t('emailOthers')}</p>
             </>
           ) : <p className="mt-1 text-small text-ink-3">{t('emailNone')}</p>}
         </section>
@@ -97,6 +105,23 @@ export default async function NotificationSettings({ params, searchParams }: {
 
         <div><Button type="submit">{t('save')}</Button></div>
       </form>
+
+      <section aria-labelledby="muted-h" className="mt-12" data-testid="muted-errands">
+        <h2 id="muted-h" className="text-h3">{t('mutedTitle')}</h2>
+        <p className="mt-1 text-small text-ink-3">{t('mutedHint')}</p>
+        {muted.length ? (
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {muted.map((m) => (
+              <li key={m.errandId} className="flex items-center justify-between gap-3 py-3">
+                <Link href={`/${locale}/${slug}/errands/${m.errandId}`} className="min-w-0 truncate underline">{m.title}</Link>
+                <form action={unmuteFromSettingsAction.bind(null, locale, slug, m.errandId)}>
+                  <Button type="submit" variant="secondary">{t('unmute')}</Button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-3 text-small text-ink-3">{t('mutedNone')}</p>}
+      </section>
     </Container>
   );
 }

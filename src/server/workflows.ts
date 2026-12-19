@@ -290,7 +290,7 @@ async function runPriceNudges(now: Date) {
 
 /**
  * Notification settings (21): send what quiet hours held back now that they're over, and the daily
- * summary of new errands to Runners who chose it.
+ * summaries: new errands to Runners who chose it, and the updates people put on the summary.
  */
 async function runNotificationHolds(now: Date) {
   const db = defaultDb();
@@ -300,7 +300,8 @@ async function runNotificationHolds(now: Date) {
   const digests = await digestsDue(db, now);
   for (const d of digests) {
     const m = await getMarketById(d.marketId);
-    await send([d.userId], d.marketId, 'jobs_digest', { count: d.count, url: path(m?.slug, '/runner/errands') });
+    if (d.count > 0) await send([d.userId], d.marketId, 'jobs_digest', { count: d.count, url: path(m?.slug, '/runner/errands') }, undefined, new Map([[d.userId, d.channels.jobs]]));
+    if (d.updates > 0) await send([d.userId], d.marketId, 'daily_summary', { count: d.updates, url: path(m?.slug, '/notifications') }, undefined, new Map([[d.userId, d.channels.updates]]));
   }
   return { notificationsReleased: released.length, digestsSent: digests.length };
 }

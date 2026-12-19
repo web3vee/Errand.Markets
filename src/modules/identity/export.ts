@@ -89,7 +89,8 @@ export async function exportAccountData(db: Db, userId: string, now = new Date()
       notifications: await rows(tx, sql`select type, payload, read_at, created_at from notifications where user_id = ${uid} order by created_at`),
       uploads: await rows(tx, sql`select id, kind, errand_id, content_type, bytes, created_at from media where owner_id = ${uid} order by created_at`),
       blockedPeople: (await rows(tx, sql`select count(*)::int as n from blocks where blocker_id = ${uid}`))[0]?.n ?? 0,
-      notificationSettings: (await rows(tx, sql`select push_off, sms_off, quiet_start, quiet_end, jobs_mode, updated_at from notification_preferences where user_id = ${uid}`))[0] ?? null,
+      notificationSettings: (await rows(tx, sql`select push_off, sms_off, email_off, email_on, summary_on, quiet_start, quiet_end, jobs_mode, updated_at from notification_preferences where user_id = ${uid}`))[0] ?? null,
+      mutedErrands: await rows(tx, sql`select errand_id, created_at from errand_mutes where user_id = ${uid} order by created_at`),
       pushDevices: await rows(tx, sql`select user_agent, created_at, last_used_at from push_subscriptions where user_id = ${uid}`),
     };
   });
