@@ -1421,7 +1421,8 @@
     "returning": "Checking your payment…",
     "notFound": "Payment not found.",
     "back": "Back to errand",
-    "sandboxInvoiceMethods": "An invoice: the real checkout offers card and bank."
+    "sandboxInvoiceMethods": "An invoice: the real checkout offers card and bank.",
+    "backToInvoice": "Back to invoice"
   },
   "earnings": {
     "title": "Earnings",
@@ -2285,7 +2286,10 @@
       "not_paused": "This schedule isn't paused.",
       "not_active": "This schedule isn't running.",
       "invalid_price": "Enter a price above zero.",
-      "invalid_title": "Give it a title of 3 to 80 characters, and details of up to 2,000."
+      "invalid_title": "Give it a title of 3 to 80 characters, and details of up to 2,000.",
+      "invalid_stops": "Add a drop-off, and at most one other stop.",
+      "invalid_items": "Check the items: each needs a name, a quantity of 1 to 999 and a price.",
+      "invalid_runner": "Choose one of your saved Runners."
     },
     "new": "Schedule an errand",
     "empty": "Nothing scheduled. When posting an errand, choose “Later” or “Every week”.",
@@ -2323,9 +2327,10 @@
     "edit": "Edit",
     "editName": "Edit “{title}”",
     "editTitle": "Edit scheduled errand",
-    "editLead": "Change what’s posted and when. Errands it already posted don’t change.",
-    "editHelp": "Places, items and the team stay as they are. To change those, stop this one and schedule a new errand.",
-    "save": "Save changes"
+    "editLead": "Change what’s posted, where and when. Errands it already posted don’t change.",
+    "editHelp": "The kind of errand, how often it runs and the team stay as they are. To change those, stop this one and schedule a new errand.",
+    "save": "Save changes",
+    "runnerUnavailable": "{name} (not taking errands right now)"
   },
   "tips": {
     "title": "Add a tip for {name}?",

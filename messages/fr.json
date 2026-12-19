@@ -1421,7 +1421,8 @@
     "returning": "Vérification de votre paiement…",
     "notFound": "Paiement introuvable.",
     "back": "Retour à la mission",
-    "sandboxInvoiceMethods": "Une facture : le vrai paiement propose la carte et la banque."
+    "sandboxInvoiceMethods": "Une facture : le vrai paiement propose la carte et la banque.",
+    "backToInvoice": "Retour à la facture"
   },
   "earnings": {
     "title": "Gains",
@@ -2285,7 +2286,10 @@
       "not_paused": "Cette programmation n’est pas en pause.",
       "not_active": "Cette programmation n’est pas active.",
       "invalid_price": "Saisissez un prix supérieur à zéro.",
-      "invalid_title": "Donnez-lui un titre de 3 à 80 caractères, et des détails de 2 000 caractères au plus."
+      "invalid_title": "Donnez-lui un titre de 3 à 80 caractères, et des détails de 2 000 caractères au plus.",
+      "invalid_stops": "Ajoutez une livraison, et au plus un autre arrêt.",
+      "invalid_items": "Vérifiez les articles : chacun doit avoir un nom, une quantité de 1 à 999 et un prix.",
+      "invalid_runner": "Choisissez un de vos Runners enregistrés."
     },
     "new": "Programmer une course",
     "empty": "Rien n’est programmé. En publiant une course, choisissez « Plus tard » ou « Chaque semaine ».",
@@ -2323,9 +2327,10 @@
     "edit": "Modifier",
     "editName": "Modifier « {title} »",
     "editTitle": "Modifier la course programmée",
-    "editLead": "Changez ce qui est publié et quand. Les courses déjà publiées ne changent pas.",
-    "editHelp": "Les lieux, les articles et l’équipe restent les mêmes. Pour les changer, arrêtez celle-ci et programmez une nouvelle course.",
-    "save": "Enregistrer"
+    "editLead": "Modifiez ce qui est publié, où et quand. Les courses déjà publiées ne changent pas.",
+    "editHelp": "Le type de course, sa fréquence et l’équipe restent les mêmes. Pour les changer, arrêtez celle-ci et programmez une nouvelle course.",
+    "save": "Enregistrer",
+    "runnerUnavailable": "{name} (ne prend pas de courses pour le moment)"
   },
   "tips": {
     "title": "Laisser un pourboire à {name} ?",

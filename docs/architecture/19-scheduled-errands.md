@@ -51,15 +51,25 @@ can no longer post for, or a category or area that no longer exists **ends** the
 
 ## Editing a schedule
 
-"Edit" on the Scheduled page changes what's posted (title, details, price, time window) and when (the
-date and time of a one-off; the days, time and end date of a weekly one). Places, items, the saved
-Runner and the team stay as they are; to change those, stop it and schedule a new errand. Its kind can't
-change (the database refuses).
+"Edit" on the Scheduled page changes what's posted and when, in place:
 
-The edit is checked like a new schedule (`updateSchedule`): the same title and details limits as the
-post form, then the errand checks as if posted at the next run (contact details, prohibited items, team
-cap). The next run is worked out again from now; a paused schedule stays paused. Errands it already
-posted don't change.
+- **What:** title, details, price, time window ("Needs doing within").
+- **Where:** the drop-off and the optional pick-up / buy / collect stop (kind, area, pin, landmark,
+  contact, instructions). Saved places (31) can fill a stop; the edit form doesn't save new ones.
+- **Items:** whether the Runner buys anything (when the category allows it) and the list.
+- **Saved Runner:** offer it first to one of your saved Runners, or to everyone.
+- **When:** the date and time of a one-off; the days, time and end date of a weekly one.
+
+Its kind (once or weekly), category and team stay as they are; to change those, stop it and schedule a
+new errand. The database refuses a change of kind or team.
+
+The edit is checked like a new schedule (`updateSchedule`): the same title, details, stop and item limits
+as the post form, then the errand checks as if posted at the next run (a drop-off in a served area, items
+when buying, contact details, prohibited items, team cap, the saved Runner). Choosing a saved Runner who
+can't take errands is refused; a saved Runner the schedule **already had** who has since become
+unavailable is kept, so other edits still save, and each run falls back to everyone as before (Q44). A
+stop in an area that's no longer served comes back empty in the form, to pick another. The next run is
+worked out again from now; a paused schedule stays paused. Errands it already posted don't change.
 
 ## Post this again
 
@@ -97,6 +107,6 @@ export lists them (`scheduledErrands`).
 
 ## Not built yet
 
-- Editing a schedule's places, items, saved Runner or team (stop it and make a new one).
+- Changing a schedule's team, category or kind (stop it and make a new one).
 - Other rules: every two weeks, monthly, several times a day.
 - Photos on a scheduled errand (Q42).

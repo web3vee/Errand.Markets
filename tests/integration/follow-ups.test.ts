@@ -1,6 +1,7 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { errandSchedules, errands, opsHealthChecks, serviceAreas } from '../../db/schema';
+import { errandSchedules, errands, favouriteRunners, opsHealthChecks, runnerProfiles, serviceAreas } from '../../db/schema';
+import { becomeRunner, updateRunnerProfile } from '@/modules/identity/service';
 import { zonedLocalToUtc } from '@/lib/time';
 import { ErrandError, createErrand } from '@/modules/errands/service';
 import { cancelByCustomer } from '@/modules/errands/fulfilment';
@@ -65,6 +66,53 @@ describe.each(ALL_MARKET_CODES)('follow-ups — %s', (code) => {
     expect((await db().select().from(errandSchedules).where(eq(errandSchedules.id, once.scheduleId)))[0]).toMatchObject({ firstRunAt: later, nextRunAt: later });
     await stopSchedule(db(), ada.id, once.scheduleId);
     await rejects(updateSchedule(db(), ada.id, once.scheduleId, { ...edit, rule: { kind: 'once', at: later } }, T0), ScheduleError, 'ended');
+  });
+
+  it('edits places, items and the saved Runner too; the kind, category and team stay', async () => {
+    const ada = await makeUser(code, 'Ada');
+    const area = await areaOf(code);
+    const base = { ...(await template(code)), categoryKey: 'shopping', requiresPurchase: true, items: [{ name: 'Bread', qty: 2, estUnitPriceMinor: 50000n }] };
+    const { scheduleId } = await createSchedule(db(), { customerId: ada.id, marketId: ada.marketId, businessAccountId: null, template: base, rule: { kind: 'weekly', weekdays: [1], localTime: '09:00', untilDate: null } }, T0);
+    const rule = { kind: 'weekly' as const, weekdays: [1], localTime: '09:00', untilDate: null };
+    const edit = { title: 'Weekly shop', description: 'The usual list', priceMinor: 100000n, windowMinutes: 120, rule };
+    const shop = { kind: 'purchase' as const, serviceAreaId: area.id, lat: null, lng: null, pinSource: 'area_center' as const, landmark: 'Market stall 12', contactName: null, contactPhoneE164: null, instructions: 'Ask for Mama B' };
+    const home = { kind: 'dropoff' as const, serviceAreaId: area.id, lat: null, lng: null, pinSource: 'area_center' as const, landmark: 'Blue door, flat 4', contactName: 'Ada', contactPhoneE164: null, instructions: null };
+
+    // Places and items: checked like a new errand (a drop-off in a served area, items when buying).
+    await rejects(updateSchedule(db(), ada.id, scheduleId, { ...edit, stops: [] }, T0), ScheduleError, 'invalid_stops');
+    await rejects(updateSchedule(db(), ada.id, scheduleId, { ...edit, stops: [shop] }, T0), ErrandError, 'dropoff_required');
+    await rejects(updateSchedule(db(), ada.id, scheduleId, { ...edit, items: [{ name: '', qty: 1, estUnitPriceMinor: 1n }] }, T0), ScheduleError, 'invalid_items');
+    await rejects(updateSchedule(db(), ada.id, scheduleId, { ...edit, requiresPurchase: true, items: [] }, T0), ErrandError, 'items_required');
+    await rejects(updateSchedule(db(), ada.id, scheduleId, { ...edit, stops: [{ ...home, serviceAreaId: crypto.randomUUID() }] }, T0), ErrandError, 'invalid_area');
+    await updateSchedule(db(), ada.id, scheduleId, { ...edit, stops: [shop, home], items: [{ name: 'Rice', qty: 1, estUnitPriceMinor: 80000n }, { name: 'Milk', qty: 3, estUnitPriceMinor: 9000n }] }, T0);
+    let [s] = await db().select().from(errandSchedules).where(eq(errandSchedules.id, scheduleId));
+    expect(s!.template).toMatchObject({ categoryKey: 'shopping', requiresPurchase: true, stops: [shop, home],
+      items: [{ name: 'Rice', qty: 1, estUnitPriceMinor: '80000' }, { name: 'Milk', qty: 3, estUnitPriceMinor: '9000' }] });
+    // Not buying any more: items go. Leaving places out keeps them.
+    await updateSchedule(db(), ada.id, scheduleId, { ...edit, requiresPurchase: false, items: [] }, T0);
+    [s] = await db().select().from(errandSchedules).where(eq(errandSchedules.id, scheduleId));
+    expect(s!.template).toMatchObject({ requiresPurchase: false, items: [], stops: [shop, home] });
+
+    // The saved Runner: only one of your own saved, available Runners can be chosen; null offers it to everyone.
+    const rita = await makeUser(code, 'Rita');
+    await rejects(updateSchedule(db(), ada.id, scheduleId, { ...edit, offerFirstTo: rita.id }, T0), ErrandError, 'saved_runner_unavailable');
+    await becomeRunner(db(), rita.id);
+    await updateRunnerProfile(db(), rita.claims, { bio: null, vehicle: 'none', emergencyContactName: null, emergencyContactPhone: null, serviceAreaIds: [area.id] });
+    await db().update(runnerProfiles).set({ kycStatus: 'approved', kycApprovedAt: new Date() }).where(eq(runnerProfiles.userId, rita.id));
+    // Saved as if after a past errand together (the trigger that checks that is skipped here).
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      await tx.insert(favouriteRunners).values({ customerId: ada.id, runnerId: rita.id, marketId: ada.marketId });
+    });
+    await updateSchedule(db(), ada.id, scheduleId, { ...edit, offerFirstTo: rita.id }, T0);
+    expect((await db().select().from(errandSchedules).where(eq(errandSchedules.id, scheduleId)))[0]!.template).toMatchObject({ offerFirstTo: rita.id });
+    // Rita stops being available: other edits still save and keep her (each run falls back to everyone, Q44).
+    await db().update(runnerProfiles).set({ kycStatus: 'rejected' }).where(eq(runnerProfiles.userId, rita.id));
+    await updateSchedule(db(), ada.id, scheduleId, { ...edit, title: 'Weekly shop (Mon)' }, T0);
+    expect((await db().select().from(errandSchedules).where(eq(errandSchedules.id, scheduleId)))[0]!.template).toMatchObject({ title: 'Weekly shop (Mon)', offerFirstTo: rita.id });
+    await updateSchedule(db(), ada.id, scheduleId, { ...edit, offerFirstTo: null }, T0);
+    expect((await db().select().from(errandSchedules).where(eq(errandSchedules.id, scheduleId)))[0]!.template).toMatchObject({ offerFirstTo: null });
+    await rejects(updateSchedule(db(), ada.id, scheduleId, { ...edit, offerFirstTo: rita.id }, T0), ErrandError, 'saved_runner_unavailable');
   });
 
   it('"Post this again": a finished errand of your own fills in a new one, without photos or status', async () => {
